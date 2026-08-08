@@ -80,6 +80,7 @@ fun Board.advanceEconomy(): Board {
     val rate = inflation.periodRatePercent
     return copy(
         economy = advanced,
+        loanLimit = raise(loanLimit, rate),
         outerCircleConditions = outerCircleConditions.copy(
             minimumCashFlow = raise(outerCircleConditions.minimumCashFlow, rate),
             minimumAccountBalance = raise(outerCircleConditions.minimumAccountBalance, rate),

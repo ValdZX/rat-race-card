@@ -75,7 +75,7 @@ class BalanceLlmTest {
 
         val economyPrompt = prompts.last()
         assertTrue(economyPrompt.contains("One unit is the median salary: 700"), economyPrompt)
-        assertTrue(economyPrompt.contains("smallBusinessPrices: at most 14000, the cheapest at most 1400"), economyPrompt)
+        assertTrue(economyPrompt.contains("smallBusinessPrices: at most 4200, the cheapest at most 1400"), economyPrompt)
         assertTrue(economyPrompt.contains("mediumBusinessPrices: 10500..1050000"), economyPrompt)
         assertTrue(economyPrompt.contains("bigBusinessPrices: 350000..10500000"), economyPrompt)
         assertTrue(!economyPrompt.contains("\"salaries\":[...]"), "the economy call no longer asks for salaries")

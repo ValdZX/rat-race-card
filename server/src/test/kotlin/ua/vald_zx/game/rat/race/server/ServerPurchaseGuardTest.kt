@@ -20,11 +20,11 @@ class ServerPurchaseGuardTest {
     }
 
     @Test
-    fun purchaseCannotConsumeTheLastAvailableUnitOrExceedCredit() {
+    fun purchaseMaySpendEveryUnitButNotAPennyMore() {
         val player = player(cash = 5_000, loan = 2_000)
 
         assertTrue(board().canMakeVoluntaryPurchase(player, 7_999))
-        assertFalse(board().canMakeVoluntaryPurchase(player, 8_000))
+        assertTrue(board().canMakeVoluntaryPurchase(player, 8_000))
         assertFalse(board().canMakeVoluntaryPurchase(player, 8_001))
     }
 

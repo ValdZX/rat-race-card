@@ -78,6 +78,7 @@ class GameEngine(
             return Transition.Rejected(GameCommandRejection.ROLL_NOT_ALLOWED)
         }
         val dice = random.nextInt(1, 7)
+        val started = player.copy(salaryPosition = null, investmentPosition = null)
         return Transition.Applied(
             RuleResult(
                 snapshot = snapshot.copy(
@@ -86,8 +87,12 @@ class GameEngine(
                         canRoll = false,
                         diceRolling = true,
                     ),
+                    players = snapshot.players.map { if (it.id == playerId) started else it },
                 ),
-                events = listOf(DomainEvent.DiceRolled(playerId, dice)),
+                events = buildList {
+                    add(DomainEvent.DiceRolled(playerId, dice))
+                    if (started != player) add(DomainEvent.PlayerChanged(started))
+                },
             ),
         )
     }
@@ -275,13 +280,12 @@ class GameEngine(
                 pendingInteractions = emptyList(),
             )
             val outgoing = current.players.firstOrNull { it.id == previousId }
-            val clearsMarkers = outgoing != null &&
-                    (outgoing.salaryPosition != null || outgoing.investmentPosition != null)
+            val clearsMarkers = outgoing != null && outgoing.investmentPosition != null
             current = current.copy(
                 board = updatedBoard,
                 players = current.players.map { player ->
                     if (player.id == previousId && clearsMarkers) {
-                        player.copy(salaryPosition = null, investmentPosition = null)
+                        player.copy(investmentPosition = null)
                     } else {
                         player
                     }

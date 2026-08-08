@@ -230,7 +230,8 @@
     <string name="back">Назад</string>
     <string name="loanLimit">Кредитний ліміт</string>
     <string name="businessLimit">Максимальна кількість бізнесів</string>
-    <string name="limitOverload">Перевищено кредитний ліміт в %1$s$. Вас обʼявлено банкрутом. Почати заново?</string>
+    <string name="bankruptcy_settled">Вас обʼявлено банкрутом. Активи на %1$s продано, борг %2$s погашено повністю.</string>
+    <string name="bankruptcy_with_debt">Вас обʼявлено банкрутом. Активи на %1$s продано, борг %2$s погашено, залишилось %3$s.</string>
     <string name="auction">Aукціон</string>
     <string name="firstBid">Перша ставка</string>
     <string name="bid">Ставка</string>
@@ -242,6 +243,7 @@
     <string name="bidEstateAuctionSuccessBuy">Нерухомість успішно викуплено</string>
     <string name="bidLandAuctionSuccessBuy">Землю успішно викуплено</string>
     <string name="bidSharesAuctionSuccessBuy">Акції успішно викуплено</string>
+    <string name="bidShoppingAuctionSuccessBuy">Покупку успішно виграно на аукціоні</string>
     <string name="deposit_action">Вкласти</string>
     <string name="send_money_to">Відправити кошти до %1$s</string>
     <string name="repay_amount">Сума погашення</string>
@@ -346,6 +348,8 @@
     <string name="deputy_buy_more">Купити за %1$s</string>
     <string name="corrupt_business">Корупційна оборудка</string>
     <string name="corrupt_land">Корупційна земля</string>
+    <string name="estate_sale">Продаж нерухомості</string>
+    <string name="market_pays_for_one">Ринок платить %1$s за одиницю</string>
     <string name="corrupt_business_sale">Продаж корупційного бізнесу</string>
     <string name="corrupt_land_sale">Продаж корупційної землі</string>
     <string name="market_pays_percentage">Ринок пропонує %1$d%% від ціни придбання</string>
@@ -432,11 +436,8 @@
     <string name="debrief_transfers">Перекази гравцям</string>
     <string name="debrief_other">Події дошки</string>
     <string name="debrief_open">Фінансовий підсумок</string>
-    <string name="payday_loan">Мікропозика</string>
-    <string name="payday_loan_taken">Кредитний ліміт вичерпано, тому %1$s узято в мікрофінансовій організації під каральну ставку. Гасіть цей борг першим.</string>
     <string name="debts">Борги</string>
-    <string name="debt_credit_line">Кредитна лінія</string>
-    <string name="debt_payday">Мікропозика</string>
+    <string name="debt_credit_line">Кредит</string>
     <string name="debt_mortgage">Іпотека</string>
     <string name="debt_consumer">Споживчий кредит</string>
     <string name="debt_rate">%1$s%% за получку</string>

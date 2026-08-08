@@ -16,12 +16,21 @@ sealed class Auction {
     @Serializable
     data class SharesAuction(val shares: Shares, val firstBid: Long) : Auction()
 
+    @Serializable
+    data class ShoppingAuction(
+        val shopType: ShopType,
+        val name: String,
+        val price: Long,
+        val firstBid: Long,
+    ) : Auction()
+
     val getBid: Long
         get() = when (this) {
             is BusinessAuction -> firstBid
             is EstateAuction -> firstBid
             is LandAuction -> firstBid
             is SharesAuction -> firstBid
+            is ShoppingAuction -> firstBid
         }
 
     fun copy(bid: Long): Auction {
@@ -30,15 +39,14 @@ sealed class Auction {
             is EstateAuction -> copy(firstBid = bid)
             is LandAuction -> copy(firstBid = bid)
             is SharesAuction -> copy(firstBid = bid)
+            is ShoppingAuction -> copy(firstBid = bid)
         }
     }
 
     val quantity: Long
         get() = when (this) {
-            is BusinessAuction -> 0
-            is EstateAuction -> 0
-            is LandAuction -> 0
             is SharesAuction -> shares.count
+            else -> 0
         }
 
     fun getProfit(bid: Bid): Long {
@@ -57,6 +65,10 @@ sealed class Auction {
 
             is SharesAuction -> {
                 bid.bid * bid.count - this.shares.buyPrice * bid.count
+            }
+
+            is ShoppingAuction -> {
+                bid.bid - this.price
             }
         }
     }

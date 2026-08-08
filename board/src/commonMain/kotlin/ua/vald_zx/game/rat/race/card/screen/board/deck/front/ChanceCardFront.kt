@@ -154,7 +154,7 @@ private fun BoxWithConstraintsScope.EstateCardFront(
                     unitDp = unitDp,
                 )
             }
-            if (state.currentPlayerIsActive || state.board.auction != null) {
+            if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = {
@@ -275,7 +275,7 @@ private fun BoxWithConstraintsScope.LandCardFront(
                     unitDp = unitDp,
                 )
             }
-            if (state.currentPlayerIsActive || state.board.auction != null) {
+            if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = {
@@ -566,7 +566,7 @@ private fun BoxWithConstraintsScope.SharesCardFront(
                     unitDp = unitDp,
                 )
             }
-            if (state.currentPlayerIsActive || state.board.auction != null) {
+            if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = {

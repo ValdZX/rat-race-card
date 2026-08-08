@@ -141,7 +141,7 @@ fun BoxWithConstraintsScope.SmallBusinessCardFront(
                         unitDp = unitDp,
                     )
                 }
-                if (state.currentPlayerIsActive || state.board.auction != null) {
+                if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
                     EButton(
                         enabled = !state.isProgress,
                         onClick = {
@@ -266,7 +266,7 @@ fun BoxWithConstraintsScope.MediumBusinessCardFront(
                         unitDp = unitDp,
                     )
                 }
-                if (state.currentPlayerIsActive || state.board.auction != null) {
+                if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
                     EButton(
                         enabled = !state.isProgress,
                         onClick = {
@@ -392,7 +392,7 @@ fun BoxWithConstraintsScope.BigBusinessCardFront(
                         unitDp = unitDp,
                     )
                 }
-                if (state.currentPlayerIsActive || state.board.auction != null) {
+                if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
                     EButton(
                         modifier = Modifier,
                         onClick = {

@@ -7,18 +7,18 @@ import kotlin.test.assertEquals
 class PlayerStatusProgressTest {
 
     @Test
-    fun ladderFillsFromOneDotAtTheBottomToFiveAtTheTop() {
-        assertEquals(1, PlayerStatus.EMPLOYEE.progressFilled())
-        assertEquals(1, PlayerStatus.BROKE.progressFilled())
-        assertEquals(5, PlayerStatus.FINALIST.progressFilled())
-        assertEquals(4, PlayerStatus.MULTIMILLIONAIRE.progressFilled())
+    fun bottomStatusesAreCommonAndTheTopIsMythic() {
+        assertEquals(StatusRarity.COMMON, PlayerStatus.EMPLOYEE.rarity())
+        assertEquals(StatusRarity.COMMON, PlayerStatus.BROKE.rarity())
+        assertEquals(StatusRarity.MYTHIC, PlayerStatus.FINALIST.rarity())
+        assertEquals(StatusRarity.MYTHIC, PlayerStatus.MULTIMILLIONAIRE.rarity())
     }
 
     @Test
-    fun ladderIsMonotonicAndNeverEmpty() {
-        val values = PlayerStatus.entries.map { it.progressFilled() }
-        assertEquals(values.sortedDescending(), values, "прогрес має спадати від вершини до низу")
-        assertEquals(1, values.min())
-        assertEquals(5, values.max())
+    fun rarityRisesMonotonicallyWithTheStatusLadder() {
+        val byTier = PlayerStatus.entries.sortedByDescending { it.tier }.map { it.rarity().ordinal }
+
+        assertEquals(byTier.sorted(), byTier, "рідкість має зростати від низу до вершини")
+        assertEquals(StatusRarity.entries.size, byTier.distinct().size)
     }
 }

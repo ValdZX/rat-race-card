@@ -86,8 +86,10 @@ internal class LlmBalanceGenerator(
                 }
                 json.decodeFromJsonElement<GeneratedBalance>(anchored)
                     .withoutDuplicateOptions()
+                    .withProfitableLandSale()
                     .withBoundedAssetPrices()
                     .withBusinessTiersOnSalaryScale()
+                    .withLoanLimitForSmallBusiness()
                     .withCorruptLandAreasAboveRegular()
                     .withProfitableCorruptLandSale()
             }
@@ -234,7 +236,6 @@ private val generatedBalanceFields = setOf(
     "crashMarketDropPercentages",
     "depositRate",
     "loanRate",
-    "paydayRate",
     "babyRecurringCost",
     "carRecurringCost",
     "apartmentRecurringCost",
@@ -339,7 +340,7 @@ Mechanics the balance must support:
 - Business extension raises one small business's recurring profit. Reelection changes the deputies.
 - Every company belongs to one sector. A market crash event marks down every holding at once: companies in the struck sector lose crashSectorDropPercentages, all other companies lose the smaller crashMarketDropPercentages. Nobody may opt out, so a concentrated portfolio is punished and a spread one survives.
 - A Chance scam promises an implausible immediate return for an upfront payment, but pays out only scamSuccessPercentage of the time. It must be a losing bet on average; players are meant to learn to refuse it.
-- Deposits yield depositRate percent income; the credit line adds loanRate percent expense. Anything borrowed past loanLimit becomes a payday loan at paydayRate, which must be clearly punitive: at least twice loanRate.
+- Deposits yield depositRate percent income; credit adds loanRate percent expense. There is only one kind of borrowing. A player whose debt passes loanLimit is declared bankrupt: every asset is liquidated to repay it.
 - Children, cars, apartments, houses, yachts, and planes add their recurring costs.
 - Marriage marries the player; a man pays marriageCost. Child adds a child to a woman or married man, pays childBenefit, and raises recurring expenses.
 - Divorce ends marriage; a man keeps divorceAssetRetentionPercentage of his cash and deposit but loses his children. Bankruptcy removes a random business, resignation removes the job, and rest skips restTurnCount turns.
@@ -366,7 +367,8 @@ Required constraints:
 - An animal is a meaningful but cheapest shop purchase and adds animalRecurringCost each turn.
 - landPricePerUnit is the price of ONE area unit. Total land price = area × unit price, so keep it low relative to businesses.
 - estatePrices is one Chance-card property's purchase price. corruptLandPricePerUnit works like landPricePerUnit.
-- eventLandPricePercentages and estateSalePercentages: 30..180, the market sale price as a percentage of the purchase price. Below 100 is a loss; above 100 is profitable.
+- eventLandPricePercentages: $MIN_EVENT_LAND_SALE_PERCENTAGE..$MAX_EVENT_LAND_SALE_PERCENTAGE and estateSalePercentages: 30..180, the market sale price as a percentage of the purchase price. Below 100 is a loss; above 100 is profitable.
+- The best eventLandPricePercentages value must be at least $MIN_TOP_EVENT_LAND_SALE_PERCENTAGE, otherwise land is bought and sold for the same money and owning it is pointless.
 - Keep both price bands narrow: within landPricePerUnit and within estatePrices, the dearest is at most three times the cheapest.
 - randomJobProfits is immediate income, not an asset price. Keep it well below estatePrices so random jobs do not trivialize real estate.
 - Every corruptLandAreas value is larger than every landAreas value.
@@ -383,6 +385,7 @@ Required constraints:
 - corruptDeputyPercentage and corruptOneTimePercentage: 1..99.
 - forcedShareSalePercentage: 5..40; forced sales should matter without dominating the deck.
 - depositRate: 1..20; loanRate: 1..50.
+- loanLimit must be at least the dearest small business, so a first business is always reachable on credit.
 - babyRecurringCost, carRecurringCost, apartmentRecurringCost, houseRecurringCost, yachtRecurringCost, planeRecurringCost, animalRecurringCost, marriageCost, childBenefit, and deputyCardPrice are positive amounts consistent with salaries and asset prices.
 - taxInspectionBribePercentage is exactly 20.
 - mediumRiskMultiplier: 2..20; highRiskMultiplier: 2..20 and greater than mediumRiskMultiplier.
@@ -419,7 +422,7 @@ private val BALANCE_SCHEMA = """
   "strayAnimalPercentage":10,
   "scamPrices":[...], "scamPromisedReturnPercentages":[...], "scamSuccessPercentage":10,
   "crashSectorDropPercentages":[...], "crashMarketDropPercentages":[...],
-  "depositRate":2, "loanRate":10, "paydayRate":30,
+  "depositRate":2, "loanRate":10,
   "babyRecurringCost":300, "carRecurringCost":600, "apartmentRecurringCost":200,
   "houseRecurringCost":1000, "yachtRecurringCost":1500, "planeRecurringCost":5000,
   "animalRecurringCost":100, "marriageCost":5000, "childBenefit":1000,

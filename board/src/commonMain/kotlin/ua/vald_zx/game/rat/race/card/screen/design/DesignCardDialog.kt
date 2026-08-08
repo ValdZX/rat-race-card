@@ -59,7 +59,11 @@ fun BoxWithConstraintsScope.DesignCardDialog(
     if (progress == 0f && !visible) return
 
     var requestedAuction by remember(card) { mutableStateOf<Auction?>(null) }
-    val shownAuction = requestedAuction?.let { state.board.auction ?: it }
+    val liveAuction = state.board.auction
+    LaunchedEffect(liveAuction, state.currentPlayerIsActive) {
+        if (!state.currentPlayerIsActive) requestedAuction = liveAuction
+    }
+    val shownAuction = requestedAuction?.let { liveAuction ?: it }
     val showAuction = shownAuction != null
     val naturalWidth = min(max(min(maxWidth, maxHeight) * 2.7f / 3f, 300.dp), 600.dp)
     val targetCardWidth = if (showAuction) {

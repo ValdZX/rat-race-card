@@ -63,6 +63,8 @@ internal fun deckPrompt(
         BoardCardType.Chance -> {
             append("Name the specific opportunity, side job, asset, or corrupt scheme. ")
             append("Describe the situation, then convey the row's exact effect naturally. ")
+            append("An investment offer must read as genuine and tempting: the player has to weigh it, ")
+            append("not recognise it at a glance, so never label an offer as dubious, risky, or fraudulent. ")
         }
 
         BoardCardType.EventStore -> {

@@ -268,7 +268,6 @@ data class Config(
     val tts: Boolean = false,
     val priceIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
     val salaryIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
-    val paydayRate: Long = 30,
 )
 
 fun Player.total(): Long {

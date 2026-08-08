@@ -5,6 +5,7 @@ import ua.vald_zx.game.rat.race.server.generation.median
 import ua.vald_zx.game.rat.race.server.generation.redistributedInto
 import ua.vald_zx.game.rat.race.server.generation.validate
 import ua.vald_zx.game.rat.race.server.generation.withBusinessTiersOnSalaryScale
+import ua.vald_zx.game.rat.race.server.generation.withLoanLimitForSmallBusiness
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -30,7 +31,7 @@ class BusinessTierScaleTest {
         val unit = salaries.median()
         val broken = testBalance().copy(
             salaries = salaries,
-            smallBusinessPrices = listOf(4_000, 9_000, 18_000, 30_000, 45_000, 60_000),
+            smallBusinessPrices = listOf(4_000, 9_000, 14_000, 19_000, 23_000, 27_000),
             mediumBusinessPrices = listOf(62_000, 120_000, 260_000, 500_000, 900_000, 1_400_000),
             bigBusinessPrices = listOf(2_400_000, 4_000_000, 8_000_000, 20_000_000, 40_000_000, 60_000_000),
         )
@@ -40,7 +41,7 @@ class BusinessTierScaleTest {
         )
         assertFailsWith<IllegalStateException> { broken.validate() }
 
-        val repaired = broken.withBusinessTiersOnSalaryScale()
+        val repaired = broken.withBusinessTiersOnSalaryScale().withLoanLimitForSmallBusiness()
 
         repaired.validate()
         assertTrue(repaired.mediumBusinessPrices.min() >= unit * MEDIUM_BUSINESS_MIN_UNITS)
@@ -83,7 +84,7 @@ class BusinessTierScaleTest {
         val salaries = listOf(2_000L, 2_500, 3_000, 3_500, 4_000, 5_000, 6_000, 8_000, 10_000, 15_000)
         val broken = testBalance().copy(
             salaries = salaries,
-            smallBusinessPrices = listOf(4_000, 9_000, 18_000, 30_000, 45_000, 60_000),
+            smallBusinessPrices = listOf(4_000, 9_000, 14_000, 19_000, 23_000, 27_000),
             mediumBusinessPrices = listOf(62_000, 120_000, 260_000, 500_000, 900_000, 1_400_000),
             bigBusinessPrices = listOf(2_400_000, 4_000_000, 8_000_000, 20_000_000, 40_000_000, 60_000_000),
         )

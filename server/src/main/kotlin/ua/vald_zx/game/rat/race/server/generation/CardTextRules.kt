@@ -150,9 +150,11 @@ internal fun BoardCard.brief(shareNames: Map<String, String>): String = when (th
         "owners may sell any amount of previously acquired corrupt land at $price per area unit or decline"
     is BoardCard.Chance.RandomJob -> "the player immediately receives $profit one-time income"
     is BoardCard.Chance.Scam ->
-        "a too-good-to-be-true offer: pay $price now and it promises $promisedProfit back almost immediately, " +
-                "which is a $promisedReturnPercentage percent return; it is a fraud and only pays out " +
-                "$successPercentage percent of the time"
+        "a spectacular investment opening: put in $price and receive $promisedProfit shortly after, " +
+                "a $promisedReturnPercentage percent return. Write it as a credible, respectable offer that " +
+                "a shrewd player would want to take: name a real-sounding venture, fund, or partner and a " +
+                "plausible reason the return is so high. Never hint that it is a scam, a fraud, a trap, a " +
+                "pyramid, a swindle, or too good to be true, and use no warning, irony, or suspicious detail"
     is BoardCard.Chance.Land -> "buy land of area $area for $price"
     is BoardCard.Chance.Estate -> "buy one property for $price"
     is BoardCard.Chance.Shares -> "buy up to $maxCount ${shareNames[sharesType] ?: sharesType} shares at $price each"

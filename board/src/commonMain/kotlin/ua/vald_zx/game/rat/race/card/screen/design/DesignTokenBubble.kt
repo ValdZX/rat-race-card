@@ -120,7 +120,6 @@ private fun BubbleHeader(player: Player, isCurrentPlayer: Boolean, isActivePlaye
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            StatusProgress(player.status())
         }
         if (isActivePlayer) {
             Text(

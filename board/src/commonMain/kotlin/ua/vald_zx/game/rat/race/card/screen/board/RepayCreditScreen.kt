@@ -118,8 +118,7 @@ private fun DebtRow(debt: Debt, isCostliest: Boolean, onClick: () -> Unit) {
 
 @Composable
 internal fun DebtKind.label(): String = when (this) {
-    DebtKind.CREDIT_LINE -> stringResource(Res.string.debt_credit_line)
-    DebtKind.PAYDAY -> stringResource(Res.string.debt_payday)
     DebtKind.MORTGAGE -> stringResource(Res.string.debt_mortgage)
     DebtKind.CONSUMER -> stringResource(Res.string.debt_consumer)
+    else -> stringResource(Res.string.debt_credit_line)
 }

@@ -47,15 +47,16 @@ class CanBuyTest {
     }
 
     @Test
-    fun purchaseThatDrainsEverythingIsBlocked() {
-        assertFalse(state().canBuy(15_000), "покупка з'їдає весь резерв — гравець одразу банкрут")
+    fun purchaseMaySpendTheWholeReserveButNoMore() {
+        assertTrue(state().canBuy(15_000), "готівка плюс увесь ліміт — покупка ще по кишені")
+        assertFalse(state().canBuy(15_001))
         assertFalse(state().canBuy(20_000))
     }
 
     @Test
     fun existingLoanShrinksWhatIsAffordable() {
-        assertTrue(state(loan = 4_000).canBuy(10_000))
-        assertFalse(state(loan = 4_000).canBuy(11_000))
+        assertTrue(state(loan = 4_000).canBuy(11_000))
+        assertFalse(state(loan = 4_000).canBuy(11_001))
     }
 
     @Test

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -219,7 +220,6 @@ private fun PlayerHeader(player: Player, modifier: Modifier = Modifier) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                StatusProgress(player.status())
             }
         }
     }
@@ -372,6 +372,13 @@ private fun PendingSalary(vm: BoardViewModel, player: Player) {
             )
         }
         BrassToken(stringResource(Res.string.salary), player.cashFlow())
+        DesignButton(
+            text = stringResource(Res.string.take_salary),
+            kind = DesignButtonKind.Brass,
+            height = 40.dp,
+            modifier = Modifier.testTag("take-salary"),
+            onClick = vm::takeSalary,
+        )
     }
 }
 

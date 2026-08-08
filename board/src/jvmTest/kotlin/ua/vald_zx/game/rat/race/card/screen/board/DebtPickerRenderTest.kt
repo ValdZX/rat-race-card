@@ -28,7 +28,7 @@ class DebtPickerRenderTest {
 
     private val debts = listOf(
         Debt("credit-line", DebtKind.CREDIT_LINE, 40_000, 10),
-        Debt("payday", DebtKind.PAYDAY, 6_000, 40),
+        Debt("consumer", DebtKind.CONSUMER, 6_000, 40),
     )
 
     @Test
@@ -42,8 +42,8 @@ class DebtPickerRenderTest {
         }
         waitForIdle()
 
-        onNodeWithText("Payday loan").assertIsDisplayed()
-        onNodeWithText("Credit line").assertIsDisplayed()
+        onNodeWithText("Consumer loan").assertIsDisplayed()
+        onNodeWithText("Credit").assertIsDisplayed()
         onNodeWithText("Costliest first").assertIsDisplayed()
         val image = onNodeWithTag("debts").captureToImage().toAwtImage()
         File("build").mkdirs()
@@ -62,8 +62,8 @@ class DebtPickerRenderTest {
         }
         waitForIdle()
 
-        onNodeWithText("Payday loan").performClick()
+        onNodeWithText("Consumer loan").performClick()
 
-        assertEquals("payday", picked?.id)
+        assertEquals("consumer", picked?.id)
     }
 }

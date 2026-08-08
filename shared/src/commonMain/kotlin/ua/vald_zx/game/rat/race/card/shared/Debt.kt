@@ -21,8 +21,7 @@ data class Debt(
         get() = ((principal / 100.0) * ratePercent).toLong()
 }
 
-const val CREDIT_LINE_DEBT_ID = "credit-line"
-const val PAYDAY_DEBT_ID = "payday"
+const val CREDIT_DEBT_ID = "credit-line"
 
 fun List<Debt>.totalPrincipal(): Long = sumOf { it.principal }
 
@@ -32,9 +31,12 @@ fun List<Debt>.avalancheOrder(): List<Debt> = sortedWith(
     compareByDescending<Debt> { it.ratePercent }.thenBy { it.principal },
 )
 
-fun List<Debt>.snowballOrder(): List<Debt> = sortedWith(
-    compareBy<Debt> { it.principal }.thenByDescending { it.ratePercent },
-)
+fun List<Debt>.mergedIntoCredit(ratePercent: Long): List<Debt> {
+    val principal = totalPrincipal()
+    if (principal <= 0) return emptyList()
+    if (size == 1 && single().id == CREDIT_DEBT_ID) return this
+    return listOf(Debt(CREDIT_DEBT_ID, DebtKind.CREDIT_LINE, principal, ratePercent))
+}
 
 fun List<Debt>.borrow(id: String, kind: DebtKind, amount: Long, ratePercent: Long): List<Debt> {
     if (amount <= 0) return this
@@ -73,7 +75,7 @@ fun List<Debt>.repayInOrder(order: List<Debt>, amount: Long): List<Debt> {
 }
 
 fun legacyCreditLine(loan: Long, ratePercent: Long): List<Debt> =
-    if (loan <= 0) emptyList() else listOf(Debt(CREDIT_LINE_DEBT_ID, DebtKind.CREDIT_LINE, loan, ratePercent))
+    if (loan <= 0) emptyList() else listOf(Debt(CREDIT_DEBT_ID, DebtKind.CREDIT_LINE, loan, ratePercent))
 
 fun List<Debt>.resolved(legacyLoan: Long, ratePercent: Long): List<Debt> =
-    ifEmpty { legacyCreditLine(legacyLoan, ratePercent) }
+    ifEmpty { legacyCreditLine(legacyLoan, ratePercent) }.mergedIntoCredit(ratePercent)

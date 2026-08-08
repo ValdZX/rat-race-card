@@ -156,7 +156,7 @@ fun Board.canSelectDream(dreamId: String, playerId: String, players: List<Player
             players.dreamSelectors(dreamId).none { it.id != playerId }
 
 fun Board.dreamById(id: String?, locale: String = DEFAULT_LOCALE): Dream? {
-    val dream = dreams.find { it.id == id } ?: return null
+    val dream = dreams.find { it.id == id }?.let { it.copy(price = economy.indexPrice(it.price)) } ?: return null
     val text = textsFor(locale).dreams[dream.id] ?: return dream
     return dream.copy(
         name = text.name.ifBlank { dream.name },

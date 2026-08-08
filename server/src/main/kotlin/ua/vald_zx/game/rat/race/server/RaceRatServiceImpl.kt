@@ -312,7 +312,7 @@ class RaceRatServiceImpl(
             boardId = board.id,
             attrs = PlayerAttributes(color = color),
             card = card,
-            config = board.generatedBalance?.playerConfig() ?: Config(),
+            config = (board.generatedBalance?.playerConfig() ?: Config()).withEconomyIndex(board.economy),
             businesses = listOf(
                 Business(
                     type = BusinessType.WORK,
@@ -519,13 +519,14 @@ class RaceRatServiceImpl(
             BoardCardType.Deputy !in board.canTakeCard
         ) return
         val player = player()
-        if (!board.canMakeVoluntaryPurchase(player, player.config.deputyCardPrice)) return
+        val deputyPrice = board.economy.indexPrice(player.config.deputyCardPrice)
+        if (!board.canMakeVoluntaryPurchase(player, deputyPrice)) return
         updateBoard { discardPileB() }
         val preparedBoard = board()
         val cardId = random.choose(preparedBoard.cards[BoardCardType.Deputy].orEmpty()) ?: return
         updatePlayer(LedgerReason.CORRUPTION) {
             val hired = if (preparedBoard.deputyIsCorrupt(cardId)) deputies + 1 else deputies
-            copy(deputies = hired).minusCash(config.deputyCardPrice)
+            copy(deputies = hired).minusCash(deputyPrice)
         }
         selectCard(cardId, BoardCardType.Deputy)
     }
@@ -594,8 +595,9 @@ class RaceRatServiceImpl(
                 is PresentationNotice.CashSubtracted -> eventBus.emit(Event.SubCash(notice.amount))
                 is PresentationNotice.DepositWithdrawn -> eventBus.emit(Event.DepositWithdraw(notice.amount))
                 is PresentationNotice.LoanAdded -> eventBus.emit(Event.LoanAdded(notice.amount))
-                is PresentationNotice.PaydayLoanTaken -> eventBus.emit(Event.PaydayLoanTaken(notice.amount))
-                PresentationNotice.LoanLimitExceeded -> eventBus.emit(Event.LoanOverlimited)
+                is PresentationNotice.PlayerBankrupt -> eventBus.emit(
+                    Event.PlayerBankrupt(notice.liquidatedValue, notice.repaidDebt, notice.remainingDebt),
+                )
             }
         }
     }
@@ -640,7 +642,6 @@ class RaceRatServiceImpl(
     }
 
     override suspend fun takeSalary() {
-        if (board().activePlayerId != playerId) return
         if (player().salaryPosition == null) return
         grantSalary()
     }
@@ -806,13 +807,11 @@ class RaceRatServiceImpl(
                 useFunds = !isFundBuy && config.hasFunds,
                 loanLimit = board.loanLimit,
                 creditRatePercent = config.loadRate,
-                paydayRatePercent = config.paydayRate,
             ),
         )
         val usedFunds = result.events.any { it is PaymentEvent.FundsWithdrawn }
         result.events.forEach { paymentEvent ->
             when (paymentEvent) {
-                is PaymentEvent.PaydayLoanTaken -> eventBus.emit(Event.PaydayLoanTaken(paymentEvent.amount))
                 is PaymentEvent.DepositWithdrawn -> if (!usedFunds && result.account.loan == loan) {
                     eventBus.emit(Event.DepositWithdraw(paymentEvent.amount))
                 }
@@ -821,11 +820,20 @@ class RaceRatServiceImpl(
                     eventBus.emit(Event.LoanAdded(paymentEvent.amount))
                 }
 
-                PaymentEvent.LoanLimitExceeded -> eventBus.emit(Event.LoanOverlimited)
+                is PaymentEvent.LoanLimitExceeded,
                 is PaymentEvent.FundsWithdrawn -> Unit
             }
         }
-        return withFinancialAccount(result.account)
+        return withFinancialAccount(result.account).settleBankruptcy(board)
+    }
+
+    private suspend fun Player.settleBankruptcy(board: Board): Player {
+        if (!isOverLoanLimit(board.loanLimit)) return this
+        val outcome = liquidatedForBankruptcy()
+        eventBus.emit(
+            Event.PlayerBankrupt(outcome.liquidatedValue, outcome.repaidDebt, outcome.remainingDebt),
+        )
+        return outcome.player
     }
 
     override suspend fun buyThing(card: BoardCard.Shopping) {
@@ -833,8 +841,13 @@ class RaceRatServiceImpl(
         if (!board.isResolvingCard(BoardCardType.Shopping) ||
             !board.canMakeVoluntaryPurchase(player(), card.price)
         ) return
+        buyShopping(card.shopType, card.price)
+        nextPlayer()
+    }
+
+    private suspend fun buyShopping(shopType: ShopType, price: Long) {
         updatePlayer(LedgerReason.CONSUMER_PURCHASE) {
-            val updated = when (card.shopType) {
+            val updated = when (shopType) {
                 ShopType.AUTO -> copy(cars = cars + 1)
                 ShopType.HOUSE -> copy(cottage = cottage + 1)
                 ShopType.APARTMENT -> copy(apartment = apartment + 1)
@@ -842,9 +855,8 @@ class RaceRatServiceImpl(
                 ShopType.FLY -> copy(flight = flight + 1)
                 ShopType.ANIMAL -> copy(animal = animal + 1)
             }
-            updated.minusCash(card.price)
+            updated.minusCash(price)
         }
-        nextPlayer()
     }
 
     override suspend fun changePosition(position: Int) {
@@ -952,9 +964,9 @@ class RaceRatServiceImpl(
         val currentBoard = board()
         val currentPlayer = player()
         require(currentBoard.activePlayerId == playerId) { "Only the active player can buy shares" }
-        require(currentBoard.auction == null) { "Shares are currently being auctioned" }
         require(currentBoard.isResolvingCard(BoardCardType.Chance)) { "No share purchase is active" }
-        val availableCount = currentBoard.sharesCount ?: totalCount
+        val auction = currentBoard.auction as? Auction.SharesAuction
+        val availableCount = auction?.shares?.count ?: currentBoard.sharesCount ?: totalCount
         require(shares.count in 1..availableCount) { "Invalid shares count" }
         require(currentBoard.canMakeVoluntaryPurchase(currentPlayer, shares.price)) { "Not enough available credit" }
         purchaseShares(shares)
@@ -964,7 +976,11 @@ class RaceRatServiceImpl(
             return
         }
         updateBoard {
-            copy(sharesCount = remainingCount)
+            copy(
+                sharesCount = remainingCount,
+                auction = auction?.copy(shares = auction.shares.copy(count = remainingCount)) ?: this.auction,
+                bidList = if (auction != null) bidList.filter { it.count <= remainingCount } else bidList,
+            )
         }
     }
 
@@ -1414,6 +1430,11 @@ class RaceRatServiceImpl(
                 purchaseShares(auction.shares.copy(count = bid.count, buyPrice = bid.bid))
                 eventBus.emit(Event.BidSharesAuctionSuccessBuy)
             }
+
+            is Auction.ShoppingAuction -> {
+                buyShopping(auction.shopType, bid.bid)
+                eventBus.emit(Event.BidShoppingAuctionSuccessBuy)
+            }
         }
     }
 
@@ -1483,8 +1504,7 @@ internal suspend fun publishGlobalEvents(result: RuleResult, boardId: String) {
             is PresentationNotice.CashSubtracted,
             is PresentationNotice.DepositWithdrawn,
             is PresentationNotice.LoanAdded,
-            is PresentationNotice.PaydayLoanTaken,
-            PresentationNotice.LoanLimitExceeded -> Unit
+            is PresentationNotice.PlayerBankrupt -> Unit
         }
     }
 }
@@ -1545,8 +1565,8 @@ suspend fun nextPlayer(board: Board) {
     if (activePlayers.isEmpty()) return
     val nextPlayerId = board.nextActivePlayer(activePlayers)?.id ?: return
     Storage.getPlayerOrNull(board.activePlayerId)?.let { outgoing ->
-        if (outgoing.salaryPosition != null || outgoing.investmentPosition != null) {
-            publishPlayerChange(outgoing.copy(salaryPosition = null, investmentPosition = null))
+        if (outgoing.investmentPosition != null) {
+            publishPlayerChange(outgoing.copy(investmentPosition = null))
         }
     }
     val updatedBoard = board.discardPileB().copy(

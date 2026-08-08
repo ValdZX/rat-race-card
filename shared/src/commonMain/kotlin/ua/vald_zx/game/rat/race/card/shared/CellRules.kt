@@ -91,7 +91,6 @@ data class TurnContext(
                 useFunds = payer.config.hasFunds,
                 loanLimit = board.loanLimit,
                 creditRatePercent = payer.config.loadRate,
-                paydayRatePercent = payer.config.paydayRate,
             ),
         )
         val usedFunds = payment.events.any { it is PaymentEvent.FundsWithdrawn }
@@ -104,8 +103,7 @@ data class TurnContext(
                     }
 
                     is PaymentEvent.LoanAdded -> if (!usedFunds) add(PresentationNotice.LoanAdded(event.amount))
-                    is PaymentEvent.PaydayLoanTaken -> add(PresentationNotice.PaydayLoanTaken(event.amount))
-                    PaymentEvent.LoanLimitExceeded -> add(PresentationNotice.LoanLimitExceeded)
+                    is PaymentEvent.LoanLimitExceeded -> Unit
                     is PaymentEvent.FundsWithdrawn -> Unit
                 }
             }
@@ -117,7 +115,19 @@ data class TurnContext(
                     notices = updated.result.notices + paymentNotices,
                 ),
             )
-        }
+        }.settleBankruptcy()
+    }
+
+    fun settleBankruptcy(): TurnContext {
+        if (!player.isOverLoanLimit(board.loanLimit)) return this
+        val outcome = player.liquidatedForBankruptcy()
+        return updatePlayer { outcome.player }.emit(
+            PresentationNotice.PlayerBankrupt(
+                liquidatedValue = outcome.liquidatedValue,
+                repaidDebt = outcome.repaidDebt,
+                remainingDebt = outcome.remainingDebt,
+            ),
+        )
     }
 
     fun openCards(types: List<BoardCardType>): TurnContext {
@@ -275,7 +285,7 @@ private object BankruptcyCellRule : CellRule {
     override fun onLand(context: TurnContext, cell: CellInstance): RuleResult {
         val business = context.random.choose(context.player.businesses.filter { it.type != BusinessType.WORK })
         return context.updatePlayer { player ->
-            business?.let { player.copy(businesses = player.businesses - it) } ?: player
+            business?.let { player.copy(businesses = player.businesses.remove(it)) } ?: player
         }.emit(business?.let(PresentationNotice::BankruptBusiness)).endTurn().result
     }
 }
@@ -316,7 +326,7 @@ private object ResignationCellRule : CellRule {
     override fun onLand(context: TurnContext, cell: CellInstance): RuleResult {
         val work = context.player.businesses.firstOrNull { it.type == BusinessType.WORK }
         return context.updatePlayer { player ->
-            work?.let { player.copy(businesses = player.businesses - it) } ?: player
+            work?.let { player.copy(businesses = player.businesses.remove(it)) } ?: player
         }.emit(work?.let(PresentationNotice::Resignation)).endTurn().result
     }
 }

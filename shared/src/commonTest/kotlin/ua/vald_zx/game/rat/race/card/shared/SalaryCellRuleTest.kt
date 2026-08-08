@@ -60,18 +60,18 @@ class SalaryCellRuleTest {
     }
 
     @Test
-    fun advancingTheTurnClearsSalaryAndInvestmentMarkers() {
+    fun advancingTheTurnClearsInvestmentsButKeepsTheSalaryClaimable() {
         val moved = moveToSalary()
         val ended = execute(moved, "end", GameCommand.EndTurn("done"))
 
         val player = ended.players.first { it.id == "first" }
-        assertNull(player.salaryPosition)
+        assertEquals(1, player.salaryPosition, "получку можна забрати й після завершення ходу")
         assertNull(player.investmentPosition)
         assertEquals("second", ended.board.activePlayerId)
     }
 
     @Test
-    fun advancingTheTurnPublishesTheClearedPlayerToClients() {
+    fun advancingTheTurnPublishesTheClearedInvestmentToClients() {
         val moved = moveToSalary()
         val execution = GameEngine(DefaultGameRandom).execute(
             moved,
@@ -89,19 +89,27 @@ class SalaryCellRuleTest {
             .filterIsInstance<DomainEvent.PlayerChanged>()
             .filter { it.player.id == "first" }
         assertTrue(
-            cleared.any { it.player.salaryPosition == null && it.player.investmentPosition == null },
-            "клієнт має отримати PlayerChanged з очищеними маркерами",
+            cleared.any { it.player.investmentPosition == null && it.player.salaryPosition != null },
+            "клієнт має отримати PlayerChanged без інвестицій, але з доступною получкою",
         )
     }
 
     @Test
-    fun aSalaryPassedJustBeforeTheTurnEndsIsNotCarriedForward() {
+    fun aSalaryPassedJustBeforeTheTurnEndsSurvivesUntilTheNextRoll() {
         val initial = snapshot(track(landingOn = CoreCellTypes.Start))
         val ended = execute(initial, "move", GameCommand.MoveTo(2))
 
-        val player = ended.players.first { it.id == "first" }
-        assertNull(player.salaryPosition, "незабрана получка не зберігається після завершення ходу")
+        val carried = ended.players.first { it.id == "first" }
+        assertEquals(1, carried.salaryPosition, "незабрана получка чекає на гравця")
         assertEquals("second", ended.board.activePlayerId)
+
+        val backToFirst = execute(ended, "second-end", GameCommand.EndTurn("done"))
+        val rolled = execute(backToFirst, "roll", GameCommand.RollDice("nonce"))
+
+        assertNull(
+            rolled.players.first { it.id == "first" }.salaryPosition,
+            "власний новий кидок закриває вікно на получку",
+        )
     }
 
     private fun moveToSalary(): GameSnapshot {

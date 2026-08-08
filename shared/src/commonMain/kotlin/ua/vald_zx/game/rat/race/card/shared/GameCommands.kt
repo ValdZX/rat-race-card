@@ -82,8 +82,11 @@ sealed interface PresentationNotice {
     data class CashSubtracted(val amount: Long) : PresentationNotice
     data class DepositWithdrawn(val amount: Long) : PresentationNotice
     data class LoanAdded(val amount: Long) : PresentationNotice
-    data class PaydayLoanTaken(val amount: Long) : PresentationNotice
-    data object LoanLimitExceeded : PresentationNotice
+    data class PlayerBankrupt(
+        val liquidatedValue: Long,
+        val repaidDebt: Long,
+        val remainingDebt: Long,
+    ) : PresentationNotice
 }
 
 data class RuleResult(

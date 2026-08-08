@@ -225,7 +225,8 @@
     <string name="back">Back</string>
     <string name="loanLimit">Loan limit</string>
     <string name="businessLimit">Maximum number of businesses</string>
-    <string name="limitOverload">Credit limit exceeded by %1$s$. You have been declared bankrupt. Start over?</string>
+    <string name="bankruptcy_settled">You have been declared bankrupt. Assets worth %1$s were liquidated and %2$s of debt was repaid in full.</string>
+    <string name="bankruptcy_with_debt">You have been declared bankrupt. Assets worth %1$s were liquidated and %2$s of debt was repaid, %3$s is still owed.</string>
     <string name="auction">Auction</string>
     <string name="firstBid">First bid</string>
     <string name="bid">Bid</string>
@@ -237,6 +238,7 @@
     <string name="bidEstateAuctionSuccessBuy">Estate successfully purchased</string>
     <string name="bidLandAuctionSuccessBuy">Land successfully purchased</string>
     <string name="bidSharesAuctionSuccessBuy">Shares successfully purchased</string>
+    <string name="bidShoppingAuctionSuccessBuy">Purchase successfully won at auction</string>
     <string name="deposit_action">Deposit</string>
     <string name="send_money_to">Send money to %1$s</string>
     <string name="repay_amount">Repayment amount</string>
@@ -342,6 +344,8 @@
     <string name="corrupt_business">Corruption deal</string>
     <string name="corrupt_land">Corrupt land</string>
     <string name="corrupt_business_sale">Corrupt business sale</string>
+    <string name="estate_sale">Real estate sale</string>
+    <string name="market_pays_for_one">Market pays %1$s per unit</string>
     <string name="corrupt_land_sale">Corrupt land sale</string>
     <string name="market_pays_percentage">Market offer: %1$d%% of purchase price</string>
     <string name="sale_amount">Sale amount</string>
@@ -427,11 +431,8 @@
     <string name="debrief_transfers">Transfers to players</string>
     <string name="debrief_other">Board events</string>
     <string name="debrief_open">Financial summary</string>
-    <string name="payday_loan">Payday loan</string>
-    <string name="payday_loan_taken">Your credit limit ran out, so %1$s was borrowed from a payday lender at a punitive rate. Repay this one first.</string>
     <string name="debts">Debts</string>
-    <string name="debt_credit_line">Credit line</string>
-    <string name="debt_payday">Payday loan</string>
+    <string name="debt_credit_line">Credit</string>
     <string name="debt_mortgage">Mortgage</string>
     <string name="debt_consumer">Consumer loan</string>
     <string name="debt_rate">%1$s%% per payday</string>

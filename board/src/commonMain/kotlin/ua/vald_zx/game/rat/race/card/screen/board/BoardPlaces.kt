@@ -120,7 +120,8 @@ fun BoxScope.PlaceContent(
                 )
             }
 
-            val canTakeSalary = isHere(salaryPosition) && state.currentPlayerIsActive
+            val canTakeSalary = isHere(salaryPosition) &&
+                    (state.currentPlayerIsActive || state.player.salaryPosition != null)
             val canInvest = isHere(investmentPosition) && state.currentPlayerIsActive
             val bottomSheetNavigator = LocalBottomSheetNavigator.current
             Box(

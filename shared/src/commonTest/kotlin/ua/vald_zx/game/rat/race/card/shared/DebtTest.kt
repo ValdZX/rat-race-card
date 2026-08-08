@@ -21,61 +21,65 @@ class DebtTest {
     }
 
     @Test
-    fun spendingPastTheLimitFallsToAPunitivePaydayLender() {
+    fun spendingPastTheLimitStaysOnTheSingleCreditAndReportsTheExcess() {
         val account = account(cash = 0)
 
-        val result = service.pay(
-            account,
-            1_000,
-            PaymentPolicy(loanLimit = 600, creditRatePercent = 10, paydayRatePercent = 40),
-        )
+        val result = service.pay(account, 1_000, PaymentPolicy(loanLimit = 600, creditRatePercent = 10))
 
-        val credit = result.account.debts.first { it.kind == DebtKind.CREDIT_LINE }
-        val payday = result.account.debts.first { it.kind == DebtKind.PAYDAY }
-        assertEquals(600, credit.principal)
-        assertEquals(400, payday.principal)
-        assertEquals(40, payday.ratePercent)
-        assertTrue(result.events.any { it is PaymentEvent.PaydayLoanTaken })
+        val credit = result.account.debts.single()
+        assertEquals(DebtKind.CREDIT_LINE, credit.kind)
+        assertEquals(1_000, credit.principal)
+        assertEquals(10, credit.ratePercent)
+        assertTrue(result.events.contains(PaymentEvent.LoanLimitExceeded(400)))
     }
 
     @Test
     fun theSameDebtSizeCostsMoreAtAWorseRate() {
         val cheap = listOf(Debt("a", DebtKind.CREDIT_LINE, 10_000, 10))
-        val dear = listOf(Debt("b", DebtKind.PAYDAY, 10_000, 40))
+        val dear = listOf(Debt("b", DebtKind.CONSUMER, 10_000, 40))
 
         assertEquals(1_000, cheap.totalInterest())
         assertEquals(4_000, dear.totalInterest())
     }
 
     @Test
-    fun avalancheAttacksTheHighestRateAndSnowballTheSmallestBalance() {
+    fun everyLegacyDebtCollapsesIntoOneCredit() {
+        val debts = listOf(
+            Debt(CREDIT_DEBT_ID, DebtKind.CREDIT_LINE, 20_000, 10),
+            Debt("payday", DebtKind.PAYDAY, 5_000, 40),
+        )
+
+        val merged = debts.mergedIntoCredit(ratePercent = 10)
+
+        assertEquals(1, merged.size)
+        assertEquals(CREDIT_DEBT_ID, merged.single().id)
+        assertEquals(25_000, merged.single().principal)
+        assertEquals(10, merged.single().ratePercent)
+    }
+
+    @Test
+    fun avalancheAttacksTheHighestRate() {
         val debts = listOf(
             Debt("big-cheap", DebtKind.MORTGAGE, 100_000, 5),
-            Debt("small-dear", DebtKind.PAYDAY, 2_000, 40),
+            Debt("small-dear", DebtKind.CONSUMER, 2_000, 40),
             Debt("mid", DebtKind.CREDIT_LINE, 20_000, 10),
         )
 
         assertEquals("small-dear", debts.avalancheOrder().first().id)
-        assertEquals("small-dear", debts.snowballOrder().first().id)
         assertEquals("big-cheap", debts.avalancheOrder().last().id)
-        assertEquals("big-cheap", debts.snowballOrder().last().id)
     }
 
     @Test
-    fun avalancheBeatsSnowballWhenTheBigDebtIsTheExpensiveOne() {
+    fun avalancheSpendsTheBudgetOnTheDearestDebt() {
         val debts = listOf(
             Debt("small-cheap", DebtKind.CONSUMER, 1_000, 5),
-            Debt("big-dear", DebtKind.PAYDAY, 20_000, 40),
+            Debt("big-dear", DebtKind.CREDIT_LINE, 20_000, 40),
         )
-        val budget = 1_000L
 
-        val afterAvalanche = debts.repayInOrder(debts.avalancheOrder(), budget).totalInterest()
-        val afterSnowball = debts.repayInOrder(debts.snowballOrder(), budget).totalInterest()
+        val repaid = debts.repayInOrder(debts.avalancheOrder(), amount = 1_000)
 
-        assertTrue(
-            afterAvalanche < afterSnowball,
-            "лавина має лишити менші відсотки: $afterAvalanche проти $afterSnowball",
-        )
+        assertEquals(19_000, repaid.first { it.id == "big-dear" }.principal)
+        assertEquals(1_000, repaid.first { it.id == "small-cheap" }.principal)
     }
 
     @Test
@@ -129,7 +133,7 @@ class DebtTest {
             service.pay(
                 player.financialAccount(),
                 900,
-                PaymentPolicy(loanLimit = 500, creditRatePercent = 10, paydayRatePercent = 40),
+                PaymentPolicy(loanLimit = 500, creditRatePercent = 10),
             ).account,
         )
 

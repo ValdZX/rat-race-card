@@ -462,7 +462,7 @@ class RatRace2CardStore(
             is GetLoan -> {
                 oldState.withDebts(
                     oldState.resolvedDebts().borrow(
-                        id = CREDIT_LINE_DEBT_ID,
+                        id = CREDIT_DEBT_ID,
                         kind = DebtKind.CREDIT_LINE,
                         amount = action.amount,
                         ratePercent = oldState.config.loadRate,
@@ -673,13 +673,11 @@ class RatRace2CardStore(
             policy = PaymentPolicy(
                 useFunds = !isFundBuy && config.hasFunds,
                 creditRatePercent = config.loadRate,
-                paydayRatePercent = config.paydayRate,
             ),
         )
         val usedFunds = result.events.any { it is PaymentEvent.FundsWithdrawn }
         result.events.forEach { paymentEvent ->
             when (paymentEvent) {
-                is PaymentEvent.PaydayLoanTaken -> Unit
                 is PaymentEvent.DepositWithdrawn -> if (!usedFunds && result.account.loan == loan) {
                     launch { sideEffect.emit(RatRace2CardSideEffect.DepositWithdraw(paymentEvent.amount)) }
                 }
@@ -689,7 +687,7 @@ class RatRace2CardStore(
                 }
 
                 is PaymentEvent.FundsWithdrawn,
-                PaymentEvent.LoanLimitExceeded -> Unit
+                is PaymentEvent.LoanLimitExceeded -> Unit
             }
         }
         return withFinancialAccount(result.account)

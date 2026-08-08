@@ -83,7 +83,11 @@ sealed class Event {
     data class Resignation(val business: Business) : Event()
 
     @Serializable
-    data object LoanOverlimited : Event()
+    data class PlayerBankrupt(
+        val liquidatedValue: Long,
+        val repaidDebt: Long,
+        val remainingDebt: Long,
+    ) : Event()
 
     @Serializable
     data object BidBusinessAuctionSuccessBuy : Event()
@@ -96,6 +100,9 @@ sealed class Event {
 
     @Serializable
     data object BidSharesAuctionSuccessBuy : Event()
+
+    @Serializable
+    data object BidShoppingAuctionSuccessBuy : Event()
 
     @Serializable
     data class HighRiskPlayed(val outcome: InvestmentOutcome, val guess: Int) : Event()
@@ -126,9 +133,6 @@ sealed class Event {
 
     @Serializable
     data class ScamResolved(val paid: Long, val received: Long) : Event()
-
-    @Serializable
-    data class PaydayLoanTaken(val amount: Long) : Event()
 }
 
 @Serializable

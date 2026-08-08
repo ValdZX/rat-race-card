@@ -51,6 +51,7 @@ data class BoardState(
     }
     val canBuyDream: Boolean by lazy {
         currentPlayerIsActive &&
+                !board.canRoll &&
                 currentDream != null &&
                 currentDream?.id?.let { it !in board.purchasedDreamIds } == true
     }
@@ -96,21 +97,11 @@ data class BoardState(
         val auction = board.auction ?: return false
         val minimumBid = auction.minimumBid(board.bidList)
         return when (auction) {
-            is Auction.BusinessAuction -> {
-                canPay(minimumBid) && hasBusinessSlot
-            }
-
-            is Auction.EstateAuction -> {
-                canPay(minimumBid)
-            }
-
-            is Auction.LandAuction -> {
-                canPay(minimumBid)
-            }
-
-            is Auction.SharesAuction -> {
-                canPay(minimumBid)
-            }
+            is Auction.BusinessAuction -> canPay(minimumBid) && hasBusinessSlot
+            is Auction.EstateAuction,
+            is Auction.LandAuction,
+            is Auction.SharesAuction,
+            is Auction.ShoppingAuction -> canPay(minimumBid)
         }
     }
 }
@@ -150,11 +141,17 @@ sealed class BoardUiAction {
     data object YouDivorced : BoardUiAction()
     data object CongratulationsWithBaby : BoardUiAction()
     data object CongratulationsWithMarriage : BoardUiAction()
-    data object LoanOverlimited : BoardUiAction()
+    data class PlayerBankrupt(
+        val liquidatedValue: Long,
+        val repaidDebt: Long,
+        val remainingDebt: Long,
+    ) : BoardUiAction()
+
     data object BidBusinessAuctionSuccessBuy : BoardUiAction()
     data object BidEstateAuctionSuccessBuy : BoardUiAction()
     data object BidLandAuctionSuccessBuy : BoardUiAction()
     data object BidSharesAuctionSuccessBuy : BoardUiAction()
+    data object BidShoppingAuctionSuccessBuy : BoardUiAction()
     data class HighRiskPlayed(val outcome: InvestmentOutcome, val guess: Int) : BoardUiAction()
     data class MediumRiskPlayed(val outcome: InvestmentOutcome, val even: Boolean) : BoardUiAction()
     data class FundsCapitalized(val profit: Long) : BoardUiAction()
@@ -166,7 +163,6 @@ sealed class BoardUiAction {
     data class InflationRaised(val index: EconomyIndex) : BoardUiAction()
     data class ScamResolved(val paid: Long, val received: Long) : BoardUiAction()
     data class MarketCrashed(val sector: String, val lostValue: Long) : BoardUiAction()
-    data class PaydayLoanTaken(val amount: Long) : BoardUiAction()
 }
 
 class BoardViewModel(
@@ -405,8 +401,15 @@ class BoardViewModel(
                         _actions.send(Resignation(event.business))
                     }
 
-                    Event.LoanOverlimited -> {
-                        _actions.send(LoanOverlimited)
+                    is Event.PlayerBankrupt -> {
+                        play(GameSound.PlaceLoss)
+                        _actions.send(
+                            PlayerBankrupt(
+                                liquidatedValue = event.liquidatedValue,
+                                repaidDebt = event.repaidDebt,
+                                remainingDebt = event.remainingDebt,
+                            )
+                        )
                     }
 
                     Event.BidBusinessAuctionSuccessBuy -> {
@@ -427,6 +430,11 @@ class BoardViewModel(
                     Event.BidSharesAuctionSuccessBuy -> {
                         play(GameSound.PlaceAsset)
                         _actions.send(BidSharesAuctionSuccessBuy)
+                    }
+
+                    Event.BidShoppingAuctionSuccessBuy -> {
+                        play(GameSound.PlaceAsset)
+                        _actions.send(BidShoppingAuctionSuccessBuy)
                     }
 
                     Event.CheckState -> {
@@ -453,10 +461,6 @@ class BoardViewModel(
 
                     is Event.ScamResolved -> {
                         _actions.send(ScamResolved(event.paid, event.received))
-                    }
-
-                    is Event.PaydayLoanTaken -> {
-                        _actions.send(PaydayLoanTaken(event.amount))
                     }
 
                     is Event.MarketCrashed -> {

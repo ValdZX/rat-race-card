@@ -100,12 +100,10 @@ fun BoxScope.DesignBoardTracks(
 
     val bottomSheetNavigator = LocalBottomSheetNavigator.current
     val onSalary = {
-        if (state.currentPlayerIsActive) {
-            if (state.player.investmentPosition == null) {
-                vm.takeSalary()
-            } else {
-                bottomSheetNavigator.show(SalaryScreen(vm))
-            }
+        if (state.currentPlayerIsActive && state.player.investmentPosition != null) {
+            bottomSheetNavigator.show(SalaryScreen(vm))
+        } else if (state.player.salaryPosition != null) {
+            vm.takeSalary()
         }
     }
     val onStart = { vm.capitalizeFunds() }

@@ -131,7 +131,13 @@ internal fun GeneratedBalance.validate() {
     businessExtensionProfits.requireAmounts("businessExtensionProfits")
     landAreas.requireAmounts("landAreas")
     landPricePerUnit.requireAmounts("landPricePerUnit")
-    eventLandPricePercentages.requireRange("eventLandPricePercentages", 30L..180L)
+    eventLandPricePercentages.requireRange(
+        "eventLandPricePercentages",
+        MIN_EVENT_LAND_SALE_PERCENTAGE..MAX_EVENT_LAND_SALE_PERCENTAGE,
+    )
+    check(eventLandPricePercentages.max() >= MIN_TOP_EVENT_LAND_SALE_PERCENTAGE) {
+        "Land can never be sold at a profit: the best offer is ${eventLandPricePercentages.max()} percent"
+    }
     val dearestLandSale = landPricePerUnit.max() * eventLandPricePercentages.max() / 100
     check(dearestLandSale <= landPricePerUnit.min() * MAX_ASSET_SPREAD) {
         "Land speculation is too profitable: $dearestLandSale per unit against ${landPricePerUnit.min()} to buy"
@@ -197,6 +203,9 @@ internal fun GeneratedBalance.validate() {
     check(carMovementBonus in 0..6) { "carMovementBonus is invalid" }
     check(planeMovementBonus in carMovementBonus..12) { "planeMovementBonus is invalid" }
     check(loanLimit in 1..MAX_GENERATED_AMOUNT) { "loanLimit is invalid" }
+    check(loanLimit >= smallBusinessPrices.max()) {
+        "The credit limit $loanLimit does not even cover the dearest small business ${smallBusinessPrices.max()}"
+    }
     check(businessLimit in 1..1_000) { "businessLimit is invalid" }
     check(outerCircleMinimumCashFlow in 1..MAX_GENERATED_AMOUNT) {
         "outerCircleMinimumCashFlow is invalid"
@@ -217,10 +226,6 @@ internal fun GeneratedBalance.validate() {
     }
     check(dreamMinPrice <= victoryMinimumAccountBalance) {
         "The cheapest dream costs more than the victory balance"
-    }
-
-    check(paydayRate >= loanRate * 2) {
-        "The payday rate $paydayRate must be at least twice the credit line rate $loanRate to be a real trap"
     }
 
     scamPrices.requireAmounts("scamPrices")
@@ -279,7 +284,6 @@ internal fun GeneratedBalance.victoryConditions() = VictoryConditions(
 internal fun GeneratedBalance.playerConfig() = Config(
     depositRate = depositRate,
     loadRate = loanRate,
-    paydayRate = paydayRate,
     babyCost = babyRecurringCost,
     carCost = carRecurringCost,
     apartmentCost = apartmentRecurringCost,
@@ -346,6 +350,22 @@ internal fun GeneratedBalance.withBoundedAssetPrices(): GeneratedBalance = copy(
     estatePrices = estatePrices.withinSaleSpread(estateSalePercentages),
     landPricePerUnit = landPricePerUnit.withinSaleSpread(eventLandPricePercentages),
 )
+
+internal fun GeneratedBalance.withProfitableLandSale(): GeneratedBalance {
+    val percentages = eventLandPricePercentages.sorted()
+    val best = percentages.lastOrNull() ?: return this
+    if (best >= MIN_TOP_EVENT_LAND_SALE_PERCENTAGE) return this
+    val shift = MIN_TOP_EVENT_LAND_SALE_PERCENTAGE - best
+    return copy(eventLandPricePercentages = percentages.map { it + shift })
+}
+
+internal fun GeneratedBalance.withLoanLimitForSmallBusiness(): GeneratedBalance {
+    val floor = maxOf(
+        smallBusinessPrices.maxOrNull() ?: 0,
+        salaries.median() * MIN_LOAN_LIMIT_SALARY_UNITS,
+    ).coerceAtMost(MAX_GENERATED_AMOUNT)
+    return if (loanLimit >= floor) this else copy(loanLimit = floor)
+}
 
 internal fun GeneratedBalance.withCorruptLandAreasAboveRegular(): GeneratedBalance {
     val regularCeiling = landAreas.maxOrNull() ?: return this
@@ -457,12 +477,16 @@ internal fun List<Int>.requireRange(name: String, range: IntRange) {
 internal const val MIN_SALARY_COUNT = 10
 internal const val MAX_CURRENCY_LENGTH = 4
 internal const val SMALL_BUSINESS_ENTRY_UNITS = 2L
-internal const val SMALL_BUSINESS_MAX_UNITS = 20L
+internal const val SMALL_BUSINESS_MAX_UNITS = 6L
 internal const val MEDIUM_BUSINESS_MIN_UNITS = 15L
 internal const val MEDIUM_BUSINESS_MAX_UNITS = 1_500L
 internal const val BIG_BUSINESS_MIN_UNITS = 500L
 internal const val BIG_BUSINESS_MAX_UNITS = 15_000L
+internal const val MIN_LOAN_LIMIT_SALARY_UNITS = 3L
 internal const val MIN_SHARE_SECTORS = 3
+internal const val MIN_EVENT_LAND_SALE_PERCENTAGE = 60L
+internal const val MAX_EVENT_LAND_SALE_PERCENTAGE = 250L
+internal const val MIN_TOP_EVENT_LAND_SALE_PERCENTAGE = 150L
 internal const val MIN_CORRUPT_LAND_SALE_PERCENTAGE = 150L
 internal const val MAX_CORRUPT_LAND_SALE_PERCENTAGE = 1_000L
 internal const val CORRUPT_LAND_SALE_PROFIT = 2L

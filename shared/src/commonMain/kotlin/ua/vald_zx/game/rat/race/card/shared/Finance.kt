@@ -25,7 +25,7 @@ data class FinancialAccount(
         if (price <= 0) return false
         val availableWithoutCredit = cash + deposit + if (useFunds) funds.sumOf { it.amount } else 0
         val unusedCredit = (loanLimit - loan).coerceAtLeast(0)
-        return unusedCredit > price || availableWithoutCredit > price - unusedCredit
+        return availableWithoutCredit + unusedCredit >= price
     }
 }
 
@@ -75,15 +75,13 @@ data class PaymentPolicy(
     val useFunds: Boolean = true,
     val loanLimit: Long? = null,
     val creditRatePercent: Long = 0,
-    val paydayRatePercent: Long = creditRatePercent,
 )
 
 sealed interface PaymentEvent {
     data class DepositWithdrawn(val amount: Long) : PaymentEvent
     data class FundsWithdrawn(val amount: Long) : PaymentEvent
     data class LoanAdded(val amount: Long) : PaymentEvent
-    data class PaydayLoanTaken(val amount: Long) : PaymentEvent
-    data object LoanLimitExceeded : PaymentEvent
+    data class LoanLimitExceeded(val excess: Long) : PaymentEvent
 }
 
 data class PaymentResult(
@@ -119,24 +117,26 @@ class MoneyService {
             remaining = withdrawal.remaining
         }
 
-        val borrowed = borrow(account.debts, remaining, policy)
-        val updatedLoan = borrowed.debts.totalPrincipal()
+        val borrowed = account.debts.borrow(
+            id = CREDIT_DEBT_ID,
+            kind = DebtKind.CREDIT_LINE,
+            amount = remaining,
+            ratePercent = policy.creditRatePercent,
+        )
+        val excess = policy.loanLimit?.let { (borrowed.totalPrincipal() - it).coerceAtLeast(0) } ?: 0
         val fundsUsed = fundAmountBefore - funds.sumOf { it.amount }
         val events = buildList {
             if (depositUsed > 0) add(PaymentEvent.DepositWithdrawn(depositUsed))
             if (fundsUsed > 0) add(PaymentEvent.FundsWithdrawn(fundsUsed))
             if (remaining > 0) add(PaymentEvent.LoanAdded(remaining))
-            if (borrowed.paydayTaken > 0) add(PaymentEvent.PaydayLoanTaken(borrowed.paydayTaken))
-            if (remaining > 0 && policy.loanLimit != null && updatedLoan > policy.loanLimit) {
-                add(PaymentEvent.LoanLimitExceeded)
-            }
+            if (excess > 0) add(PaymentEvent.LoanLimitExceeded(excess))
         }
         return PaymentResult(
             account = account.copy(
                 cash = account.cash - cashUsed,
                 deposit = account.deposit - depositUsed,
                 funds = funds,
-                debts = borrowed.debts,
+                debts = borrowed,
             ),
             events = events,
         )
@@ -154,31 +154,6 @@ class MoneyService {
             debts = account.debts.repay(debtId, paid),
         )
     }
-
-    private fun borrow(debts: List<Debt>, amount: Long, policy: PaymentPolicy): Borrowing {
-        if (amount <= 0) return Borrowing(debts, 0)
-        val limit = policy.loanLimit
-        val creditRoom = if (limit == null) amount else (limit - debts.totalPrincipal()).coerceIn(0, amount)
-        val onCredit = if (limit == null) amount else creditRoom
-        val onPayday = amount - onCredit
-        val withCredit = debts.borrow(
-            id = CREDIT_LINE_DEBT_ID,
-            kind = DebtKind.CREDIT_LINE,
-            amount = onCredit,
-            ratePercent = policy.creditRatePercent,
-        )
-        return Borrowing(
-            debts = withCredit.borrow(
-                id = PAYDAY_DEBT_ID,
-                kind = DebtKind.PAYDAY,
-                amount = onPayday,
-                ratePercent = policy.paydayRatePercent,
-            ),
-            paydayTaken = onPayday,
-        )
-    }
-
-    private data class Borrowing(val debts: List<Debt>, val paydayTaken: Long)
 
     fun capitalize(
         funds: List<FinancialFund>,

@@ -255,10 +255,9 @@ class BoardScreen(
         var inflationRaisedDialog by remember { mutableStateOf<EconomyIndex?>(null) }
         var scamResolvedDialog by remember { mutableStateOf<BoardUiAction.ScamResolved?>(null) }
         var marketCrashDialog by remember { mutableStateOf(0L) }
-        var paydayLoanDialog by remember { mutableStateOf(0L) }
         var loanAddedDialog by remember { mutableStateOf(0L) }
         var simpleDialog by remember { mutableStateOf(Res.string.app_name) }
-        var loanOverlimitedDialog by remember { mutableStateOf(false) }
+        var bankruptcyDialog by remember { mutableStateOf<BoardUiAction.PlayerBankrupt?>(null) }
         var receivedCashDialog by remember { mutableStateOf<BoardUiAction.ReceivedCash?>(null) }
         var dreamOfferedDialog by remember { mutableStateOf(false) }
         var victoryDialog by remember { mutableStateOf<BoardUiAction.PlayerWon?>(null) }
@@ -314,8 +313,8 @@ class BoardScreen(
                         marketCrashDialog = event.lostValue
                     }
 
-                    is BoardUiAction.PaydayLoanTaken -> {
-                        paydayLoanDialog = event.amount
+                    is BoardUiAction.PlayerBankrupt -> {
+                        bankruptcyDialog = event
                     }
 
                     is BoardUiAction.DepositWithdraw -> {
@@ -366,10 +365,6 @@ class BoardScreen(
                         resignationDialog = event.business
                     }
 
-                    BoardUiAction.LoanOverlimited -> {
-                        loanOverlimitedDialog = true
-                    }
-
                     BoardUiAction.BidBusinessAuctionSuccessBuy -> {
                         simpleDialog = Res.string.bidBusinessAuctionSuccessBuy
                     }
@@ -384,6 +379,10 @@ class BoardScreen(
 
                     BoardUiAction.BidSharesAuctionSuccessBuy -> {
                         simpleDialog = Res.string.bidSharesAuctionSuccessBuy
+                    }
+
+                    BoardUiAction.BidShoppingAuctionSuccessBuy -> {
+                        simpleDialog = Res.string.bidShoppingAuctionSuccessBuy
                     }
 
                     BoardUiAction.DreamOffered -> {
@@ -439,13 +438,26 @@ class BoardScreen(
                 onConfirm = { scamResolvedDialog = null },
             )
         }
-        if (paydayLoanDialog > 0) {
+        bankruptcyDialog?.let { bankruptcy ->
             DesignMessageDialog(
-                onDismissRequest = { paydayLoanDialog = 0 },
-                title = stringResource(Res.string.payday_loan),
-                message = stringResource(Res.string.payday_loan_taken, paydayLoanDialog.formatAmount()),
+                onDismissRequest = { bankruptcyDialog = null },
+                title = stringResource(Res.string.bankruptcy),
+                message = if (bankruptcy.remainingDebt > 0) {
+                    stringResource(
+                        Res.string.bankruptcy_with_debt,
+                        bankruptcy.liquidatedValue.formatAmount(),
+                        bankruptcy.repaidDebt.formatAmount(),
+                        bankruptcy.remainingDebt.formatAmount(),
+                    )
+                } else {
+                    stringResource(
+                        Res.string.bankruptcy_settled,
+                        bankruptcy.liquidatedValue.formatAmount(),
+                        bankruptcy.repaidDebt.formatAmount(),
+                    )
+                },
                 confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { paydayLoanDialog = 0 },
+                onConfirm = { bankruptcyDialog = null },
             )
         }
         if (marketCrashDialog > 0) {
@@ -571,29 +583,6 @@ class BoardScreen(
                 onDismissRequest = { loanAddedDialog = 0 },
                 confirmLabel = stringResource(Res.string.ok),
                 onConfirm = { loanAddedDialog = 0 },
-            )
-        }
-        if (loanOverlimitedDialog) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.attention),
-                message = stringResource(Res.string.limitOverload, state.board.loanLimit),
-                onDismissRequest = { loanOverlimitedDialog = false },
-                confirmLabel = stringResource(Res.string.yes),
-                onConfirm = {
-                    navigator.returnToBoardList()
-                    navigator.push(InitPlayerScreen(board))
-                    loanOverlimitedDialog = false
-                },
-                dismissLabel = stringResource(Res.string.no),
-                onDismissAction = {
-                    navigator.returnToBoardList()
-                    MainScope().launch {
-                        appKStore.update {
-                            it?.copy(clientUuid = "")
-                        }
-                    }
-                    loanOverlimitedDialog = false
-                },
             )
         }
         val receivedCash = receivedCashDialog

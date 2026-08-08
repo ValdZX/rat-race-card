@@ -87,24 +87,18 @@ class FinanceTest {
     fun mandatoryPaymentReportsCreditLimitWithoutRejectingThePayment() {
         val account = FinancialAccount(cash = 0, deposit = 0, loan = 90, funds = emptyList(), ratePercent = 10)
 
-        val result = service.pay(
-            account,
-            20,
-            PaymentPolicy(loanLimit = 100, creditRatePercent = 10, paydayRatePercent = 40),
-        )
+        val result = service.pay(account, 20, PaymentPolicy(loanLimit = 100, creditRatePercent = 10))
 
         assertEquals(110, result.account.loan)
         assertEquals(
             listOf(
                 PaymentEvent.LoanAdded(20),
-                PaymentEvent.PaydayLoanTaken(10),
-                PaymentEvent.LoanLimitExceeded,
+                PaymentEvent.LoanLimitExceeded(10),
             ),
             result.events,
-            "залишок понад ліміт іде в мікропозику, а не тихо збільшує кредитну лінію",
+            "обовʼязковий платіж проходить, а перевищення ліміту лише повідомляється",
         )
-        assertEquals(100, result.account.debts.first { it.kind == DebtKind.CREDIT_LINE }.principal)
-        assertEquals(10, result.account.debts.first { it.kind == DebtKind.PAYDAY }.principal)
+        assertEquals(110, result.account.debts.single().principal)
     }
 
     @Test
