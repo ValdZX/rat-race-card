@@ -60,7 +60,7 @@ class DesignNewBoardDialogRenderTest {
                 ) {
                     DesignNewBoardDialog(
                         onDismiss = {},
-                        onCreate = { name, loan, business, bonus, outer, victory, _, inflation ->
+                        onCreate = { name, loan, business, bonus, outer, victory, _, inflation, _ ->
                             created = Created(name, loan, business, bonus, outer, victory, inflation)
                         },
                     )
@@ -98,7 +98,7 @@ class DesignNewBoardDialogRenderTest {
                 Box(Modifier.width(420.dp).background(Design.scaffold.background).padding(12.dp)) {
                     DesignNewBoardDialog(
                         onDismiss = {},
-                        onCreate = { name, loan, business, bonus, outer, victory, _, inflation ->
+                        onCreate = { name, loan, business, bonus, outer, victory, _, inflation, _ ->
                             created = Created(name, loan, business, bonus, outer, victory, inflation)
                         },
                     )
@@ -129,7 +129,7 @@ class DesignNewBoardDialogRenderTest {
                         .testTag("dialog")
                         .padding(12.dp)
                 ) {
-                    DesignNewBoardDialog(onDismiss = {}, onCreate = { _, _, _, _, _, _, _, _ -> })
+                    DesignNewBoardDialog(onDismiss = {}, onCreate = { _, _, _, _, _, _, _, _, _ -> })
                 }
             }
         }

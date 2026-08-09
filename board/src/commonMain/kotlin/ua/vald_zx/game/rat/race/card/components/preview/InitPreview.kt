@@ -57,6 +57,7 @@ fun InitPreview(
                             generation: BoardGeneration,
                             contentPackVersions: Map<FeatureId, Int>,
                             inflation: InflationSettings,
+                            difficulty: GameDifficulty,
                         ): Board {
                             error("Not for preview")
                         }

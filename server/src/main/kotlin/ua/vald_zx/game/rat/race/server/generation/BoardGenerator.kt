@@ -14,8 +14,8 @@ import ua.vald_zx.game.rat.race.card.shared.ShareSectors
 import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.TrackDefinition
 import ua.vald_zx.game.rat.race.card.shared.code
-import ua.vald_zx.game.rat.race.card.shared.defaultTrackDefinition
-import ua.vald_zx.game.rat.race.card.shared.dreamSlotIds
+import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
+import ua.vald_zx.game.rat.race.card.shared.dreamSlotId
 import ua.vald_zx.game.rat.race.card.shared.seedFor
 import ua.vald_zx.game.rat.race.card.shared.shopTiers
 import ua.vald_zx.game.rat.race.card.shared.toCellInstance
@@ -25,7 +25,10 @@ import kotlin.random.Random
 internal class BoardGenerator(
     private val world: BoardGeneration,
     private val balance: GeneratedBalance,
+    private val difficulty: GameDifficulty = GameDifficulty.STANDARD,
 ) {
+
+    private val plannedTracks by lazy { planTracks(world, difficulty) }
 
     companion object {
         val professionCount: Int = Gender.entries.size * PROFESSIONS_PER_GENDER
@@ -54,22 +57,23 @@ internal class BoardGenerator(
 
     fun generateTracks(): Map<BoardLayer, TrackDefinition> {
         if (!world.enabled) return emptyMap()
-        return BoardLayer.entries.associateWith { layer ->
-            layer.defaultTrackDefinition().copy(
-                cells = shuffledPlaces(layer).mapIndexed { index, place ->
-                    place.toCellInstance("${layer.name.lowercase()}-$index")
-                },
-            )
-        }
+        return mapOf(
+            BoardLayer.INNER to plannedTracks.inner,
+            BoardLayer.OUTER to plannedTracks.outer,
+        )
     }
+
+    /** One dream per dream cell: a dream nobody can land on could never be bought, and it is a victory condition. */
+    fun dreamCount(): Int = if (world.enabled) plannedTracks.dreamCount else 0
 
     fun generateDreams(): List<Dream> {
         if (!world.enabled) return emptyList()
-        val ids = dreamSlotIds
-        val step = (balance.dreamMaxPrice - balance.dreamMinPrice) / (ids.size - 1)
-        return ids.mapIndexed { index, id ->
+        val count = plannedTracks.dreamCount
+        if (count <= 0) return emptyList()
+        val step = if (count > 1) (balance.dreamMaxPrice - balance.dreamMinPrice) / (count - 1) else 0
+        return (0 until count).map { index ->
             Dream(
-                id = id,
+                id = dreamSlotId(index),
                 name = "",
                 description = "",
                 price = balance.dreamMinPrice + step * index,
@@ -92,25 +96,6 @@ internal class BoardGenerator(
             description = "",
         )
     }
-
-    private fun shuffledPlaces(layer: BoardLayer): List<PlaceType> {
-        val random = Random(world.seedFor("layout", layer.level))
-        val places = layer.places
-        val shuffled = places.toMutableList()
-
-        val movableIndices = places.indices.filter { places[it].isMovable() }
-        val movable = movableIndices.map { places[it] }.shuffled(random)
-        movableIndices.forEachIndexed { slot, index -> shuffled[index] = movable[slot] }
-
-        val desireIndices = places.indices.filter { places[it] is PlaceType.Desire }
-        val desires = desireIndices.map { places[it] }.shuffled(random)
-        desireIndices.forEachIndexed { slot, index -> shuffled[index] = desires[slot] }
-
-        return shuffled
-    }
-
-    private fun PlaceType.isMovable(): Boolean =
-        !isBig && this != PlaceType.Start && this !is PlaceType.Desire
 
     private fun Long.share(percent: Long): Long = expenseShare(percent)
 

@@ -470,4 +470,16 @@
     <string name="status_family_f">Багатодітна мама</string>
     <string name="status_married_m">Сімейний</string>
     <string name="status_married_f">Сімейна</string>
+    <string name="difficulty">Складність</string>
+    <string name="difficulty_fast">Швидкий</string>
+    <string name="difficulty_standard">Середній</string>
+    <string name="difficulty_hardcore">Хардкор</string>
+    <string name="difficulty_hint_fast">Коротке коло, часті получки й щедрий кредит — стіл, що вкладається у вечір.</string>
+    <string name="difficulty_hint_standard">Еталонний темп: довге коло, чесна вартість життя й робочий кредитний ліміт.</string>
+    <string name="difficulty_hint_hardcore">Рідкі получки, дорогі витрати й тісний кредит. Кілька помилок закінчуються банкрутством, а не повільним одужанням.</string>
+    <string name="predicted_length">Орієнтовна тривалість: %1$s на %2$d гравців</string>
+    <string name="predicted_length_hint">Прогноз рахує зарплати, витрати й бізнеси і не враховує торгівлю землею, нерухомістю й акціями — жвавий стіл закінчить швидше.</string>
+    <string name="minutes_short">%1$d хв</string>
+    <string name="hours_and_minutes_short">%1$d год %2$02d хв</string>
+    <string name="pace_for_players">%1$s на %2$d гравців</string>
 </resources>

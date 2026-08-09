@@ -225,6 +225,7 @@ class RaceRatServiceImpl(
         generation: BoardGeneration,
         contentPackVersions: Map<FeatureId, Int>,
         inflation: InflationSettings,
+        difficulty: GameDifficulty,
     ): Board {
         require(StandardFeatures.Core in contentPackVersions) { "Core feature is required" }
         val inflationValidation = inflation.validate()
@@ -253,6 +254,7 @@ class RaceRatServiceImpl(
             victoryConditions = victoryConditions,
             transportMovementBonusEnabled = transportMovementBonusEnabled,
             inflation = inflation,
+            difficulty = difficulty,
             generation = world,
             contentPackVersions = contentPackVersions,
             generationProgress = if (world.enabled) {
@@ -1459,6 +1461,8 @@ internal suspend fun boardIdList(nowMillis: Long): List<BoardId> = Storage.board
         inactivePlayerCount = players.size - active,
         deletableAfterEpochMs = deletableAfter,
         canDelete = deletableAfter != null && nowMillis >= deletableAfter,
+        difficulty = board.difficulty,
+        paceEstimate = board.paceEstimate,
     )
 }
 

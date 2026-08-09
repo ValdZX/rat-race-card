@@ -114,7 +114,8 @@ internal object BoardGenerationCoordinator {
         val failedRecorder: suspend () -> Unit = { recordFailedRequest(boardId) }
 
         val activeDecks = initial.activeDeckTypes()
-        val dreamCount = if (initial.hasFeature(StandardFeatures.Dreams)) dreamSlotIds.size else 0
+        val dreamsEnabled = initial.hasFeature(StandardFeatures.Dreams)
+        val dreamCount = if (dreamsEnabled) planTracks(initial.generation, initial.difficulty).dreamCount else 0
         val baseUnits = 1 + 1 + activeDecks.size + 1
         val deckSizes = initial.cards.mapValues { it.value.size }
         val textGenerator = LlmTextGenerator(
@@ -139,7 +140,7 @@ internal object BoardGenerationCoordinator {
             val anchor = cachedAnchor
                 ?: llmAnchorGenerator(usageRecorder, quotaRecorder, retryRecorder, failedRecorder)
                     .generate(initial.generation)
-            anchor.normalized().toBalance().also { it.validate() }
+            anchor.normalized().toBalance(initial.difficulty).also { it.validate() }
         }
         checkpoint(boardId, BoardGenerationStage.BALANCE, 1, totalUnits) {
             copy(
@@ -157,8 +158,8 @@ internal object BoardGenerationCoordinator {
                 generatedTexts = if (cachedBalance == null) emptyMap() else generatedTexts,
             )
         }
-        val generator = BoardGenerator(initial.generation, balance)
-        val dreams = if (dreamCount > 0) generator.generateDreams() else emptyList()
+        val generator = BoardGenerator(initial.generation, balance, initial.difficulty)
+        val dreams = if (dreamsEnabled) generator.generateDreams() else emptyList()
 
         progress(boardId, BoardGenerationStage.PROFESSIONS, 1, totalUnits)
         val cachedProfessions = initial.generatedProfessions.takeIf { professions ->
@@ -268,8 +269,10 @@ internal object BoardGenerationCoordinator {
             }
         }
 
+        val pace = estimateGamePace(balance, dynamicTracks, generatedCards)
         checkpoint(boardId, BoardGenerationStage.READY, 1, 1) {
             copy(
+                paceEstimate = pace,
                 generatedCards = generatedCards,
                 generatedProfessions = professions,
                 generatedPlaces = places,

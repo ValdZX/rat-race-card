@@ -465,4 +465,16 @@
     <string name="status_family_f">Proud parent</string>
     <string name="status_married_m">Family person</string>
     <string name="status_married_f">Family person</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="difficulty_fast">Fast</string>
+    <string name="difficulty_standard">Standard</string>
+    <string name="difficulty_hardcore">Hardcore</string>
+    <string name="difficulty_hint_fast">A short lap, frequent paydays and generous credit — a table that fits into an evening.</string>
+    <string name="difficulty_hint_standard">The reference pace: a long lap, an honest cost of living and a workable credit limit.</string>
+    <string name="difficulty_hint_hardcore">Rare paydays, dear expenses and tight credit. A run of bad decisions ends in bankruptcy, not a slow recovery.</string>
+    <string name="predicted_length">Estimated length: %1$s for %2$d players</string>
+    <string name="predicted_length_hint">The estimate counts salaries, expenses and businesses, and ignores trading in land, estate and shares — a lively table finishes sooner.</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="hours_and_minutes_short">%1$d h %2$02d min</string>
+    <string name="pace_for_players">%1$s for %2$d players</string>
 </resources>

@@ -26,6 +26,7 @@ import ua.vald_zx.game.rat.race.card.screen.board.InitPlayerScreen
 import ua.vald_zx.game.rat.race.card.screen.board.cards.decks
 import ua.vald_zx.game.rat.race.card.shared.BoardId
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
+import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.InflationSettings
 import ua.vald_zx.game.rat.race.card.shared.OuterCircleConditions
 import ua.vald_zx.game.rat.race.card.shared.VictoryConditions
@@ -83,8 +84,8 @@ class BoardListScreen : Screen, RoutedScreen {
                 }
             }
         }
-        val createBoard: (String, Long, Long, Boolean, OuterCircleConditions, VictoryConditions, BoardGeneration, InflationSettings) -> Unit =
-            { name, loanLimit, businessLimit, transportBonus, outerCircle, victory, generation, inflation ->
+        val createBoard: (String, Long, Long, Boolean, OuterCircleConditions, VictoryConditions, BoardGeneration, InflationSettings, GameDifficulty) -> Unit =
+            { name, loanLimit, businessLimit, transportBonus, outerCircle, victory, generation, inflation, difficulty ->
                 coroutineScope.launch {
                     isProgressVisible = true
                     try {
@@ -99,6 +100,7 @@ class BoardListScreen : Screen, RoutedScreen {
                                 transportMovementBonusEnabled = transportBonus,
                                 generation = generation,
                                 inflation = inflation,
+                                difficulty = difficulty,
                             )
                         }
                         navigator.push(InitPlayerScreen(board))
@@ -179,7 +181,22 @@ class BoardListScreen : Screen, RoutedScreen {
             if (designV2) {
                 DesignNewBoardDialog(onDismiss = { newBoardDialog = false }, onCreate = createBoard)
             } else {
-                LegacyNewBoardDialog(onDismiss = { newBoardDialog = false }, onCreate = createBoard)
+                LegacyNewBoardDialog(
+                    onDismiss = { newBoardDialog = false },
+                    onCreate = { name, loanLimit, businessLimit, transportBonus, outerCircle, victory, generation, inflation ->
+                        createBoard(
+                            name,
+                            loanLimit,
+                            businessLimit,
+                            transportBonus,
+                            outerCircle,
+                            victory,
+                            generation,
+                            inflation,
+                            GameDifficulty.STANDARD,
+                        )
+                    },
+                )
             }
         }
     }

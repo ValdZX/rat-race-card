@@ -23,6 +23,7 @@ import ua.vald_zx.game.rat.race.card.design.*
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.shared.BoardId
+import ua.vald_zx.game.rat.race.card.shared.expectedMinutes
 
 @Composable
 fun DesignBoardList(
@@ -147,6 +148,11 @@ private fun BoardRow(board: BoardId, onOpen: () -> Unit, onDelete: () -> Unit) {
                     color = colors.scaffold.onSurfaceMuted,
                 )
             }
+            Text(
+                text = board.paceLine(),
+                style = Design.type.micro,
+                color = colors.scaffold.onSurfaceMuted,
+            )
         }
         if (board.canDelete) {
             DesignButton(
@@ -159,3 +165,17 @@ private fun BoardRow(board: BoardId, onOpen: () -> Unit, onDelete: () -> Unit) {
         }
     }
 }
+
+/** Difficulty is always known; the measured length only after the world has been generated. */
+@Composable
+private fun BoardId.paceLine(): String {
+    val players = activePlayerCount.coerceAtLeast(PREDICTED_PLAYERS)
+    val length = if (paceEstimate.isKnown) {
+        paceEstimate.minutesFor(players).asTableTime()
+    } else {
+        difficulty.expectedMinutes(players).asTableTime()
+    }
+    return "${difficulty.title()} · ${stringResource(Res.string.pace_for_players, length, players)}"
+}
+
+private const val PREDICTED_PLAYERS = 3

@@ -1,6 +1,7 @@
 package ua.vald_zx.game.rat.race.server.generation
 
 import ua.vald_zx.game.rat.race.card.shared.EconomyDials
+import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.GeneratedAnchor
 import ua.vald_zx.game.rat.race.card.shared.GeneratedBalance
 import ua.vald_zx.game.rat.race.card.shared.GeneratedChanceWeights
@@ -8,11 +9,17 @@ import ua.vald_zx.game.rat.race.card.shared.GeneratedEventWeights
 import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.shopTiers
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-internal fun GeneratedAnchor.toBalance(): GeneratedBalance = EconomyFormula(this).build()
+internal fun GeneratedAnchor.toBalance(
+    difficulty: GameDifficulty = GameDifficulty.STANDARD,
+): GeneratedBalance = EconomyFormula(this, difficulty.profile()).build()
 
-private class EconomyFormula(private val anchor: GeneratedAnchor) {
+private class EconomyFormula(
+    private val anchor: GeneratedAnchor,
+    private val difficulty: DifficultyProfile,
+) {
 
     private val unit: Long = anchor.salaries.median().coerceAtLeast(1)
     private val dials = anchor.dials
@@ -20,12 +27,12 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
     fun build(): GeneratedBalance {
         val small = tier(SMALL_FLOOR, SMALL_CEILING, TIER_STEPS)
         val medium = tier(MEDIUM_FLOOR, MEDIUM_CEILING, TIER_STEPS)
-        val big = tier(BIG_FLOOR, BIG_CEILING, TIER_STEPS)
+        val big = tier(outerBalanceUnits * BIG_FLOOR_PER_EXIT, outerBalanceUnits * BIG_CEILING_PER_EXIT, TIER_STEPS)
         val shareFloor = units(SHARE_PRICE_FLOOR).coerceAtLeast(MIN_SHARE_PRICE)
         val shareCeiling = units(SHARE_PRICE_CEILING).coerceAtLeast(shareFloor * 4)
         val sectorDrop = distinctLinearLadder(
-            lowest = 24 + 6L * dials.volatility,
-            highest = 36 + 8L * dials.volatility,
+            lowest = ((24 + 6L * dials.volatility) * difficulty.events).roundToLong(),
+            highest = ((36 + 8L * dials.volatility) * difficulty.events).roundToLong().coerceAtMost(MAX_CRASH_DROP),
             steps = 3,
         )
 
@@ -51,7 +58,7 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
             shoppingPrices = shoppingPrices(),
             shopWeights = SHOP_WEIGHTS,
 
-            expensePrices = ladder(EXPENSE_FLOOR, EXPENSE_CEILING, 6),
+            expensePrices = ladder(EXPENSE_FLOOR, EXPENSE_CEILING * difficulty.expenses, 6),
             randomJobProfits = ladder(RANDOM_JOB_FLOOR, RANDOM_JOB_CEILING, 5),
 
             estatePrices = flatLadder(ESTATE_FLOOR, ESTATE_CEILING, 4),
@@ -64,7 +71,9 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
                 steps = 3,
             ),
             shareCounts = distinctGeometricLadder(SHARE_COUNT_FLOOR, SHARE_COUNT_CEILING, 5),
-            forcedShareSalePercentage = (15 + 4 * (dials.volatility - EconomyDials.NEUTRAL)).coerceIn(5, 40),
+            forcedShareSalePercentage = ((15 + 4 * (dials.volatility - EconomyDials.NEUTRAL)) * difficulty.events)
+                .roundToInt()
+                .coerceIn(5, 40),
 
             businessExtensionProfits = ladder(EXTENSION_FLOOR, EXTENSION_CEILING, 6),
 
@@ -96,7 +105,7 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
             crashMarketDropPercentages = distinctLinearLadder(1, (sectorDrop.min() - 1).coerceAtMost(29), 3),
 
             depositRate = DEPOSIT_RATE,
-            loanRate = (LOAN_RATE_PERCENT - (dials.creditAvailability - EconomyDials.NEUTRAL))
+            loanRate = (LOAN_RATE_PERCENT + difficulty.loanRateShift - (dials.creditAvailability - EconomyDials.NEUTRAL))
                 .coerceIn(1, 50)
                 .toLong(),
 
@@ -124,25 +133,32 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
             planeMovementBonus = PLANE_MOVEMENT_BONUS,
             transportMovementBonusEnabled = true,
 
-            dreamMinPrice = units(DREAM_FLOOR),
-            dreamMaxPrice = units(DREAM_CEILING),
+            dreamMinPrice = units(DREAM_FLOOR * difficulty.goals),
+            dreamMaxPrice = units(DREAM_CEILING * difficulty.goals),
 
             chanceWeights = chanceWeights(),
             eventWeights = eventWeights(),
 
-            loanLimit = maxOf(units(LOAN_LIMIT_UNITS * creditFactor), small.max()),
+            loanLimit = maxOf(units(LOAN_LIMIT_UNITS * creditFactor * difficulty.credit), small.max()),
             businessLimit = BUSINESS_LIMIT,
 
-            outerCircleMinimumCashFlow = units(OUTER_CASH_FLOW_UNITS),
-            outerCircleMinimumAccountBalance = units(OUTER_BALANCE_UNITS),
+            outerCircleMinimumCashFlow = units(OUTER_CASH_FLOW_UNITS * difficulty.goals),
+            outerCircleMinimumAccountBalance = units(outerBalanceUnits),
             outerCircleApartmentRequired = true,
             outerCircleCarRequired = true,
-            victoryMinimumAccountBalance = units(VICTORY_BALANCE_UNITS),
+            victoryMinimumAccountBalance = units(VICTORY_BALANCE_UNITS * difficulty.goals),
             victoryDreamRequired = true,
             victoryPlaneRequired = true,
             victoryEstateRequired = true,
         )
     }
+
+    /**
+     * Everything the outer circle is about scales together: if the exit bar moves, the big businesses that
+     * are supposed to carry a player from it and the trophies he buys with them have to move with it.
+     */
+    private val outerBalanceUnits: Double
+        get() = OUTER_BALANCE_UNITS * difficulty.goals
 
     private val inequalityFactor: Double
         get() = 1 + INEQUALITY_STRETCH * (dials.inequality - EconomyDials.NEUTRAL)
@@ -172,7 +188,7 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
 
     /** Profit is the price divided by its payback, so a dearer tier always earns a smaller share of itself. */
     private fun returnBand(payback: Long): List<Long> {
-        val centre = 100.0 / payback
+        val centre = 100.0 / (payback * difficulty.payback)
         return distinctLinearLadder(
             lowest = (centre * (1 - RETURN_TILT)).roundToLong().coerceAtLeast(1),
             highest = (centre * (1 + RETURN_TILT)).roundToLong().coerceAtLeast(2),
@@ -191,7 +207,8 @@ private class EconomyFormula(private val anchor: GeneratedAnchor) {
     }
 
     private fun shoppingPrices(): Map<ShopType, List<Long>> {
-        val ratio = (SHOP_CEILING / SHOP_FLOOR).pow(1.0 / (shopTiers.size - 1))
+        val ceiling = SHOP_CEILING * difficulty.goals
+        val ratio = (ceiling / SHOP_FLOOR).pow(1.0 / (shopTiers.size - 1))
         return shopTiers.mapIndexed { index, type ->
             val centre = SHOP_FLOOR * ratio.pow(index)
             type to distinctGeometricLadder(
@@ -237,8 +254,8 @@ private const val SMALL_FLOOR = 2.0
 private const val SMALL_CEILING = 6.0
 private const val MEDIUM_FLOOR = 10.0
 private const val MEDIUM_CEILING = 16.0
-private const val BIG_FLOOR = 22.0
-private const val BIG_CEILING = 80.0
+private const val BIG_FLOOR_PER_EXIT = 1.8
+private const val BIG_CEILING_PER_EXIT = 6.7
 
 private const val SMALL_PAYBACK = 4L
 private const val MEDIUM_PAYBACK = 6L
@@ -351,3 +368,44 @@ private val SHOP_WEIGHTS = mapOf(
     ShopType.YACHT to 10,
     ShopType.FLY to 5,
 )
+
+/** Difficulty rides on top of the era dials: the world decides the flavour, the mode decides the pressure. */
+private class DifficultyProfile(
+    val payback: Double,
+    val expenses: Double,
+    val credit: Double,
+    val loanRateShift: Int,
+    val goals: Double,
+    val events: Double,
+)
+
+private fun GameDifficulty.profile(): DifficultyProfile = when (this) {
+    // Speed comes from a shorter ring and frequent paydays, not from lowering the bar: a cheap exit
+    // would drop the player onto the outer circle with an engine too thin to survive there.
+    GameDifficulty.FAST -> DifficultyProfile(
+        payback = 0.7,
+        expenses = 0.7,
+        credit = 1.3,
+        loanRateShift = -1,
+        goals = 1.0,
+        events = 0.8,
+    )
+
+    GameDifficulty.STANDARD -> DifficultyProfile(
+        payback = 1.0,
+        expenses = 1.0,
+        credit = 1.0,
+        loanRateShift = 0,
+        goals = 1.0,
+        events = 1.0,
+    )
+
+    GameDifficulty.HARDCORE -> DifficultyProfile(
+        payback = 1.15,
+        expenses = 1.4,
+        credit = 0.9,
+        loanRateShift = 2,
+        goals = 1.0,
+        events = 1.4,
+    )
+}

@@ -147,6 +147,9 @@ val ratRaceDreams = listOf(
 
 val dreamSlotIds: List<String> = ratRaceDreams.map { it.id }
 
+/** Generated boards number their dream slots, because how many there are follows the generated ring. */
+fun dreamSlotId(index: Int): String = "dream-${index + 1}"
+
 fun List<Player>.dreamSelectors(dreamId: String): List<Player> =
     filter { it.selectedDreamId == dreamId }
 

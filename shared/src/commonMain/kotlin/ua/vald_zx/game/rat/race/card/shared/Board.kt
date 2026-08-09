@@ -14,6 +14,8 @@ data class BoardId(
     val inactivePlayerCount: Int = 0,
     val deletableAfterEpochMs: Long? = null,
     val canDelete: Boolean = false,
+    val difficulty: GameDifficulty = GameDifficulty.STANDARD,
+    val paceEstimate: GamePaceEstimate = GamePaceEstimate(),
 )
 
 @Serializable
@@ -45,6 +47,8 @@ data class Board(
     val victoryConditions: VictoryConditions = VictoryConditions(),
     val transportMovementBonusEnabled: Boolean = true,
     val inflation: InflationSettings = InflationSettings(),
+    val difficulty: GameDifficulty = GameDifficulty.STANDARD,
+    val paceEstimate: GamePaceEstimate = GamePaceEstimate(),
     val economy: EconomyIndex = EconomyIndex(),
     val economyLapPlayerIds: Set<String> = emptySet(),
     val winnerId: String? = null,

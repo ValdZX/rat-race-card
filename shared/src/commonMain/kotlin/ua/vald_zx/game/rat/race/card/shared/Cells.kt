@@ -56,7 +56,35 @@ enum class TrackTopology {
 data class TrackVisualHint(
     val horizontalCells: Int,
     val verticalCells: Int,
-)
+) {
+    /**
+     * How many slots the ring can seat. The renderer walks the loop as top → left → bottom → right;
+     * the three shared corners are counted once, and the fourth seat of the right side is the Start
+     * corner itself, so a ring that claims it would draw two cells in one place.
+     */
+    val slotCapacity: Int
+        get() = 2 * horizontalCells + 2 * verticalCells - 7
+}
+
+/** A big cell straddles two slots, so the seating a track needs is more than its cell count. */
+fun List<CellInstance>.slotDemand(): Int = size + count { it.toPlaceType().isBig }
+
+/** The smallest ring close to [aspect] that seats [slots], so any generated composition can be drawn. */
+fun ringFor(slots: Int, aspect: Double = DEFAULT_TRACK_ASPECT): TrackVisualHint {
+    val required = slots.coerceAtLeast(MIN_RING_SLOTS)
+    var vertical = MIN_RING_SIDE
+    while (true) {
+        val horizontal = ((required + 6 - 2 * vertical) / 2.0).let { kotlin.math.ceil(it).toInt() }
+            .coerceAtLeast(MIN_RING_SIDE)
+        val hint = TrackVisualHint(horizontal, vertical)
+        if (hint.slotCapacity >= required && horizontal <= vertical * aspect) return hint
+        vertical++
+    }
+}
+
+private const val DEFAULT_TRACK_ASPECT = 1.5
+private const val MIN_RING_SIDE = 4
+private const val MIN_RING_SLOTS = 8
 
 @Serializable
 data class TrackDefinition(

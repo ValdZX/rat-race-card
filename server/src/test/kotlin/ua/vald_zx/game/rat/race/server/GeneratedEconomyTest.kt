@@ -7,7 +7,7 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
 import ua.vald_zx.game.rat.race.card.shared.PayerType
 import ua.vald_zx.game.rat.race.card.shared.ShopType
-import ua.vald_zx.game.rat.race.card.shared.dreamSlotIds
+import ua.vald_zx.game.rat.race.card.shared.dreamSlotId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -190,7 +190,11 @@ class GeneratedEconomyTest {
     fun dreamsFillTheGeneratedPriceRange() {
         val dreams = BoardGenerator(world(), balance).generateDreams()
 
-        assertEquals(dreamSlotIds, dreams.map { it.id }, "мрії згенеровані не для тих слотів")
+        assertEquals(
+            List(dreams.size) { dreamSlotId(it) },
+            dreams.map { it.id },
+            "мрії згенеровані не для тих слотів",
+        )
         assertEquals(balance.dreamMinPrice, dreams.first().price)
         assertTrue(dreams.last().price <= balance.dreamMaxPrice)
         assertTrue(

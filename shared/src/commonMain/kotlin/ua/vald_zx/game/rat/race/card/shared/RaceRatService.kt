@@ -157,6 +157,7 @@ interface RaceRatService {
         generation: BoardGeneration = BoardGeneration(),
         contentPackVersions: Map<FeatureId, Int> = standardContentPackVersions(),
         inflation: InflationSettings = InflationSettings(),
+        difficulty: GameDifficulty = GameDifficulty.STANDARD,
     ): Board
 
     suspend fun updateAttributes(attrs: PlayerAttributes)

@@ -15,9 +15,11 @@ import ua.vald_zx.game.rat.race.card.design.*
 import ua.vald_zx.game.rat.race.card.getDigits
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
+import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.InflationSettings
 import ua.vald_zx.game.rat.race.card.shared.OuterCircleConditions
 import ua.vald_zx.game.rat.race.card.shared.VictoryConditions
+import ua.vald_zx.game.rat.race.card.shared.expectedMinutes
 
 @Composable
 fun DesignNewBoardDialog(
@@ -31,9 +33,11 @@ fun DesignNewBoardDialog(
         victoryConditions: VictoryConditions,
         generation: BoardGeneration,
         inflation: InflationSettings,
+        difficulty: GameDifficulty,
     ) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
+    var difficulty by remember { mutableStateOf(GameDifficulty.STANDARD) }
     var loanLimit by remember { mutableStateOf("10000") }
     var businessLimit by remember { mutableStateOf("10") }
     var transportBonus by remember { mutableStateOf(true) }
@@ -99,6 +103,7 @@ fun DesignNewBoardDialog(
                 } else {
                     InflationSettings()
                 },
+                difficulty,
             )
         },
         dismissLabel = stringResource(Res.string.cancel),
@@ -114,6 +119,32 @@ fun DesignNewBoardDialog(
                 value = name,
                 onValueChange = { name = it },
                 label = stringResource(Res.string.table_name),
+            )
+            DesignSectionTitle(stringResource(Res.string.difficulty))
+            DesignSegmented(
+                options = GameDifficulty.entries,
+                selected = difficulty,
+                label = { it.title() },
+                onSelect = { difficulty = it },
+            )
+            Text(
+                text = difficulty.hint(),
+                style = Design.type.label,
+                color = Design.scaffold.onSurfaceMuted,
+            )
+            Text(
+                text = stringResource(
+                    Res.string.predicted_length,
+                    difficulty.expectedMinutes(PREDICTION_PLAYERS).asTableTime(),
+                    PREDICTION_PLAYERS,
+                ),
+                style = Design.type.label,
+                color = Design.scaffold.onSurface,
+            )
+            Text(
+                text = stringResource(Res.string.predicted_length_hint),
+                style = Design.type.label,
+                color = Design.scaffold.onSurfaceMuted,
             )
             DesignSectionTitle(stringResource(Res.string.inflation))
             DesignToggleRow(
@@ -231,3 +262,5 @@ private fun PercentField(label: String, value: String, onValueChange: (String) -
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
 }
+
+private const val PREDICTION_PLAYERS = 4
