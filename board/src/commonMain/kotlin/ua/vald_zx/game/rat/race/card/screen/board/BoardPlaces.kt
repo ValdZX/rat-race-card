@@ -33,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.components.OutlinedText
 import ua.vald_zx.game.rat.race.card.components.Rotation
+import ua.vald_zx.game.rat.race.card.components.ConditionMark
 import ua.vald_zx.game.rat.race.card.components.optionalModifier
 import ua.vald_zx.game.rat.race.card.components.rotateLayout
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -262,8 +263,6 @@ fun BoxScope.PlaceContent(
                 OutlinedText(
                     text = dream?.let {
                         buildString {
-                            if (isPurchased) append("🔒 ")
-                            else if (isSelected) append("★ ")
                             append(it.name)
                             append("\n")
                             append(it.price.formatAmount())
@@ -291,6 +290,16 @@ fun BoxScope.PlaceContent(
                     outlineDrawStyle = Stroke(2f),
                     maxLines = 2,
                 )
+                if (dream != null && (isPurchased || isSelected)) {
+                    ConditionMark(
+                        done = isPurchased,
+                        color = MaterialTheme.colorScheme.primary,
+                        size = minSide / 5,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(minSide / 20),
+                    )
+                }
                 if (selectors.isNotEmpty()) {
                     Row(
                         modifier = Modifier

@@ -32,6 +32,7 @@ import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import com.composables.core.BottomSheetState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.components.ConditionMark
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
 import ua.vald_zx.game.rat.race.card.design.*
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -816,9 +817,8 @@ private fun Condition(done: Boolean, text: String) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = if (done) "✓" else "○",
-            style = Design.type.body,
+        ConditionMark(
+            done = done,
             color = if (done) colors.scaffold.accent else colors.scaffold.onSurfaceMuted,
         )
         Text(

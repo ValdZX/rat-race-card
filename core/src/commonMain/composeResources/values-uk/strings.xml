@@ -162,7 +162,7 @@
     <string name="corruption_business">Корупційний бізнес</string>
     <string name="large_business">Крупний бізнес</string>
     <string name="salary_count">Кількість зарплат: %1$s</string>
-    <string name="capitalization_amount">Сума капіталізації(%1$s%%): %2$s</string>
+    <string name="capitalization_amount">Сума капіталізації(%1$s%): %2$s</string>
     <string name="capitalization_total">Сума капіталізації: %1$s</string>
     <string name="cash_flow">CashFlow</string>
     <string name="undo_action">Відмінити дію</string>
@@ -211,7 +211,7 @@
     <string name="playerDivorced">Гравець "%1$s" розірвав шлюб</string>
     <string name="playerHadBaby">У гравця "%1$s" народилася %2$s дитина</string>
     <string name="playerMarried">Гравець "%1$s" одружився</string>
-    <string name="resignation">Вас звільнено. Втрачено прибуток %1$s$</string>
+    <string name="resignation">Вас звільнено. Втрачено прибуток %1$s</string>
     <string name="empty_room">Ви єдиний гравець в кімнаті</string>
     <string name="room">Кімната</string>
     <string name="language">Мова</string>
@@ -271,19 +271,18 @@
     <string name="car_required">Потрібна куплена машина</string>
     <string name="enter_outer_circle">Перейти на зовнішнє коло</string>
     <string name="choose_dream_on_board">Торкніться клітинки «Мрія» на дошці</string>
-    <string name="dream_offer_title">Купити свою мрію?</string>
     <string name="dream_already_selected">Це вже ваша мрія</string>
     <string name="dream_taken_by_other">Її вже обрав інший гравець</string>
     <string name="dream_chosen_by">Обрали</string>
     <string name="dream_already_purchased">Цю мрію вже здійснили</string>
-    <string name="dream_offer_message">%1$s коштує %2$s $</string>
+    <string name="dream_offer_message">%1$s коштує %2$s</string>
     <string name="victory">Перемога!</string>
     <string name="you_won">Ви виконали всі умови та перемогли!</string>
     <string name="player_won">Гравець «%1$s» виконав усі умови та переміг!</string>
     <string name="victory_conditions">Умови перемоги</string>
     <string name="ten_million_on_accounts">%1$s на рахунках</string>
     <string name="victory_account_balance">Мінімальна сума на рахунках для перемоги</string>
-    <string name="victory_account_balance_value">%1$s $ на рахунках</string>
+    <string name="victory_account_balance_value">%1$s на рахунках</string>
     <string name="dream_required">Потрібно купити вибрану мрію</string>
     <string name="plane_required">Потрібно купити літак</string>
     <string name="estate_required">Потрібно купити маєток</string>
@@ -311,7 +310,7 @@
     <string name="low_risk">Низькоризикові</string>
     <string name="high_risk_hint">Вгадай число на кубику — ставка множиться на %1$s</string>
     <string name="medium_risk_hint">Вгадай парне чи непарне — ставка множиться на %1$s</string>
-    <string name="low_risk_hint">Покласти гроші у фонд під %1$s%% за коло</string>
+    <string name="low_risk_hint">Покласти гроші у фонд під %1$s% за коло</string>
     <string name="stake">Ставка</string>
     <string name="play">Грати</string>
     <string name="even">Парне</string>
@@ -338,7 +337,7 @@
     <string name="fill_all_fields">Заповни всі поля</string>
     <string name="connecting_to_server">Зʼєднання із сервером</string>
     <string name="tax_inspection">Податкова</string>
-    <string name="tax_inspection_bribe">Інспектори знайшли корупційні активи. Відкупне становить 20%% від загальних статків: %1$s.</string>
+    <string name="tax_inspection_bribe">Інспектори знайшли корупційні активи. Відкупне становить 20% від загальних статків: %1$s.</string>
     <string name="child">Дитина</string>
     <string name="love">Кохання</string>
     <string name="player_turn_now">Зараз ходить</string>
@@ -352,7 +351,7 @@
     <string name="market_pays_for_one">Ринок платить %1$s за одиницю</string>
     <string name="corrupt_business_sale">Продаж корупційного бізнесу</string>
     <string name="corrupt_land_sale">Продаж корупційної землі</string>
-    <string name="market_pays_percentage">Ринок пропонує %1$d%% від ціни придбання</string>
+    <string name="market_pays_percentage">Ринок пропонує %1$d% від ціни придбання</string>
     <string name="sale_amount">Сума продажу</string>
     <string name="one_time_profit">Разовий прибуток</string>
     <string name="deputies_required">Потрібно депутатів</string>
@@ -400,7 +399,7 @@
     <string name="delete_table_confirmation">Видалити «%1$s» назавжди? Гравці та прогрес партії також будуть видалені.</string>
     <string name="inflation">Інфляція</string>
     <string name="inflation_raised_title">Ціни зросли</string>
-    <string name="inflation_raised_message">Почався новий економічний період. Ціни й цілі вищі за стартові на %1$s%%, а зарплати — лише на %2$s%%. Готівка й депозит не зросли взагалі.</string>
+    <string name="inflation_raised_message">Почався новий економічний період. Ціни й цілі вищі за стартові на %1$s%, а зарплати — лише на %2$s%. Готівка й депозит не зросли взагалі.</string>
     <string name="inflation_disabled">Стабільні ціни</string>
     <string name="salary_indexation">Зарплату проіндексовано</string>
     <string name="inflation_enabled">Увімкнути інфляцію</string>
@@ -409,13 +408,13 @@
     <string name="salary_indexation_rate">Індексація зарплати, % від інфляції</string>
     <string name="scam_offer">Ексклюзивна пропозиція</string>
     <string name="scam_stake">Внесок %1$s</string>
-    <string name="scam_promise">Обіцяє %1$s%%</string>
+    <string name="scam_promise">Обіцяє %1$s%</string>
     <string name="scam_invest">Вкласти</string>
     <string name="scam_decline">Відмовитись</string>
     <string name="scam_lost">Ви заплатили %1$s і не отримали нічого. Така обіцяна дохідність — завжди шахрайство.</string>
     <string name="scam_paid">Ви заплатили %1$s і цього разу отримали %2$s. У середньому це все одно збиток.</string>
     <string name="market_crash">Обвал ринку</string>
-    <string name="market_crash_exposure">Уражений сектор втрачає %1$s%%, решта — %2$s%%. Ваші активи в ньому: %3$s</string>
+    <string name="market_crash_exposure">Уражений сектор втрачає %1$s%, решта — %2$s%. Ваші активи в ньому: %3$s</string>
     <string name="market_crash_loss">Обвал забрав %1$s з вашого портфеля. Розподіл між секторами коштував би дешевше.</string>
     <string name="debrief_title">Куди пішли ваші гроші</string>
     <string name="debrief_empty">Для цієї партії немає записаної фінансової історії.</string>
@@ -440,7 +439,7 @@
     <string name="debt_credit_line">Кредит</string>
     <string name="debt_mortgage">Іпотека</string>
     <string name="debt_consumer">Споживчий кредит</string>
-    <string name="debt_rate">%1$s%% за получку</string>
+    <string name="debt_rate">%1$s% за получку</string>
     <string name="debt_repay">Погасити</string>
     <string name="debt_costliest_first">Спершу найдорожчий</string>
 
@@ -480,7 +479,7 @@
     <string name="predicted_length">Орієнтовна тривалість: %1$s на %2$d гравців</string>
     <string name="predicted_length_hint">Прогноз рахує зарплати, витрати й бізнеси і не враховує торгівлю землею, нерухомістю й акціями — жвавий стіл закінчить швидше.</string>
     <string name="minutes_short">%1$d хв</string>
-    <string name="hours_and_minutes_short">%1$d год %2$02d хв</string>
+    <string name="hours_and_minutes_short">%1$d год %2$s хв</string>
     <string name="pace_for_players">%1$s на %2$d гравців</string>
     <string name="pet_dog">Собака</string>
     <string name="pet_cat">Кіт</string>

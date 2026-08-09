@@ -161,7 +161,7 @@
     <string name="corruption_business">Corruption Business</string>
     <string name="large_business">Large Business</string>
     <string name="salary_count">Salary Count: %1$s</string>
-    <string name="capitalization_amount">Capitalization (%1$s%%): %2$s</string>
+    <string name="capitalization_amount">Capitalization (%1$s%): %2$s</string>
     <string name="capitalization_total">Total Capitalization: %1$s</string>
     <string name="cash_flow">Cash Flow</string>
     <string name="undo_action">Undo action</string>
@@ -206,7 +206,7 @@
     <string name="playerDivorced">Player ‘%1$s’ has divorced</string>
     <string name="playerHadBaby">Player ‘%1$s’ has had a %2$s child</string>
     <string name="playerMarried">Player ‘%1$s’ has married</string>
-    <string name="resignation">You have been dismissed. Profit lost: %1$s$</string>
+    <string name="resignation">You have been dismissed. Profit lost: %1$s</string>
     <string name="room">Room</string>
     <string name="empty_room">You are the only player in the room</string>
     <string name="language">Language</string>
@@ -266,19 +266,18 @@
     <string name="car_required">Car required</string>
     <string name="enter_outer_circle">Enter the outer circle</string>
     <string name="choose_dream_on_board">Tap a Dream space on the board</string>
-    <string name="dream_offer_title">Buy your dream?</string>
     <string name="dream_already_selected">This is already your dream</string>
     <string name="dream_taken_by_other">Another player has chosen it</string>
     <string name="dream_chosen_by">Chosen by</string>
     <string name="dream_already_purchased">This dream is already taken</string>
-    <string name="dream_offer_message">%1$s costs %2$s $</string>
+    <string name="dream_offer_message">%1$s costs %2$s</string>
     <string name="victory">Victory!</string>
     <string name="you_won">You have fulfilled every condition and won!</string>
     <string name="player_won">Player “%1$s” has fulfilled every condition and won!</string>
     <string name="victory_conditions">Victory conditions</string>
     <string name="ten_million_on_accounts">%1$s in accounts</string>
     <string name="victory_account_balance">Minimum account balance to win</string>
-    <string name="victory_account_balance_value">%1$s $ in accounts</string>
+    <string name="victory_account_balance_value">%1$s in accounts</string>
     <string name="dream_required">Selected dream required</string>
     <string name="plane_required">Plane required</string>
     <string name="estate_required">Estate required</string>
@@ -306,7 +305,7 @@
     <string name="low_risk">Low risk</string>
     <string name="high_risk_hint">Guess the die roll — the stake pays %1$sx</string>
     <string name="medium_risk_hint">Guess even or odd — the stake pays %1$sx</string>
-    <string name="low_risk_hint">Put money into a fund at %1$s%% per lap</string>
+    <string name="low_risk_hint">Put money into a fund at %1$s% per lap</string>
     <string name="stake">Stake</string>
     <string name="play">Play</string>
     <string name="even">Even</string>
@@ -333,7 +332,7 @@
     <string name="fill_all_fields">Fill in every field</string>
     <string name="connecting_to_server">Connecting to the server</string>
     <string name="tax_inspection">Tax audit</string>
-    <string name="tax_inspection_bribe">The inspectors found corrupt assets. The payoff is 20%% of your total wealth: %1$s.</string>
+    <string name="tax_inspection_bribe">The inspectors found corrupt assets. The payoff is 20% of your total wealth: %1$s.</string>
     <string name="child">Child</string>
     <string name="love">Love</string>
     <string name="player_turn_now">Now moving</string>
@@ -347,7 +346,7 @@
     <string name="estate_sale">Real estate sale</string>
     <string name="market_pays_for_one">Market pays %1$s per unit</string>
     <string name="corrupt_land_sale">Corrupt land sale</string>
-    <string name="market_pays_percentage">Market offer: %1$d%% of purchase price</string>
+    <string name="market_pays_percentage">Market offer: %1$d% of purchase price</string>
     <string name="sale_amount">Sale amount</string>
     <string name="one_time_profit">One-time profit</string>
     <string name="deputies_required">Deputies needed</string>
@@ -395,7 +394,7 @@
     <string name="delete_table_confirmation">Delete “%1$s” permanently? Its players and game progress will also be deleted.</string>
     <string name="inflation">Inflation</string>
     <string name="inflation_raised_title">Prices went up</string>
-    <string name="inflation_raised_message">A new economic period began. Prices and goals are %1$s%% above the start, while salaries are only %2$s%% above it. Cash and deposits did not grow at all.</string>
+    <string name="inflation_raised_message">A new economic period began. Prices and goals are %1$s% above the start, while salaries are only %2$s% above it. Cash and deposits did not grow at all.</string>
     <string name="inflation_disabled">Stable prices</string>
     <string name="salary_indexation">Salary indexed</string>
     <string name="inflation_enabled">Enable inflation</string>
@@ -404,13 +403,13 @@
     <string name="salary_indexation_rate">Salary indexation, % of inflation</string>
     <string name="scam_offer">Exclusive offer</string>
     <string name="scam_stake">Stake %1$s</string>
-    <string name="scam_promise">Promises %1$s%%</string>
+    <string name="scam_promise">Promises %1$s%</string>
     <string name="scam_invest">Invest</string>
     <string name="scam_decline">Decline</string>
     <string name="scam_lost">You paid %1$s and received nothing. A promised return that large is always fraud.</string>
     <string name="scam_paid">You paid %1$s and got %2$s back this time. It still loses money on average.</string>
     <string name="market_crash">Market crash</string>
-    <string name="market_crash_exposure">The struck sector loses %1$s%%, every other sector loses %2$s%%. Your holdings in it: %3$s</string>
+    <string name="market_crash_exposure">The struck sector loses %1$s%, every other sector loses %2$s%. Your holdings in it: %3$s</string>
     <string name="market_crash_loss">The crash wiped %1$s off your portfolio. A spread across sectors would have lost less.</string>
     <string name="debrief_title">Where your money went</string>
     <string name="debrief_empty">This game has no recorded financial history.</string>
@@ -435,7 +434,7 @@
     <string name="debt_credit_line">Credit</string>
     <string name="debt_mortgage">Mortgage</string>
     <string name="debt_consumer">Consumer loan</string>
-    <string name="debt_rate">%1$s%% per payday</string>
+    <string name="debt_rate">%1$s% per payday</string>
     <string name="debt_repay">Repay</string>
     <string name="debt_costliest_first">Costliest first</string>
 
@@ -475,7 +474,7 @@
     <string name="predicted_length">Estimated length: %1$s for %2$d players</string>
     <string name="predicted_length_hint">The estimate counts salaries, expenses and businesses, and ignores trading in land, estate and shares — a lively table finishes sooner.</string>
     <string name="minutes_short">%1$d min</string>
-    <string name="hours_and_minutes_short">%1$d h %2$02d min</string>
+    <string name="hours_and_minutes_short">%1$d h %2$s min</string>
     <string name="pace_for_players">%1$s for %2$d players</string>
     <string name="pet_dog">Dog</string>
     <string name="pet_cat">Cat</string>

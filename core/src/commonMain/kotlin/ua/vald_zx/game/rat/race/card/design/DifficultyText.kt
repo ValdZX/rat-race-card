@@ -30,5 +30,9 @@ fun IntRange.asTableTime(): String = "${first.asTableTime()} – ${last.asTableT
 fun Int.asTableTime(): String = if (this < 60) {
     stringResource(Res.string.minutes_short, this)
 } else {
-    stringResource(Res.string.hours_and_minutes_short, this / 60, this % 60)
+    stringResource(
+        Res.string.hours_and_minutes_short,
+        this / 60,
+        (this % 60).toString().padStart(2, '0'),
+    )
 }

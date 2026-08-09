@@ -28,12 +28,14 @@ private class EconomyFormula(
         val small = tier(SMALL_FLOOR, SMALL_CEILING, TIER_STEPS)
         val medium = tier(MEDIUM_FLOOR, MEDIUM_CEILING, TIER_STEPS)
         val big = tier(outerBalanceUnits * BIG_FLOOR_PER_EXIT, outerBalanceUnits * BIG_CEILING_PER_EXIT, TIER_STEPS)
+        val bigReturns = returnBand(BIG_PAYBACK)
         val shareFloor = units(SHARE_PRICE_FLOOR).coerceAtLeast(MIN_SHARE_PRICE)
         val shareCeiling = units(SHARE_PRICE_CEILING).coerceAtLeast(shareFloor * 4)
+        val severity = crashSeverity()
         val sectorDrop = distinctLinearLadder(
-            lowest = ((24 + 6L * dials.volatility) * difficulty.events).roundToLong(),
-            highest = ((36 + 8L * dials.volatility) * difficulty.events).roundToLong().coerceAtMost(MAX_CRASH_DROP),
-            steps = 3,
+            lowest = severity.between(CRASH_FLOOR_MILD, CRASH_FLOOR_SEVERE),
+            highest = severity.between(CRASH_CEILING_MILD, CRASH_CEILING_SEVERE),
+            steps = CRASH_DROP_STEPS,
         )
 
         return GeneratedBalance(
@@ -53,7 +55,7 @@ private class EconomyFormula(
             mediumBusinessPrices = medium,
             mediumBusinessReturnPercentages = returnBand(MEDIUM_PAYBACK),
             bigBusinessPrices = big,
-            bigBusinessReturnPercentages = returnBand(BIG_PAYBACK),
+            bigBusinessReturnPercentages = bigReturns,
 
             shoppingPrices = shoppingPrices(),
             shopWeights = SHOP_WEIGHTS,
@@ -86,7 +88,7 @@ private class EconomyFormula(
                 CORRUPT_BUSINESS_CEILING * corruptionFactor,
                 4,
             ),
-            corruptBusinessReturnPercentages = distinctLinearLadder(CORRUPT_RETURN_FLOOR, CORRUPT_RETURN_CEILING, 4),
+            corruptBusinessReturnPercentages = corruptReturnBand(bigReturns.max()),
             corruptOneTimeReturnPercentages = distinctLinearLadder(CORRUPT_ONE_TIME_FLOOR, CORRUPT_ONE_TIME_CEILING, 4),
             corruptBusinessSalePercentages = distinctLinearLadder(CORRUPT_SALE_FLOOR, CORRUPT_SALE_CEILING, 4),
             corruptBusinessDeputies = listOf(1, 2, 3),
@@ -193,6 +195,21 @@ private class EconomyFormula(
             highest = (centre * (1 + RETURN_TILT)).roundToLong().coerceAtLeast(2),
             steps = 4,
         )
+    }
+
+    /**
+     * A crash percentage cannot grow past its own cap, so difficulty shifts the band along the volatility
+     * scale instead of multiplying it: the harshest mode lands on the severe band, never squeezed into the cap.
+     */
+    private fun crashSeverity(): Double {
+        val volatility = (dials.volatility - EconomyDials.MIN).toDouble() / (EconomyDials.MAX - EconomyDials.MIN)
+        return (volatility + (difficulty.events - 1) * CRASH_SEVERITY_SHIFT).coerceIn(0.0, 1.0)
+    }
+
+    /** A bribe only tempts while it beats the best honest engine, whatever payback the difficulty asks of it. */
+    private fun corruptReturnBand(bestRegularReturn: Long): List<Long> {
+        val lowest = maxOf(CORRUPT_RETURN_FLOOR, bestRegularReturn * CORRUPT_RETURN_ADVANTAGE)
+        return distinctLinearLadder(lowest, lowest * CORRUPT_RETURN_SPAN, 4)
     }
 
     private fun livingPercentages(share: Double): List<Long> {
@@ -303,7 +320,15 @@ private const val SHARE_COUNT_CEILING = 600L
 private const val CORRUPT_BUSINESS_FLOOR = 30.0
 private const val CORRUPT_BUSINESS_CEILING = 120.0
 private const val CORRUPT_RETURN_FLOOR = 30L
-private const val CORRUPT_RETURN_CEILING = 60L
+private const val CORRUPT_RETURN_SPAN = 2L
+private const val CRASH_DROP_STEPS = 3
+private const val CRASH_SEVERITY_SHIFT = 0.5
+private const val CRASH_FLOOR_MILD = MIN_CRASH_DROP
+private const val CRASH_FLOOR_SEVERE = 54L
+private const val CRASH_CEILING_MILD = 44L
+private const val CRASH_CEILING_SEVERE = 76L
+
+private fun Double.between(mild: Long, severe: Long): Long = (mild + (severe - mild) * this).roundToLong()
 private const val CORRUPT_ONE_TIME_FLOOR = 300L
 private const val CORRUPT_ONE_TIME_CEILING = 900L
 private const val CORRUPT_ONE_TIME_SHARE = 30

@@ -120,7 +120,7 @@ internal fun GeneratedBalance.validate() {
     }
     corruptBusinessPrices.requireAmounts("corruptBusinessPrices")
     corruptBusinessReturnPercentages.requireRange("corruptBusinessReturnPercentages", 1L..500L)
-    check(corruptBusinessReturnPercentages.min() >= bigBusinessReturnPercentages.max() * 2) {
+    check(corruptBusinessReturnPercentages.min() >= bigBusinessReturnPercentages.max() * CORRUPT_RETURN_ADVANTAGE) {
         "Corrupt recurring business must return at least twice the best regular big business rate"
     }
     corruptOneTimeReturnPercentages.requireRange("corruptOneTimeReturnPercentages", 300L..5_000L)
@@ -362,6 +362,7 @@ internal const val MIN_TOP_EVENT_LAND_SALE_PERCENTAGE = 150L
 internal const val MIN_CORRUPT_LAND_SALE_PERCENTAGE = 150L
 internal const val MAX_CORRUPT_LAND_SALE_PERCENTAGE = 1_000L
 internal const val CORRUPT_LAND_SALE_PROFIT = 2L
+internal const val CORRUPT_RETURN_ADVANTAGE = 2L
 internal const val MIN_SCAM_RETURN = 150L
 internal const val MAX_SCAM_RETURN = 900L
 internal const val MAX_SCAM_SUCCESS = 20

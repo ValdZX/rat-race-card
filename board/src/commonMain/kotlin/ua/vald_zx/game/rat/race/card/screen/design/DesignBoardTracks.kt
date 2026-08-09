@@ -83,6 +83,9 @@ internal class DreamCellContext(
     val currentPlayerId: String,
     val purchasedDreamIds: Set<String>,
     val onSelect: (String) -> Unit,
+    val isOffered: (String) -> Boolean,
+    val canAfford: (String) -> Boolean,
+    val onBuy: () -> Unit,
 )
 
 private fun Int.onTrack(layout: RouteLayout): Int =
@@ -116,7 +119,20 @@ fun BoxScope.DesignBoardTracks(
         currentPlayerId = state.player.id,
         purchasedDreamIds = state.board.purchasedDreamIds,
         onSelect = vm::selectDream,
+        isOffered = { dreamId -> state.canBuyDream && state.currentDream?.id == dreamId },
+        canAfford = { dreamId ->
+            state.board.dreamById(dreamId, locale)?.let { state.canPay(it.price) } == true
+        },
+        onBuy = vm::buyDream,
     )
+
+    // The offer has no dialog of its own, so the cell the player stands on opens itself to show the price.
+    val offeredDreamId = state.currentDream?.id?.takeIf { state.canBuyDream }
+    LaunchedEffect(offeredDreamId) {
+        if (offeredDreamId == null) return@LaunchedEffect
+        val route = layout.routes.firstOrNull { it.trackId == playerTrackId } ?: return@LaunchedEffect
+        focus.tap(playerTrackId to state.player.location.position.onTrack(route))
+    }
 
     layout.routes.forEach { route ->
         DesignTrack(
@@ -484,6 +500,7 @@ private fun BoxScope.TrackCell(
         dreamCellSize(
             dream = dream,
             selectorCount = dreamSelectors.size,
+            buttonCount = if (dreams?.isOffered(dream.id) == true) 2 else 1,
             expandedBox = expandedBox,
             expandedIcon = expandedIcon,
             textScale = textScale,
@@ -550,6 +567,9 @@ private fun dreamDetail(
     val isSelected = selectors.any { it.id == dreams.currentPlayerId }
     val isPurchased = dream.id in dreams.purchasedDreamIds
     val selectLabel = stringResource(Res.string.select_action)
+    val buyLabel = stringResource(Res.string.buy)
+    val notEnoughMoney = stringResource(Res.string.not_enough_money)
+    val isOffered = dreams.isOffered(dream.id)
     val chosenByLabel = stringResource(Res.string.dream_chosen_by)
     val disabledReason = when {
         isPurchased -> stringResource(Res.string.dream_already_purchased)
@@ -605,6 +625,19 @@ private fun dreamDetail(
             modifier = Modifier.align(Alignment.CenterHorizontally),
             onClick = { dreams.onSelect(dream.id) },
         )
+        if (isOffered) {
+            DesignButton(
+                text = buyLabel,
+                kind = DesignButtonKind.Brass,
+                enabled = dreams.canAfford(dream.id),
+                disabledReason = notEnoughMoney,
+                height = 26.dp * textScale,
+                fontSize = 11.sp * textScale,
+                padding = 10.dp * textScale,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                onClick = dreams.onBuy,
+            )
+        }
     }
 }
 
@@ -612,6 +645,7 @@ private fun dreamDetail(
 private fun dreamCellSize(
     dream: Dream,
     selectorCount: Int,
+    buttonCount: Int,
     expandedBox: DpSize,
     expandedIcon: Dp,
     textScale: Float,
@@ -649,7 +683,7 @@ private fun dreamCellSize(
             val lineHeight = measuredHeight("Selected by")
             add(lineHeight * (selectorCount + 1) + 2.dp * textScale * selectorCount)
         }
-        add(26.dp * textScale)
+        repeat(buttonCount) { add(26.dp * textScale) }
     }
     val contentHeight = detailHeights.fold(12.dp * textScale) { total, height -> total + height } +
             4.dp * textScale * (detailHeights.size - 1)

@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
 import ua.vald_zx.game.rat.race.card.shared.Dream
@@ -290,6 +293,37 @@ class DesignCellExpandTest {
 
     @Test
     fun expandedDreamShowsTheWholeDescription() = runComposeUiTest {
+        val dream = showDreamCell(offered = false)
+
+        val descriptionBounds = onNodeWithText(dream.description, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(
+            descriptionBounds.bottom - descriptionBounds.top > 24.dp,
+            "опис мрії залишився обрізаним до двох рядків",
+        )
+        capture("build/design-dream-expanded.png")
+    }
+
+    @Test
+    fun anOfferedDreamCarriesItsPriceAndABuyButton() = runComposeUiTest {
+        val dream = showDreamCell(offered = true)
+
+        onNodeWithText(dream.price.formatAmount(), useUnmergedTree = true).assertExists()
+        val buy = onNodeWithText(BUY_LABEL, useUnmergedTree = true)
+        buy.assertExists()
+        val cell = onNodeWithTag("board").getBoundsInRoot()
+        val bounds = buy.getBoundsInRoot()
+        assertTrue(bounds.bottom <= cell.bottom, "кнопку покупки обрізало знизу: $bounds проти $cell")
+    }
+
+    @Test
+    fun aDreamNobodyOfferedHasNoBuyButton() = runComposeUiTest {
+        showDreamCell(offered = false)
+
+        onAllNodes(hasText(BUY_LABEL), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /** Opens the dream cell and returns the dream it shows. */
+    private fun ComposeUiTest.showDreamCell(offered: Boolean): Dream {
         val board = DpSize(960.dp, 700.dp)
         val layout = calculateBoardLayout(board, isVertical = false)!!
         val place = layout.outerRoute.places.first { it.place.type is PlaceType.Desire }.place
@@ -316,6 +350,9 @@ class DesignCellExpandTest {
                             currentPlayerId = "player",
                             purchasedDreamIds = emptySet(),
                             onSelect = {},
+                            isOffered = { offered },
+                            canAfford = { true },
+                            onBuy = {},
                         ),
                     )
                 }
@@ -325,13 +362,7 @@ class DesignCellExpandTest {
 
         tapCell(cellCenter(layout.outerRoute.size, place, board))
         waitForIdle()
-
-        val descriptionBounds = onNodeWithText(description, useUnmergedTree = true).getBoundsInRoot()
-        assertTrue(
-            descriptionBounds.bottom - descriptionBounds.top > 24.dp,
-            "опис мрії залишився обрізаним до двох рядків",
-        )
-        capture("build/design-dream-expanded.png")
+        return dream
     }
 
     private fun ComposeUiTest.showBoard(liveOuter: Boolean = false, board: DpSize = size) =
@@ -365,5 +396,9 @@ class DesignCellExpandTest {
         val image = onNodeWithTag("board").captureToImage().toAwtImage()
         File("build").mkdirs()
         ImageIO.write(image, "png", File(target))
+    }
+
+    private companion object {
+        const val BUY_LABEL = "Buy"
     }
 }

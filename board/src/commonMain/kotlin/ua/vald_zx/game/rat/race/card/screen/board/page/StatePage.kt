@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.resources.*
+import ua.vald_zx.game.rat.race.card.components.ConditionMark
 import ua.vald_zx.game.rat.race.card.components.DetailsField
 import ua.vald_zx.game.rat.race.card.components.GoldBackground
 import ua.vald_zx.game.rat.race.card.components.SilverBackground
@@ -257,13 +258,17 @@ private fun ProgressCondition(
     completed: Boolean,
     text: String,
 ) {
-    Text(
-        text = "${if (completed) "✓" else "○"} $text",
-        color = if (completed) AppTheme.colors.cash else MaterialTheme.colorScheme.onSurfaceVariant,
+    val color = if (completed) AppTheme.colors.cash else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-    )
+    ) {
+        ConditionMark(done = completed, color = color)
+        Text(text = text, color = color)
+    }
 }
 
 @Composable

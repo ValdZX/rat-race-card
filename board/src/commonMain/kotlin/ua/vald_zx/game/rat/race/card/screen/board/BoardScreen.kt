@@ -65,7 +65,6 @@ import ua.vald_zx.game.rat.race.card.screen.BoardListScreen
 import ua.vald_zx.game.rat.race.card.screen.board.deck.CardDialog
 import ua.vald_zx.game.rat.race.card.screen.board.deck.GenericInteractionDialog
 import ua.vald_zx.game.rat.race.card.screen.design.*
-import ua.vald_zx.game.rat.race.card.screen.design.DesignDreamDialog
 import ua.vald_zx.game.rat.race.card.shared.*
 import kotlin.math.absoluteValue
 import ua.vald_zx.game.rat.race.card.formatAmount
@@ -260,14 +259,8 @@ class BoardScreen(
             var simpleDialog by remember { mutableStateOf(Res.string.app_name) }
             var bankruptcyDialog by remember { mutableStateOf<BoardUiAction.PlayerBankrupt?>(null) }
             var receivedCashDialog by remember { mutableStateOf<BoardUiAction.ReceivedCash?>(null) }
-            var dreamOfferedDialog by remember { mutableStateOf(false) }
             var victoryDialog by remember { mutableStateOf<BoardUiAction.PlayerWon?>(null) }
             var serverRequestFailedDialog by remember { mutableStateOf(false) }
-            LaunchedEffect(state.canBuyDream) {
-                if (state.canBuyDream) {
-                    dreamOfferedDialog = true
-                }
-            }
             LaunchedEffect(Unit) {
                 vm.init(player)
                 vm.actions.collect { event ->
@@ -386,9 +379,7 @@ class BoardScreen(
                             simpleDialog = Res.string.bidShoppingAuctionSuccessBuy
                         }
 
-                        BoardUiAction.DreamOffered -> {
-                            dreamOfferedDialog = true
-                        }
+                        BoardUiAction.DreamOffered -> Unit
 
                         is BoardUiAction.PlayerWon -> {
                             victoryDialog = event
@@ -669,26 +660,10 @@ class BoardScreen(
             }
             resignationDialog?.let { business ->
                 DesignMessageDialog(
-                    message = stringResource(Res.string.resignation, business.profit),
+                    message = stringResource(Res.string.resignation, business.profit.formatAmount()),
                     onDismissRequest = { resignationDialog = null },
                     confirmLabel = stringResource(Res.string.ok),
                     onConfirm = { resignationDialog = null },
-                )
-            }
-            if (dreamOfferedDialog) {
-                val dream = state.board.dreamById(state.currentDream?.id, Locale.current.language)
-                val canPay = dream != null && state.canPay(dream.price)
-                DesignDreamDialog(
-                    dream = dream,
-                    canPay = canPay,
-                    onBuy = {
-                        vm.buyDream()
-                        dreamOfferedDialog = false
-                    },
-                    onPass = {
-                        vm.pass()
-                        dreamOfferedDialog = false
-                    },
                 )
             }
             val inspectedDreamId by vm.inspectedDreamId.collectAsState()
@@ -856,16 +831,26 @@ fun BoxWithConstraintsScope.Dice(vm: BoardViewModel) {
                     LegacyDiceGlow(rollSize)
                 }
             }
-            Image(
-                painter = rememberLottiePainter(
-                    composition = composition,
-                    progress = animatable::value
-                ),
-                contentDescription = "Lottie animation",
-                modifier = Modifier
-                    .size(rollSize)
-                    .clickableSingle(enabled = state.canRoll) { vm.rollDice() }
-            )
+            // An offered dream leaves nothing to roll, so the dice spot carries the way out of the offer.
+            if (state.canBuyDream) {
+                EButton(
+                    onClick = { vm.pass() },
+                    title = stringResource(Res.string.pass),
+                    unitTS = with(LocalDensity.current) { (rollSize.toPx() / 100).toSp() },
+                    unitDp = rollSize / 100,
+                )
+            } else {
+                Image(
+                    painter = rememberLottiePainter(
+                        composition = composition,
+                        progress = animatable::value
+                    ),
+                    contentDescription = "Lottie animation",
+                    modifier = Modifier
+                        .size(rollSize)
+                        .clickableSingle(enabled = state.canRoll) { vm.rollDice() }
+                )
+            }
         }
         if (state.canSkipDeputies) {
             EButton(
