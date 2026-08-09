@@ -3,6 +3,7 @@ package ua.vald_zx.game.rat.race.server.generation
 import ua.vald_zx.game.rat.race.card.shared.ShareSectors
 import ua.vald_zx.game.rat.race.card.shared.Config
 import ua.vald_zx.game.rat.race.card.shared.GeneratedBalance
+import ua.vald_zx.game.rat.race.card.shared.GeneratedShare
 import ua.vald_zx.game.rat.race.card.shared.OuterCircleConditions
 import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.VictoryConditions
@@ -96,32 +97,7 @@ internal fun GeneratedBalance.validate() {
     check(dearestEstateSale <= estatePrices.min() * MAX_ASSET_SPREAD) {
         "Estate speculation is too profitable: $dearestEstateSale against ${estatePrices.min()} to buy"
     }
-    check(shares.size >= 6) { "shares has too few instruments" }
-    check(shares.map { it.id }.distinct().size == shares.size) { "shares contains duplicate ids" }
-    check(shares.map { it.ticker.lowercase() }.distinct().size == shares.size) { "shares contains duplicate tickers" }
-    shares.forEach { share ->
-        check(share.id.matches(SHARE_ID_PATTERN)) { "share id ${share.id} is invalid" }
-        check(share.ticker.length in 2..8 && share.ticker.none(Char::isWhitespace)) {
-            "share ticker ${share.ticker} is invalid"
-        }
-        check(generatedLocales.all { share.names[it]?.length in 2..80 }) {
-            "share ${share.id} has incomplete names"
-        }
-    }
-    generatedLocales.forEach { locale ->
-        check(shares.map { it.names.getValue(locale).lowercase() }.distinct().size == shares.size) {
-            "shares contains duplicate $locale names"
-        }
-    }
-    check(shares.all { it.sector in ShareSectors.all }) {
-        "shares must use known sectors: ${ShareSectors.all.joinToString()}"
-    }
-    check(shares.map { it.sector }.distinct().size >= MIN_SHARE_SECTORS) {
-        "shares must span at least $MIN_SHARE_SECTORS sectors so diversification matters"
-    }
-    check(shares.groupingBy { it.sector }.eachCount().values.none { it > shares.size - 2 }) {
-        "one sector holds almost every company, so a crash cannot be correlated"
-    }
+    shares.requireMarket()
     sharePrices.requireAmounts("sharePrices")
     forcedShareSalePrices.requireAmounts("forcedShareSalePrices")
     check(forcedShareSalePrices.max() < sharePrices.min()) {
@@ -312,138 +288,32 @@ internal fun List<Long>.median(): Long {
     return if (size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
 }
 
-internal fun GeneratedBalance.withoutDuplicateOptions(): GeneratedBalance = copy(
-    salaries = salaries.distinct(),
-    rentPercentages = rentPercentages.distinct(),
-    foodPercentages = foodPercentages.distinct(),
-    clothPercentages = clothPercentages.distinct(),
-    transportPercentages = transportPercentages.distinct(),
-    phonePercentages = phonePercentages.distinct(),
-    smallBusinessPrices = smallBusinessPrices.distinct(),
-    smallBusinessReturnPercentages = smallBusinessReturnPercentages.distinct(),
-    mediumBusinessPrices = mediumBusinessPrices.distinct(),
-    mediumBusinessReturnPercentages = mediumBusinessReturnPercentages.distinct(),
-    bigBusinessPrices = bigBusinessPrices.distinct(),
-    bigBusinessReturnPercentages = bigBusinessReturnPercentages.distinct(),
-    shoppingPrices = shoppingPrices.mapValues { (_, prices) -> prices.distinct() },
-    expensePrices = expensePrices.distinct(),
-    randomJobProfits = randomJobProfits.distinct(),
-    estatePrices = estatePrices.distinct(),
-    estateSalePercentages = estateSalePercentages.distinct(),
-    sharePrices = sharePrices.distinct(),
-    forcedShareSalePrices = forcedShareSalePrices.distinct(),
-    shareCounts = shareCounts.distinct(),
-    businessExtensionProfits = businessExtensionProfits.distinct(),
-    landAreas = landAreas.distinct(),
-    landPricePerUnit = landPricePerUnit.distinct(),
-    eventLandPricePercentages = eventLandPricePercentages.distinct(),
-    corruptBusinessPrices = corruptBusinessPrices.distinct(),
-    corruptBusinessReturnPercentages = corruptBusinessReturnPercentages.distinct(),
-    corruptOneTimeReturnPercentages = corruptOneTimeReturnPercentages.distinct(),
-    corruptBusinessSalePercentages = corruptBusinessSalePercentages.distinct(),
-    corruptLandPricePerUnit = corruptLandPricePerUnit.distinct(),
-    corruptLandAreas = corruptLandAreas.distinct(),
-    corruptLandSalePercentages = corruptLandSalePercentages.distinct(),
-)
-
-internal fun GeneratedBalance.withBoundedAssetPrices(): GeneratedBalance = copy(
-    estatePrices = estatePrices.withinSaleSpread(estateSalePercentages),
-    landPricePerUnit = landPricePerUnit.withinSaleSpread(eventLandPricePercentages),
-)
-
-internal fun GeneratedBalance.withProfitableLandSale(): GeneratedBalance {
-    val percentages = eventLandPricePercentages.sorted()
-    val best = percentages.lastOrNull() ?: return this
-    if (best >= MIN_TOP_EVENT_LAND_SALE_PERCENTAGE) return this
-    val shift = MIN_TOP_EVENT_LAND_SALE_PERCENTAGE - best
-    return copy(eventLandPricePercentages = percentages.map { it + shift })
-}
-
-internal fun GeneratedBalance.withLoanLimitForSmallBusiness(): GeneratedBalance {
-    val floor = maxOf(
-        smallBusinessPrices.maxOrNull() ?: 0,
-        salaries.median() * MIN_LOAN_LIMIT_SALARY_UNITS,
-    ).coerceAtMost(MAX_GENERATED_AMOUNT)
-    return if (loanLimit >= floor) this else copy(loanLimit = floor)
-}
-
-internal fun GeneratedBalance.withCorruptLandAreasAboveRegular(): GeneratedBalance {
-    val regularCeiling = landAreas.maxOrNull() ?: return this
-    val corrupt = corruptLandAreas.sorted()
-    if (corrupt.isEmpty() || corrupt.first() > regularCeiling) return this
-    if (MAX_GENERATED_AMOUNT - regularCeiling < corrupt.size) return this
-    return copy(
-        corruptLandAreas = corrupt.mapIndexed { index, area ->
-            maxOf(area, regularCeiling + 1 + index)
+internal fun List<GeneratedShare>.requireMarket() {
+    check(size >= MIN_SHARE_COUNT) { "shares has too few instruments" }
+    check(map { it.id }.distinct().size == size) { "shares contains duplicate ids" }
+    check(map { it.ticker.lowercase() }.distinct().size == size) { "shares contains duplicate tickers" }
+    forEach { share ->
+        check(share.id.matches(SHARE_ID_PATTERN)) { "share id ${share.id} is invalid" }
+        check(share.ticker.length in 2..8 && share.ticker.none(Char::isWhitespace)) {
+            "share ticker ${share.ticker} is invalid"
         }
-    )
-}
-
-internal fun GeneratedBalance.withProfitableCorruptLandSale(): GeneratedBalance {
-    val cheapestUnit = corruptLandPricePerUnit.minOrNull() ?: return this
-    val percentages = corruptLandSalePercentages.sorted()
-    if (percentages.isEmpty() || cheapestUnit <= 0) return this
-    if (cheapestUnit * percentages.first() / 100 >= corruptLandPricePerUnit.max() * CORRUPT_LAND_SALE_PROFIT) {
-        return this
+        check(generatedLocales.all { share.names[it]?.length in 2..80 }) {
+            "share ${share.id} has incomplete names"
+        }
     }
-
-    val affordableCeiling = cheapestUnit *
-            (MAX_CORRUPT_LAND_SALE_PERCENTAGE - percentages.lastIndex) /
-            (100 * CORRUPT_LAND_SALE_PROFIT)
-    val units = corruptLandPricePerUnit.redistributedInto(cheapestUnit, affordableCeiling)
-    val lowestProfitable = ceilingDivision(units.max() * 100 * CORRUPT_LAND_SALE_PROFIT, units.min())
-    if (lowestProfitable + percentages.lastIndex > MAX_CORRUPT_LAND_SALE_PERCENTAGE) return this
-
-    return copy(
-        corruptLandPricePerUnit = units,
-        corruptLandSalePercentages = percentages.mapIndexed { index, percentage ->
-            maxOf(percentage, lowestProfitable + index)
-        },
-    )
-}
-
-private fun ceilingDivision(dividend: Long, divisor: Long): Long = (dividend + divisor - 1) / divisor
-
-internal fun GeneratedBalance.withBusinessTiersOnSalaryScale(): GeneratedBalance {
-    if (salaries.isEmpty()) return this
-    val unit = salaries.median()
-    if (unit <= 0) return this
-
-    val smallFloor = minOf(smallBusinessPrices.minOrNull() ?: 1, unit * SMALL_BUSINESS_ENTRY_UNITS)
-        .coerceAtLeast(1)
-    val small = smallBusinessPrices.redistributedInto(smallFloor, unit * SMALL_BUSINESS_MAX_UNITS)
-
-    val mediumFloor = maxOf(unit * MEDIUM_BUSINESS_MIN_UNITS, (small.maxOrNull() ?: 0) + 1)
-    val medium = mediumBusinessPrices.redistributedInto(mediumFloor, unit * MEDIUM_BUSINESS_MAX_UNITS)
-
-    val bigFloor = maxOf(unit * BIG_BUSINESS_MIN_UNITS, (medium.minOrNull() ?: 0) + 1)
-    val big = bigBusinessPrices.redistributedInto(bigFloor, unit * BIG_BUSINESS_MAX_UNITS)
-
-    return copy(
-        smallBusinessPrices = small,
-        mediumBusinessPrices = medium,
-        bigBusinessPrices = big,
-    )
-}
-
-internal fun List<Long>.redistributedInto(lowest: Long, highest: Long): List<Long> {
-    if (size < 2 || highest - lowest < lastIndex) return this
-    val sorted = sorted()
-    val first = sorted.first().coerceIn(lowest, highest - lastIndex)
-    val last = sorted.last().coerceIn(first + lastIndex, highest)
-    if (first == sorted.first() && last == sorted.last()) return this
-    return List(size) { index -> first + (last - first) * index / lastIndex }
-}
-
-internal fun List<Long>.withinSaleSpread(salePercentages: List<Long>): List<Long> {
-    if (size < 2 || salePercentages.isEmpty()) return this
-    val sortedPrices = sorted()
-    val cheapestPrice = sortedPrices.first()
-    val highestSalePercentage = salePercentages.max()
-    val highestPrice = cheapestPrice * MAX_ASSET_SPREAD * 100 / highestSalePercentage
-    if (sortedPrices.last() <= highestPrice || highestPrice - cheapestPrice < lastIndex) return this
-    return sortedPrices.mapIndexed { index, _ ->
-        cheapestPrice + (highestPrice - cheapestPrice) * index / lastIndex
+    generatedLocales.forEach { locale ->
+        check(map { it.names.getValue(locale).lowercase() }.distinct().size == size) {
+            "shares contains duplicate $locale names"
+        }
+    }
+    check(all { it.sector in ShareSectors.all }) {
+        "shares must use known sectors: ${ShareSectors.all.joinToString()}"
+    }
+    check(map { it.sector }.distinct().size >= MIN_SHARE_SECTORS) {
+        "shares must span at least $MIN_SHARE_SECTORS sectors so diversification matters"
+    }
+    check(groupingBy { it.sector }.eachCount().values.none { it > size - 2 }) {
+        "one sector holds almost every company, so a crash cannot be correlated"
     }
 }
 
@@ -475,14 +345,17 @@ internal fun List<Int>.requireRange(name: String, range: IntRange) {
 }
 
 internal const val MIN_SALARY_COUNT = 10
+internal const val MIN_POOREST_SALARY = 100L
+internal const val MAX_MEDIAN_SALARY = 70_000L
 internal const val MAX_CURRENCY_LENGTH = 4
-internal const val SMALL_BUSINESS_ENTRY_UNITS = 2L
-internal const val SMALL_BUSINESS_MAX_UNITS = 6L
-internal const val MEDIUM_BUSINESS_MIN_UNITS = 15L
-internal const val MEDIUM_BUSINESS_MAX_UNITS = 1_500L
-internal const val BIG_BUSINESS_MIN_UNITS = 500L
-internal const val BIG_BUSINESS_MAX_UNITS = 15_000L
+internal const val SMALL_BUSINESS_ENTRY_UNITS = 3L
+internal const val SMALL_BUSINESS_MAX_UNITS = 11L
+internal const val MEDIUM_BUSINESS_MIN_UNITS = 10L
+internal const val MEDIUM_BUSINESS_MAX_UNITS = 80L
+internal const val BIG_BUSINESS_MIN_UNITS = 50L
+internal const val BIG_BUSINESS_MAX_UNITS = 400L
 internal const val MIN_LOAN_LIMIT_SALARY_UNITS = 3L
+internal const val MIN_SHARE_COUNT = 6
 internal const val MIN_SHARE_SECTORS = 3
 internal const val MIN_EVENT_LAND_SALE_PERCENTAGE = 60L
 internal const val MAX_EVENT_LAND_SALE_PERCENTAGE = 250L

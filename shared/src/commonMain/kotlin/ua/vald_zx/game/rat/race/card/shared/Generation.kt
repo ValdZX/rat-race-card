@@ -125,6 +125,29 @@ data class GeneratedShare(
 )
 
 @Serializable
+data class EconomyDials(
+    val inequality: Int,
+    val creditAvailability: Int,
+    val corruption: Int,
+    val volatility: Int,
+    val costOfLiving: Int,
+) {
+    companion object {
+        const val MIN = 1
+        const val NEUTRAL = 3
+        const val MAX = 5
+    }
+}
+
+@Serializable
+data class GeneratedAnchor(
+    val salaries: List<Long>,
+    val currency: String,
+    val shares: List<GeneratedShare>,
+    val dials: EconomyDials,
+)
+
+@Serializable
 data class GeneratedBalance(
     val salaries: List<Long>,
     val rentPercentages: List<Long>,
@@ -208,6 +231,7 @@ data class GeneratedBalance(
     val victoryPlaneRequired: Boolean = true,
     val victoryEstateRequired: Boolean = true,
     val currency: String = DEFAULT_CURRENCY,
+    val anchor: GeneratedAnchor? = null,
 )
 
 @Serializable

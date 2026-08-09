@@ -12,21 +12,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
-import ua.vald_zx.game.rat.race.card.shared.GeneratedBalance
+import ua.vald_zx.game.rat.race.card.shared.GeneratedAnchor
 import ua.vald_zx.game.rat.race.card.shared.generatedLocales
 
-internal val salaryScaleResponseFormat: JsonObject by lazy {
-    responseFormat("salary_scale", balanceDescriptor.objectSchema(SALARY_SCALE_FIELDS))
+internal val anchorResponseFormat: JsonObject by lazy {
+    responseFormat("economy_anchor", anchorDescriptor.objectSchema(anchorDescriptor.elementNames.toList()))
 }
 
-internal val balanceResponseFormat: JsonObject by lazy {
-    val economyFields = balanceDescriptor.elementNames.filterNot { it in SALARY_SCALE_FIELDS }
-    responseFormat("board_balance", balanceDescriptor.objectSchema(economyFields))
-}
-
-internal val SALARY_SCALE_FIELDS = listOf("salaries", "currency")
-
-private val balanceDescriptor: SerialDescriptor get() = serializer<GeneratedBalance>().descriptor
+private val anchorDescriptor: SerialDescriptor get() = serializer<GeneratedAnchor>().descriptor
 
 private fun responseFormat(name: String, schema: JsonObject) = buildJsonObject {
     put("type", "json_schema")

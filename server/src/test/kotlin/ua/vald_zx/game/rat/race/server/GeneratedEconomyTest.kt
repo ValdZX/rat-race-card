@@ -34,9 +34,10 @@ class GeneratedEconomyTest {
         assertTrue(lands.isNotEmpty(), "у колоді випадків немає землі")
         lands.forEach { land ->
             assertEquals(0, land.price % land.area, "ціна ${land.price} не ділиться на площу ${land.area}")
+            val band = balance.landPricePerUnit
             assertTrue(
-                land.price / land.area in balance.landPricePerUnit,
-                "ціна одиниці ${land.price / land.area} не зі списку landPricePerUnit",
+                land.price / land.area in band.min()..band.max(),
+                "ціна одиниці ${land.price / land.area} поза смугою landPricePerUnit",
             )
         }
     }
@@ -71,7 +72,10 @@ class GeneratedEconomyTest {
         assertTrue(purchases.isNotEmpty(), "у колоді випадків немає нерухомості")
         assertTrue(sales.isNotEmpty(), "у колоді подій немає нерухомості")
         purchases.forEach { price ->
-            assertTrue(price in balance.estatePrices, "об'єкт за $price куплений не за згенерованою ціною")
+            assertTrue(
+                price in balance.estatePrices.min()..balance.estatePrices.max(),
+                "об'єкт за $price куплений поза смугою цін",
+            )
         }
         val dearestSale = balance.estatePrices.max() * balance.estateSalePercentages.max() / 100
         sales.forEach { price ->
@@ -91,7 +95,10 @@ class GeneratedEconomyTest {
 
         assertTrue(jobs.isNotEmpty(), "у колоді випадків немає підробітків")
         jobs.forEach { profit ->
-            assertTrue(profit in balance.randomJobProfits, "підробіток $profit не з пулу доходів")
+            assertTrue(
+                profit in balance.randomJobProfits.min()..balance.randomJobProfits.max(),
+                "підробіток $profit поза смугою доходів",
+            )
         }
         assertTrue(
             jobs.max() < balance.estatePrices.min(),
@@ -105,9 +112,10 @@ class GeneratedEconomyTest {
 
         assertTrue(lands.isNotEmpty(), "у колоді випадків немає корупційної землі")
         lands.forEach { land ->
+            val band = balance.corruptLandPricePerUnit
             assertTrue(
-                land.price / land.area in balance.corruptLandPricePerUnit,
-                "корупційна ціна одиниці ${land.price / land.area} не зі списку",
+                land.price / land.area in band.min()..band.max(),
+                "корупційна ціна одиниці ${land.price / land.area} поза смугою",
             )
         }
     }
@@ -139,9 +147,10 @@ class GeneratedEconomyTest {
 
         assertTrue(purchases.isNotEmpty())
         purchases.forEach { purchase ->
+            val band = balance.shoppingPrices.getValue(purchase.shopType)
             assertTrue(
-                purchase.price in balance.shoppingPrices.getValue(purchase.shopType),
-                "${purchase.shopType} за ${purchase.price} — ціна не з діапазону свого типу",
+                purchase.price in band.min()..band.max(),
+                "${purchase.shopType} за ${purchase.price} — ціна поза смугою свого типу",
             )
         }
     }

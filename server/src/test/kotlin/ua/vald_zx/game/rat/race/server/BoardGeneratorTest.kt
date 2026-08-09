@@ -91,10 +91,14 @@ class BoardGeneratorTest {
             .filterIsInstance<BoardCard.EventStore.Shares>()
         val forced = events.filter { it.forcedSale }
 
+        val forcedBand = balance.forcedShareSalePrices
+        val regularBand = balance.sharePrices
         assertTrue(forced.isNotEmpty())
-        assertTrue(forced.all { it.price in balance.forcedShareSalePrices })
-        assertTrue(forced.all { it.price < balance.sharePrices.min() })
-        assertTrue(events.filterNot { it.forcedSale }.all { it.price in balance.sharePrices })
+        assertTrue(forced.all { it.price in forcedBand.min()..forcedBand.max() })
+        assertTrue(forced.all { it.price < regularBand.min() })
+        assertTrue(
+            events.filterNot { it.forcedSale }.all { it.price in regularBand.min()..regularBand.max() },
+        )
     }
 
     @Test
@@ -179,9 +183,10 @@ class BoardGeneratorTest {
         assertTrue(corruptLand.isNotEmpty(), "у згенерованій колоді немає корупційної землі")
         assertTrue(eventCorruptBusiness.isNotEmpty(), "у подіях на ринку немає корупційного бізнесу")
         assertTrue(eventCorruptLand.isNotEmpty(), "у подіях на ринку немає корупційної землі")
+        val saleBand = testBalance().corruptBusinessSalePercentages
         assertTrue(
-            eventCorruptBusiness.all { it.salePercentage in testBalance().corruptBusinessSalePercentages },
-            "ринок купує корупційний бізнес поза балансом",
+            eventCorruptBusiness.all { it.salePercentage in saleBand.min()..saleBand.max() },
+            "ринок купує корупційний бізнес поза смугою балансу",
         )
         assertTrue(eventCorruptLand.all { it.price >= testBalance().corruptLandPricePerUnit.max() * 2 })
         corruptBusiness.forEach { card ->

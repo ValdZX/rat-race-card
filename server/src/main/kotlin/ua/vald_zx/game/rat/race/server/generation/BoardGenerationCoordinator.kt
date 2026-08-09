@@ -132,9 +132,15 @@ internal object BoardGenerationCoordinator {
         val cachedBalance = initial.generatedBalance?.takeIf { balance ->
             runCatching { balance.validate() }.isSuccess
         }
-        val balance = cachedBalance
-            ?: llmBalanceGenerator(usageRecorder, quotaRecorder, retryRecorder, failedRecorder)
-                .generate(initial.generation, deckSizes)
+        val balance = cachedBalance ?: run {
+            val cachedAnchor = initial.generatedBalance?.anchor?.takeIf { anchor ->
+                runCatching { anchor.validate() }.isSuccess
+            }
+            val anchor = cachedAnchor
+                ?: llmAnchorGenerator(usageRecorder, quotaRecorder, retryRecorder, failedRecorder)
+                    .generate(initial.generation)
+            anchor.normalized().toBalance().also { it.validate() }
+        }
         checkpoint(boardId, BoardGenerationStage.BALANCE, 1, totalUnits) {
             copy(
                 loanLimit = balance.loanLimit,

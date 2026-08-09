@@ -11,6 +11,7 @@ import ua.vald_zx.game.rat.race.card.shared.PayerType
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
 import ua.vald_zx.game.rat.race.card.shared.ProfessionCard
 import ua.vald_zx.game.rat.race.card.shared.ShareSectors
+import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.TrackDefinition
 import ua.vald_zx.game.rat.race.card.shared.code
 import ua.vald_zx.game.rat.race.card.shared.defaultTrackDefinition
@@ -32,16 +33,17 @@ internal class BoardGenerator(
 
     fun generate(decks: Map<BoardCardType, Int>): Map<BoardCardType, Map<Int, BoardCard>> {
         if (!world.enabled) return emptyMap()
-        return decks.mapValues { (type, size) ->
-            (1..size).associateWith { id -> card(type, id) }
-        }
+        return decks.mapValues { (type, size) -> deck(type, size) }
     }
 
     fun generateProfessions(): List<ProfessionCard> {
         if (!world.enabled) return emptyList()
         return Gender.entries.flatMapIndexed { genderIndex, gender ->
+            val salaries = balance.salaries
+                .spreadAcross(PROFESSIONS_PER_GENDER)
+                .shuffled(Random(world.seedFor("profession-salary", genderIndex)))
             (1..PROFESSIONS_PER_GENDER).map { index ->
-                profession(gender, genderIndex * PROFESSIONS_PER_GENDER + index)
+                profession(gender, genderIndex * PROFESSIONS_PER_GENDER + index, salaries[index - 1])
             }
         }
     }
@@ -75,23 +77,17 @@ internal class BoardGenerator(
         }
     }
 
-    private fun profession(gender: Gender, id: Int): ProfessionCard {
+    private fun profession(gender: Gender, id: Int, salary: Long): ProfessionCard {
         val random = Random(world.seedFor("profession", id))
-        val salary = balance.salaries.pick(random)
-        val rent = salary.share(balance.rentPercentages.pick(random))
-        val food = salary.share(balance.foodPercentages.pick(random))
-        val cloth = salary.share(balance.clothPercentages.pick(random))
-        val transport = salary.share(balance.transportPercentages.pick(random))
-        val phone = salary.share(balance.phonePercentages.pick(random))
         return ProfessionCard(
             id = id,
             name = "",
             salary = salary,
-            rent = rent,
-            food = food,
-            cloth = cloth,
-            transport = transport,
-            phone = phone,
+            rent = salary.share(balance.rentPercentages.pick(random)),
+            food = salary.share(balance.foodPercentages.pick(random)),
+            cloth = salary.share(balance.clothPercentages.pick(random)),
+            transport = salary.share(balance.transportPercentages.pick(random)),
+            phone = salary.share(balance.phonePercentages.pick(random)),
             gender = gender,
             description = "",
         )
@@ -118,255 +114,378 @@ internal class BoardGenerator(
 
     private fun Long.share(percent: Long): Long = expenseShare(percent)
 
-    private fun card(type: BoardCardType, id: Int): BoardCard {
-        val random = Random(world.seedFor(type, id))
-        return when (type) {
-            BoardCardType.SmallBusiness -> business(
-                type,
-                id,
-                random,
-                balance.smallBusinessPrices,
-                balance.smallBusinessReturnPercentages,
-            )
-            BoardCardType.MediumBusiness -> business(
-                type,
-                id,
-                random,
-                balance.mediumBusinessPrices,
-                balance.mediumBusinessReturnPercentages,
-            )
-            BoardCardType.BigBusiness -> business(
-                type,
-                id,
-                random,
-                balance.bigBusinessPrices,
-                balance.bigBusinessReturnPercentages,
-            )
-            BoardCardType.Shopping -> shopping(type, id, random)
-            BoardCardType.Expenses -> expenses(type, id, random)
-            BoardCardType.Chance -> chance(type, id, random)
-            BoardCardType.EventStore -> eventStore(type, id, random)
-            BoardCardType.Deputy -> deputy(type, id, random)
-        }
+    private fun deck(type: BoardCardType, size: Int): Map<Int, BoardCard> = when (type) {
+        BoardCardType.SmallBusiness -> businessDeck(
+            type,
+            size,
+            balance.smallBusinessPrices,
+            balance.smallBusinessReturnPercentages,
+        )
+
+        BoardCardType.MediumBusiness -> businessDeck(
+            type,
+            size,
+            balance.mediumBusinessPrices,
+            balance.mediumBusinessReturnPercentages,
+        )
+
+        BoardCardType.BigBusiness -> businessDeck(
+            type,
+            size,
+            balance.bigBusinessPrices,
+            balance.bigBusinessReturnPercentages,
+        )
+
+        BoardCardType.Shopping -> shoppingDeck(size)
+        BoardCardType.Expenses -> expensesDeck(size)
+        BoardCardType.Chance -> chanceDeck(size)
+        BoardCardType.EventStore -> eventDeck(size)
+        BoardCardType.Deputy -> deputyDeck(size)
     }
 
-    private fun business(
+    private fun businessDeck(
         type: BoardCardType,
-        id: Int,
-        random: Random,
+        size: Int,
         prices: List<Long>,
         rates: List<Long>,
-    ): BoardCard {
-        val price = prices.pick(random)
-        val rate = rates.pick(random)
-        val profit = ((price * rate + 99) / 100).coerceAtLeast(1)
-        return when (type) {
-            BoardCardType.SmallBusiness -> BoardCard.SmallBusiness("", "", price, profit)
-            BoardCardType.MediumBusiness -> BoardCard.MediumBusiness("", "", price, profit)
-            else -> BoardCard.BigBusiness("", "", price, profit)
+    ): Map<Int, BoardCard> {
+        val layout = singleKindLayout(type, size)
+        val priceLadder = prices.spreadOver(size, seed(type, "price"))
+        val rateLadder = rates.spreadLinearlyOver(size).reversed()
+        return (1..size).associateWith { id ->
+            val slot = layout.slotOf(id)
+            val price = priceLadder[slot]
+            val profit = ((price * rateLadder[slot] + 99) / 100).coerceAtLeast(1)
+            when (type) {
+                BoardCardType.SmallBusiness -> BoardCard.SmallBusiness("", "", price, profit)
+                BoardCardType.MediumBusiness -> BoardCard.MediumBusiness("", "", price, profit)
+                else -> BoardCard.BigBusiness("", "", price, profit)
+            }
         }
     }
 
-    private fun shopping(type: BoardCardType, id: Int, random: Random): BoardCard {
-        val shopType = weighted(random, shopTiers.associateWith { balance.shopWeights.getValue(it) })
-        return BoardCard.Shopping(
-            description = "",
-            price = balance.shoppingPrices.getValue(shopType).pick(random),
-            credit = "",
-            shopType = shopType,
+    private fun shoppingDeck(size: Int): Map<Int, BoardCard> {
+        val type = BoardCardType.Shopping
+        val layout = DeckLayout(
+            quota(shopTiers.associateWith { balance.shopWeights.getValue(it) }, size, shopTiers),
+            seed(type, "layout"),
         )
-    }
-
-    private fun expenses(type: BoardCardType, id: Int, random: Random): BoardCard {
-        val price = balance.expensePrices.pick(random)
-        val strayAnimal = random.nextInt(100) < balance.strayAnimalPercentage
-        return BoardCard.Expenses(
-            description = "",
-            priceTitle = price.generatedPriceTitle(),
-            price = price,
-            payer = if (strayAnimal) PayerType.ALL else PayerTypes.pick(random),
-            grantsAnimal = strayAnimal,
-        )
-    }
-
-    private fun chance(type: BoardCardType, id: Int, random: Random): BoardCard {
-        return when (chanceKind(id, random)) {
-            ChanceKind.RANDOM_JOB -> BoardCard.Chance.RandomJob("", balance.randomJobProfits.pick(random))
-            ChanceKind.ESTATE -> BoardCard.Chance.Estate(
-                name = "",
+        val ladders = shopTiers.associateWith { shopType ->
+            balance.shoppingPrices.getValue(shopType).spreadOver(layout.countOf(shopType), seed(type, shopType.name))
+        }
+        return (1..size).associateWith { id ->
+            val shopType = layout.kindOf(id)
+            BoardCard.Shopping(
                 description = "",
-                price = balance.estatePrices.pick(random),
+                price = ladders.getValue(shopType)[layout.slotOf(id)],
+                credit = "",
+                shopType = shopType,
             )
+        }
+    }
 
-            ChanceKind.LAND -> {
-                val area = balance.landAreas.pick(random)
-                BoardCard.Chance.Land(
+    private fun expensesDeck(size: Int): Map<Int, BoardCard> {
+        val type = BoardCardType.Expenses
+        val layout = DeckLayout(
+            quota(PayerType.entries.associateWith { 1 }, size, PayerType.entries),
+            seed(type, "layout"),
+        )
+        val priceLadder = balance.expensePrices.spreadOver(size, seed(type, "price"))
+        val priceSlots = (0 until size).shuffled(Random(seed(type, "price-slot")))
+        val strayIds = pickSlots(size, share(size, balance.strayAnimalPercentage), seed(type, "stray"))
+            .map { it + 1 }
+            .toSet()
+        return (1..size).associateWith { id ->
+            val price = priceLadder[priceSlots[id - 1]]
+            val stray = id in strayIds
+            BoardCard.Expenses(
+                description = "",
+                priceTitle = price.generatedPriceTitle(),
+                price = price,
+                payer = if (stray) PayerType.ALL else layout.kindOf(id),
+                grantsAnimal = stray,
+            )
+        }
+    }
+
+    private fun chanceDeck(size: Int): Map<Int, BoardCard> {
+        val type = BoardCardType.Chance
+        val layout = DeckLayout(
+            quota(chanceWeights(), size, ChanceKind.entries),
+            seed(type, "layout"),
+        )
+        val jobs = balance.randomJobProfits.spreadOver(layout.countOf(ChanceKind.RANDOM_JOB), seed(type, "job"))
+        val estates = balance.estatePrices.spreadOver(layout.countOf(ChanceKind.ESTATE), seed(type, "estate"))
+        val landCount = layout.countOf(ChanceKind.LAND)
+        val landAreas = balance.landAreas.spreadOver(landCount, seed(type, "land-area"))
+        val landUnits = balance.landPricePerUnit.spreadOver(landCount, seed(type, "land-unit"))
+        val shareCount = layout.countOf(ChanceKind.SHARES)
+        val sharePrices = balance.sharePrices.spreadOver(shareCount, seed(type, "share-price"))
+        val shareBundles = balance.shareCounts.spreadOver(shareCount, seed(type, "share-count")).reversed()
+        val corruptCount = layout.countOf(ChanceKind.CORRUPT_BUSINESS)
+        val corruptPrices = balance.corruptBusinessPrices.spreadOver(corruptCount, seed(type, "corrupt-price"))
+        val corruptRates = balance.corruptBusinessReturnPercentages
+            .spreadLinearlyOver(corruptCount)
+            .reversed()
+        val corruptOneTimeRates = balance.corruptOneTimeReturnPercentages
+            .spreadLinearlyOver(corruptCount)
+            .reversed()
+        val corruptDeputies = balance.corruptBusinessDeputies.map(Int::toLong)
+            .spreadLinearlyOver(corruptCount)
+        val oneTimeSlots = pickSlots(
+            corruptCount,
+            share(corruptCount, balance.corruptOneTimePercentage),
+            seed(type, "corrupt-one-time"),
+        )
+        val corruptLandCount = layout.countOf(ChanceKind.CORRUPT_LAND)
+        val corruptLandAreas = balance.corruptLandAreas.spreadOver(corruptLandCount, seed(type, "corrupt-area"))
+        val corruptLandUnits = balance.corruptLandPricePerUnit
+            .spreadOver(corruptLandCount, seed(type, "corrupt-unit"))
+        val corruptLandDeputies = balance.corruptLandDeputies.map(Int::toLong)
+            .spreadLinearlyOver(corruptLandCount)
+        val scamCount = layout.countOf(ChanceKind.SCAM)
+        val scamPrices = balance.scamPrices.spreadOver(scamCount, seed(type, "scam-price"))
+        val scamReturns = balance.scamPromisedReturnPercentages.spreadLinearlyOver(scamCount).reversed()
+        val companies = companyOrder(seed(type, "company"))
+
+        return (1..size).associateWith { id ->
+            val slot = layout.slotOf(id)
+            when (layout.kindOf(id)) {
+                ChanceKind.RANDOM_JOB -> BoardCard.Chance.RandomJob("", jobs[slot])
+
+                ChanceKind.ESTATE -> BoardCard.Chance.Estate(
                     name = "",
                     description = "",
-                    price = area * balance.landPricePerUnit.pick(random),
-                    area = area,
+                    price = estates[slot],
                 )
+
+                ChanceKind.LAND -> BoardCard.Chance.Land(
+                    name = "",
+                    description = "",
+                    price = landAreas[slot] * landUnits[slot],
+                    area = landAreas[slot],
+                )
+
+                ChanceKind.SHARES -> BoardCard.Chance.Shares(
+                    description = "",
+                    price = sharePrices[slot],
+                    maxCount = shareBundles[slot],
+                    sharesType = companies[slot % companies.size],
+                )
+
+                ChanceKind.CORRUPT_BUSINESS -> {
+                    val oneTime = slot in oneTimeSlots
+                    BoardCard.Chance.CorruptBusiness(
+                        description = "",
+                        price = corruptPrices[slot],
+                        profit = if (oneTime) 0 else corruptPrices[slot] * corruptRates[slot] / 100,
+                        oneTimeProfit = if (oneTime) corruptPrices[slot] * corruptOneTimeRates[slot] / 100 else 0,
+                        deputies = corruptDeputies[slot].toInt(),
+                    )
+                }
+
+                ChanceKind.CORRUPT_LAND -> BoardCard.Chance.CorruptLand(
+                    description = "",
+                    price = corruptLandAreas[slot] * corruptLandUnits[slot],
+                    area = corruptLandAreas[slot],
+                    deputies = corruptLandDeputies[slot].toInt(),
+                )
+
+                ChanceKind.SCAM -> {
+                    val price = scamPrices[slot]
+                    BoardCard.Chance.Scam(
+                        description = "",
+                        price = price,
+                        promisedProfit = (price * scamReturns[slot] / 100).coerceAtLeast(price + 1),
+                        successPercentage = balance.scamSuccessPercentage,
+                    )
+                }
             }
-
-            ChanceKind.SHARES -> BoardCard.Chance.Shares(
-                description = "",
-                price = balance.sharePrices.pick(random),
-                maxCount = balance.shareCounts.pick(random),
-                sharesType = balance.shares.pick(random).id,
-            )
-
-            ChanceKind.CORRUPT_BUSINESS -> corruptBusiness(random)
-            ChanceKind.CORRUPT_LAND -> corruptLand(random)
-            ChanceKind.SCAM -> scam(random)
         }
     }
 
-    private fun corruptBusiness(random: Random): BoardCard {
-        val price = balance.corruptBusinessPrices.pick(random)
-        val oneTime = random.nextInt(100) < balance.corruptOneTimePercentage
-        val profit = if (oneTime) 0 else price * balance.corruptBusinessReturnPercentages.pick(random) / 100
-        val oneTimeProfit = if (oneTime) price * balance.corruptOneTimeReturnPercentages.pick(random) / 100 else 0
-        val deputies = balance.corruptBusinessDeputies.pick(random)
-        return BoardCard.Chance.CorruptBusiness("", price, profit, oneTimeProfit, deputies)
-    }
-
-    private fun scam(random: Random): BoardCard {
-        val price = balance.scamPrices.pick(random)
-        val promisedReturn = balance.scamPromisedReturnPercentages.pick(random)
-        return BoardCard.Chance.Scam(
-            description = "",
-            price = price,
-            promisedProfit = (price * promisedReturn / 100).coerceAtLeast(price + 1),
-            successPercentage = balance.scamSuccessPercentage,
+    private fun eventDeck(size: Int): Map<Int, BoardCard> {
+        val type = BoardCardType.EventStore
+        val layout = DeckLayout(
+            quota(eventWeights(), size, EventKind.entries),
+            seed(type, "layout"),
         )
+        val landCount = layout.countOf(EventKind.LAND)
+        val landSales = saleLadder(
+            balance.landPricePerUnit,
+            balance.eventLandPricePercentages,
+            landCount,
+            seed(type, "land"),
+        )
+        val estateCount = layout.countOf(EventKind.ESTATE)
+        val estateSales = saleLadder(
+            balance.estatePrices,
+            balance.estateSalePercentages,
+            estateCount,
+            seed(type, "estate"),
+        )
+        val shareCount = layout.countOf(EventKind.SHARES)
+        val forcedCount = if (balance.forcedShareSalePrices.isEmpty()) {
+            0
+        } else {
+            share(shareCount, balance.forcedShareSalePercentage)
+        }
+        val sharePrices = balance.sharePrices.spreadOver(shareCount, seed(type, "share-price"))
+        val forcedPrices = balance.forcedShareSalePrices.spreadOver(forcedCount, seed(type, "forced-price"))
+        val forcedPriceBySlot = pickSlots(shareCount, forcedCount, seed(type, "forced"))
+            .sorted()
+            .withIndex()
+            .associate { (index, slot) -> slot to forcedPrices[index % forcedPrices.size] }
+        val extensionCount = layout.countOf(EventKind.BUSINESS_EXTENDING)
+        val extensions = balance.businessExtensionProfits
+            .spreadOver(extensionCount, seed(type, "extension"))
+        val corruptSaleCount = layout.countOf(EventKind.CORRUPT_BUSINESS)
+        val corruptSales = balance.corruptBusinessSalePercentages.spreadLinearlyOver(corruptSaleCount)
+        val corruptLandCount = layout.countOf(EventKind.CORRUPT_LAND)
+        val corruptLandSales = saleLadder(
+            balance.corruptLandPricePerUnit,
+            balance.corruptLandSalePercentages,
+            corruptLandCount,
+            seed(type, "corrupt-land"),
+        )
+        val crashCount = layout.countOf(EventKind.MARKET_CRASH)
+        val sectorDrops = balance.crashSectorDropPercentages.spreadLinearlyOver(crashCount)
+        val marketDrops = balance.crashMarketDropPercentages.spreadLinearlyOver(crashCount)
+        val companies = companyOrder(seed(type, "company"))
+
+        return (1..size).associateWith { id ->
+            val slot = layout.slotOf(id)
+            when (layout.kindOf(id)) {
+                EventKind.LAND -> BoardCard.EventStore.Land(description = "", price = landSales[slot])
+
+                EventKind.ESTATE -> BoardCard.EventStore.Estate(description = "", price = estateSales[slot])
+
+                EventKind.SHARES -> {
+                    val forcedPrice = forcedPriceBySlot[slot]
+                    BoardCard.EventStore.Shares(
+                        sharesType = companies[slot % companies.size],
+                        description = "",
+                        price = forcedPrice ?: sharePrices[slot],
+                        forcedSale = forcedPrice != null,
+                    )
+                }
+
+                EventKind.BUSINESS_EXTENDING -> BoardCard.EventStore.BusinessExtending(
+                    description = "",
+                    profit = extensions[slot],
+                )
+
+                EventKind.REELECTION -> BoardCard.EventStore.Reelection("")
+
+                EventKind.ANNOUNCEMENT -> BoardCard.EventStore.Announcement("")
+
+                EventKind.MARKET_CRASH -> BoardCard.EventStore.MarketCrash(
+                    description = "",
+                    sector = crashSectors[slot % crashSectors.size],
+                    sectorDropPercentage = sectorDrops[slot],
+                    marketDropPercentage = marketDrops[slot],
+                )
+
+                EventKind.CORRUPT_BUSINESS -> BoardCard.EventStore.CorruptBusiness(
+                    description = "",
+                    salePercentage = corruptSales[slot],
+                )
+
+                EventKind.CORRUPT_LAND -> BoardCard.EventStore.CorruptLand(
+                    description = "",
+                    price = corruptLandSales[slot],
+                )
+            }
+        }
     }
 
-    private fun marketCrash(random: Random): BoardCard = BoardCard.EventStore.MarketCrash(
-        description = "",
-        sector = crashSectors.pick(random),
-        sectorDropPercentage = balance.crashSectorDropPercentages.pick(random),
-        marketDropPercentage = balance.crashMarketDropPercentages.pick(random),
-    )
+    private fun deputyDeck(size: Int): Map<Int, BoardCard> {
+        val type = BoardCardType.Deputy
+        val corruptCount = (size * balance.corruptDeputyPercentage / 100).coerceIn(1, (size - 1).coerceAtLeast(1))
+        val layout = DeckLayout(
+            mapOf(true to corruptCount, false to size - corruptCount).filterValues { it > 0 },
+            seed(type, "layout"),
+        )
+        return (1..size).associateWith { id ->
+            BoardCard.Deputy(description = "", corrupt = layout.kindOf(id))
+        }
+    }
+
+    /** A market offer is a percentage of a purchase price, so both ends move together on one ladder. */
+    private fun saleLadder(
+        prices: List<Long>,
+        percentages: List<Long>,
+        steps: Int,
+        seed: Long,
+    ): List<Long> {
+        if (steps <= 0) return emptyList()
+        val priceLadder = prices.spreadOver(steps, seed)
+        val percentageLadder = percentages.spreadLinearlyOver(steps)
+        return priceLadder.mapIndexed { index, price ->
+            (price * percentageLadder[index] / 100).coerceAtLeast(1)
+        }
+    }
+
+    private fun pickSlots(size: Int, count: Int, seed: Long): Set<Int> {
+        if (size <= 0 || count <= 0) return emptySet()
+        return (0 until size).shuffled(Random(seed)).take(count).toSet()
+    }
+
+    /** A share of the deck, but never zero while the mechanic is switched on at all. */
+    private fun share(size: Int, percentage: Int): Int =
+        (size * percentage / 100).coerceIn(if (percentage > 0 && size > 0) 1 else 0, size)
+
+    private fun singleKindLayout(type: BoardCardType, size: Int) =
+        DeckLayout(mapOf(type to size), seed(type, "layout"))
+
+    private fun companyOrder(seed: Long): List<String> = balance.shares
+        .map { it.id }
+        .ifEmpty { listOf(ShareSectors.ENERGY) }
+        .shuffled(Random(seed))
 
     private val crashSectors: List<String> =
         balance.shares.map { it.sector }.filter { it.isNotBlank() }.distinct().ifEmpty { ShareSectors.all }
 
-    private fun corruptLand(random: Random): BoardCard {
-        val area = balance.corruptLandAreas.pick(random)
-        val price = area * balance.corruptLandPricePerUnit.pick(random)
-        val deputies = balance.corruptLandDeputies.pick(random)
-        return BoardCard.Chance.CorruptLand("", price, area, deputies)
-    }
+    private fun seed(type: BoardCardType, purpose: String): Long = world.seedFor("${type.name}:$purpose", 0)
 
-    private fun eventStore(type: BoardCardType, id: Int, random: Random): BoardCard {
-        return when (eventKind(id, random)) {
-            EventKind.LAND -> BoardCard.EventStore.Land(
-                description = "",
-                price = (balance.landPricePerUnit.pick(random) *
-                        balance.eventLandPricePercentages.pick(random) / 100).coerceAtLeast(1),
-            )
-            EventKind.ESTATE -> BoardCard.EventStore.Estate(
-                description = "",
-                price = (balance.estatePrices.pick(random) *
-                        balance.estateSalePercentages.pick(random) / 100).coerceAtLeast(1),
-            )
-            EventKind.SHARES -> {
-                val forcedSaleAvailable = balance.forcedShareSalePrices.isNotEmpty()
-                val forcedSale = forcedSaleAvailable && (
-                        id == EventKind.SHARES.ordinal + 1 ||
-                                random.nextInt(100) < balance.forcedShareSalePercentage
-                        )
-                BoardCard.EventStore.Shares(
-                    sharesType = balance.shares.pick(random).id,
-                    description = "",
-                    price = if (forcedSale) {
-                        balance.forcedShareSalePrices.pick(random)
-                    } else {
-                        balance.sharePrices.pick(random)
-                    },
-                    forcedSale = forcedSale,
-                )
-            }
+    private fun chanceWeights() = mapOf(
+        ChanceKind.RANDOM_JOB to balance.chanceWeights.randomJob,
+        ChanceKind.ESTATE to balance.chanceWeights.estate,
+        ChanceKind.LAND to balance.chanceWeights.land,
+        ChanceKind.SHARES to balance.chanceWeights.shares,
+        ChanceKind.CORRUPT_BUSINESS to balance.chanceWeights.corruptBusiness,
+        ChanceKind.CORRUPT_LAND to balance.chanceWeights.corruptLand,
+        ChanceKind.SCAM to balance.chanceWeights.scam,
+    )
 
-            EventKind.BUSINESS_EXTENDING -> BoardCard.EventStore.BusinessExtending(
-                description = "",
-                profit = balance.businessExtensionProfits.pick(random),
-            )
-
-            EventKind.REELECTION -> BoardCard.EventStore.Reelection("")
-
-            EventKind.ANNOUNCEMENT -> BoardCard.EventStore.Announcement("")
-
-            EventKind.MARKET_CRASH -> marketCrash(random)
-
-            EventKind.CORRUPT_BUSINESS -> BoardCard.EventStore.CorruptBusiness(
-                description = "",
-                salePercentage = balance.corruptBusinessSalePercentages.pick(random),
-            )
-
-            EventKind.CORRUPT_LAND -> BoardCard.EventStore.CorruptLand(
-                description = "",
-                price = balance.corruptLandPricePerUnit.pick(random) *
-                        balance.corruptLandSalePercentages.pick(random) / 100,
-            )
-        }
-    }
-
-    private fun deputy(type: BoardCardType, id: Int, random: Random): BoardCard {
-        val corrupt = random.nextInt(100) < balance.corruptDeputyPercentage
-        return BoardCard.Deputy(
-            description = "",
-            corrupt = corrupt,
-        )
-    }
+    private fun eventWeights() = mapOf(
+        EventKind.LAND to balance.eventWeights.land,
+        EventKind.ESTATE to balance.eventWeights.estate,
+        EventKind.SHARES to balance.eventWeights.shares,
+        EventKind.BUSINESS_EXTENDING to balance.eventWeights.businessExtending,
+        EventKind.REELECTION to balance.eventWeights.reelection,
+        EventKind.ANNOUNCEMENT to balance.eventWeights.announcement,
+        EventKind.CORRUPT_BUSINESS to balance.eventWeights.corruptBusiness,
+        EventKind.CORRUPT_LAND to balance.eventWeights.corruptLand,
+        EventKind.MARKET_CRASH to balance.eventWeights.marketCrash,
+    )
 
     private fun <T> List<T>.pick(random: Random): T = this[random.nextInt(size)]
-
-    private fun chanceKind(id: Int, random: Random): ChanceKind =
-        ChanceKind.entries.getOrNull(id - 1) ?: weighted(
-            random,
-            ChanceKind.RANDOM_JOB to balance.chanceWeights.randomJob,
-            ChanceKind.ESTATE to balance.chanceWeights.estate,
-            ChanceKind.LAND to balance.chanceWeights.land,
-            ChanceKind.SHARES to balance.chanceWeights.shares,
-            ChanceKind.CORRUPT_BUSINESS to balance.chanceWeights.corruptBusiness,
-            ChanceKind.CORRUPT_LAND to balance.chanceWeights.corruptLand,
-            ChanceKind.SCAM to balance.chanceWeights.scam,
-        )
-
-    private fun eventKind(id: Int, random: Random): EventKind =
-        EventKind.entries.getOrNull(id - 1) ?: weighted(
-            random,
-            EventKind.LAND to balance.eventWeights.land,
-            EventKind.ESTATE to balance.eventWeights.estate,
-            EventKind.SHARES to balance.eventWeights.shares,
-            EventKind.BUSINESS_EXTENDING to balance.eventWeights.businessExtending,
-            EventKind.REELECTION to balance.eventWeights.reelection,
-            EventKind.ANNOUNCEMENT to balance.eventWeights.announcement,
-            EventKind.CORRUPT_BUSINESS to balance.eventWeights.corruptBusiness,
-            EventKind.CORRUPT_LAND to balance.eventWeights.corruptLand,
-            EventKind.MARKET_CRASH to balance.eventWeights.marketCrash,
-        )
-
-    private fun <T> weighted(random: Random, vararg values: Pair<T, Int>): T = weighted(random, values.toMap())
-
-    private fun <T> weighted(random: Random, weights: Map<T, Int>): T {
-        var position = random.nextInt(weights.values.sum())
-        weights.forEach { (value, weight) ->
-            if (position < weight) return value
-            position -= weight
-        }
-        return weights.keys.last()
-    }
-
 }
+
 internal fun Long.expenseShare(percent: Long): Long = (this * percent / 100 / 10).coerceAtLeast(1) * 10
+
+internal fun List<Long>.spreadAcross(steps: Int): List<Long> {
+    if (steps <= 0 || isEmpty()) return emptyList()
+    val sorted = sorted()
+    return List(steps) { index -> sorted[index * sorted.size / steps] }
+}
 
 private const val PROFESSIONS_PER_GENDER = 30
 
-private enum class ChanceKind { RANDOM_JOB, ESTATE, LAND, SHARES, CORRUPT_BUSINESS, CORRUPT_LAND, SCAM }
+internal enum class ChanceKind { RANDOM_JOB, ESTATE, LAND, SHARES, CORRUPT_BUSINESS, CORRUPT_LAND, SCAM }
 
-private enum class EventKind {
+internal enum class EventKind {
     LAND,
     ESTATE,
     SHARES,
@@ -377,7 +496,6 @@ private enum class EventKind {
     CORRUPT_LAND,
     MARKET_CRASH,
 }
-private val PayerTypes = PayerType.entries
 
 private fun Long.generatedPriceTitle(): String = "\$" + toString()
     .reversed()

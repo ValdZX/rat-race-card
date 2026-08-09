@@ -1,45 +1,19 @@
 package ua.vald_zx.game.rat.race.server
 
+import ua.vald_zx.game.rat.race.card.shared.EconomyDials
+import ua.vald_zx.game.rat.race.card.shared.GeneratedAnchor
 import ua.vald_zx.game.rat.race.card.shared.GeneratedBalance
-import ua.vald_zx.game.rat.race.card.shared.GeneratedChanceWeights
-import ua.vald_zx.game.rat.race.card.shared.GeneratedEventWeights
 import ua.vald_zx.game.rat.race.card.shared.GeneratedShare
 import ua.vald_zx.game.rat.race.card.shared.ShareSectors
-import ua.vald_zx.game.rat.race.card.shared.ShopType
+import ua.vald_zx.game.rat.race.server.generation.toBalance
 
-internal fun testBalance() = GeneratedBalance(
-    salaries = listOf(300, 350, 400, 450, 500, 600, 700, 800, 1_000, 1_200, 1_500, 2_000, 2_500),
-    rentPercentages = listOf(20, 25, 30, 35),
-    foodPercentages = listOf(15, 20, 25, 30),
-    clothPercentages = listOf(3, 5, 8, 10),
-    transportPercentages = listOf(3, 5, 6, 8),
-    phonePercentages = listOf(1, 2, 3, 4),
-    smallBusinessPrices = listOf(400, 800, 1_400, 2_200, 3_200, 4_200),
-    smallBusinessReturnPercentages = listOf(12, 20, 30, 50, 80, 100),
-    mediumBusinessPrices = listOf(50_000, 100_000, 200_000, 400_000, 700_000, 950_000),
-    mediumBusinessReturnPercentages = listOf(3, 4, 5, 6, 8, 10),
-    bigBusinessPrices = listOf(700_000, 1_000_000, 2_000_000, 4_000_000, 6_000_000, 8_000_000),
-    bigBusinessReturnPercentages = listOf(6, 7, 8, 9, 10),
-    shoppingPrices = mapOf(
-        ShopType.ANIMAL to listOf(200, 400, 700, 1_000),
-        ShopType.AUTO to listOf(8_000, 15_000, 30_000, 60_000),
-        ShopType.APARTMENT to listOf(70_000, 120_000, 200_000, 350_000),
-        ShopType.HOUSE to listOf(300_000, 450_000, 600_000, 900_000),
-        ShopType.YACHT to listOf(1_200_000, 1_800_000, 2_500_000, 4_000_000),
-        ShopType.FLY to listOf(9_000_000, 15_000_000, 22_000_000, 30_000_000),
-    ),
-    shopWeights = mapOf(
-        ShopType.ANIMAL to 10,
-        ShopType.AUTO to 30,
-        ShopType.APARTMENT to 25,
-        ShopType.HOUSE to 20,
-        ShopType.YACHT to 10,
-        ShopType.FLY to 5,
-    ),
-    expensePrices = listOf(50, 100, 200, 500, 1_000, 2_000),
-    randomJobProfits = listOf(1_000, 3_000, 6_000, 12_000, 20_000),
-    estatePrices = listOf(50_000, 60_000, 75_000, 90_000),
-    estateSalePercentages = listOf(60, 90, 110, 150),
+internal fun testAnchor(
+    salaries: List<Long> = listOf(300, 350, 400, 450, 500, 600, 700, 800, 1_000, 1_200, 1_500, 2_000, 2_500),
+    currency: String = "₴",
+    dials: EconomyDials = neutralDials(),
+) = GeneratedAnchor(
+    salaries = salaries,
+    currency = currency,
     shares = listOf(
         GeneratedShare("aerolith", "AERO", mapOf("uk" to "Аероліт", "en" to "Aerolith"), ShareSectors.INDUSTRY),
         GeneratedShare("mars_water", "H2OM", mapOf("uk" to "Вода Марса", "en" to "Mars Water"), ShareSectors.ENERGY),
@@ -48,66 +22,15 @@ internal fun testBalance() = GeneratedBalance(
         GeneratedShare("dust_transit", "DUST", mapOf("uk" to "Пиловий транзит", "en" to "Dust Transit"), ShareSectors.CONSUMER),
         GeneratedShare("ares_signal", "ASIG", mapOf("uk" to "Сигнал Ареса", "en" to "Ares Signal"), ShareSectors.TECH),
     ),
-    sharePrices = listOf(5, 10, 20, 50, 100, 300, 500),
-    forcedShareSalePrices = listOf(1, 2, 3, 4),
-    shareCounts = listOf(700, 1_000, 1_500, 2_000, 3_000, 4_000),
-    businessExtensionProfits = listOf(100, 200, 500, 1_000, 2_000, 5_000),
-    landAreas = listOf(6, 12, 20, 30, 50, 100),
-    landPricePerUnit = listOf(1_000, 1_300, 1_600, 1_800),
-    eventLandPricePercentages = listOf(60, 90, 110, 150),
-    corruptBusinessPrices = listOf(200_000, 300_000, 500_000, 800_000, 1_000_000),
-    corruptBusinessReturnPercentages = listOf(40, 50, 60, 65, 70),
-    corruptOneTimeReturnPercentages = listOf(500, 750, 800, 1_000),
-    corruptBusinessSalePercentages = listOf(200, 300, 400, 500),
-    corruptBusinessDeputies = listOf(1, 1, 1, 2, 3),
-    corruptLandPricePerUnit = listOf(1_500, 2_000, 2_600, 3_200),
-    corruptLandAreas = listOf(200, 300, 400, 500, 600),
-    corruptLandSalePercentages = listOf(500, 600, 700, 800),
-    corruptLandDeputies = listOf(2, 2, 3, 3, 4),
-    corruptDeputyPercentage = 49,
-    corruptOneTimePercentage = 30,
-    forcedShareSalePercentage = 20,
-    scamPrices = listOf(100L, 250L, 400L),
-    scamPromisedReturnPercentages = listOf(300L, 500L, 800L),
-    scamSuccessPercentage = 10,
-    crashSectorDropPercentages = listOf(40L, 55L, 70L),
-    crashMarketDropPercentages = listOf(5L, 10L, 20L),
-    strayAnimalPercentage = 10,
-    depositRate = 2,
-    loanRate = 10,
-    babyRecurringCost = 300,
-    carRecurringCost = 600,
-    apartmentRecurringCost = 200,
-    houseRecurringCost = 1_000,
-    yachtRecurringCost = 1_500,
-    planeRecurringCost = 5_000,
-    animalRecurringCost = 100,
-    marriageCost = 5_000,
-    childBenefit = 1_100,
-    deputyCardPrice = 55_000,
-    taxInspectionBribePercentage = 20,
-    mediumRiskMultiplier = 3,
-    highRiskMultiplier = 7,
-    salaryFundRates = listOf(24, 18, 12, 6),
-    fundBaseRate = 18,
-    fundStartRate = 32,
-    restTurnCount = 3,
-    divorceAssetRetentionPercentage = 60,
-    carMovementBonus = 2,
-    planeMovementBonus = 4,
-    dreamMinPrice = 1_000_000,
-    dreamMaxPrice = 20_000_000,
-    chanceWeights = GeneratedChanceWeights(30, 25, 30, 35, 13, 5, 8),
-    eventWeights = GeneratedEventWeights(26, 15, 45, 20, 2, 4, marketCrash = 6),
-    loanLimit = 10_000,
-    businessLimit = 10,
-    transportMovementBonusEnabled = true,
-    outerCircleMinimumCashFlow = 50_000,
-    outerCircleMinimumAccountBalance = 200_000,
-    outerCircleApartmentRequired = true,
-    outerCircleCarRequired = true,
-    victoryMinimumAccountBalance = 10_000_000,
-    victoryDreamRequired = true,
-    victoryPlaneRequired = true,
-    victoryEstateRequired = true,
+    dials = dials,
 )
+
+internal fun neutralDials() = EconomyDials(
+    inequality = EconomyDials.NEUTRAL,
+    creditAvailability = EconomyDials.NEUTRAL,
+    corruption = EconomyDials.NEUTRAL,
+    volatility = EconomyDials.NEUTRAL,
+    costOfLiving = EconomyDials.NEUTRAL,
+)
+
+internal fun testBalance(): GeneratedBalance = testAnchor().toBalance()

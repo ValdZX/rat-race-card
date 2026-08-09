@@ -24,7 +24,8 @@ class ScamAndCrashGenerationTest {
 
         assertTrue(scams.isNotEmpty(), "колода шансу має містити шахрайські пропозиції")
         scams.forEach { scam ->
-            assertTrue(scam.price in testBalance().scamPrices, "внесок ${scam.price} поза балансом")
+            val band = testBalance().scamPrices
+            assertTrue(scam.price in band.min()..band.max(), "внесок ${scam.price} поза смугою балансу")
             assertTrue(
                 scam.promisedProfit > scam.price,
                 "обіцянка ${scam.promisedProfit} має перевищувати внесок ${scam.price}, інакше пастка не спокуслива",
