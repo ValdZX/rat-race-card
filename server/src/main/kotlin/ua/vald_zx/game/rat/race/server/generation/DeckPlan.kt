@@ -125,6 +125,21 @@ internal fun Long.nice(): Long {
     return rest * unit
 }
 
+/**
+ * The same two digits upwards, for a bound the derived value must clear rather than stay under:
+ * a tier floor is defined as so many salaries, and rounding it down would put it below its own definition.
+ */
+internal fun Long.niceUp(): Long {
+    if (this < 100) return coerceAtLeast(1)
+    var unit = 1L
+    var rest = this
+    while (rest >= 100) {
+        rest /= 10
+        unit *= 10
+    }
+    return if (rest * unit == this) this else (rest + 1) * unit
+}
+
 private fun List<Long>.ascending(): List<Long> {
     var previous = Long.MIN_VALUE
     return map { value ->

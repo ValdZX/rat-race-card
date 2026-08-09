@@ -29,6 +29,7 @@ private class EconomyFormula(
         val medium = tier(MEDIUM_FLOOR, MEDIUM_CEILING, TIER_STEPS)
         val big = tier(outerBalanceUnits * BIG_FLOOR_PER_EXIT, outerBalanceUnits * BIG_CEILING_PER_EXIT, TIER_STEPS)
         val bigReturns = returnBand(BIG_PAYBACK)
+        val corruptLandUnits = flatLadder(CORRUPT_LAND_UNIT_FLOOR, CORRUPT_LAND_UNIT_CEILING, 4)
         val shareFloor = units(SHARE_PRICE_FLOOR).coerceAtLeast(MIN_SHARE_PRICE)
         val shareCeiling = units(SHARE_PRICE_CEILING).coerceAtLeast(shareFloor * 4)
         val severity = crashSeverity()
@@ -92,9 +93,9 @@ private class EconomyFormula(
             corruptOneTimeReturnPercentages = distinctLinearLadder(CORRUPT_ONE_TIME_FLOOR, CORRUPT_ONE_TIME_CEILING, 4),
             corruptBusinessSalePercentages = distinctLinearLadder(CORRUPT_SALE_FLOOR, CORRUPT_SALE_CEILING, 4),
             corruptBusinessDeputies = listOf(1, 2, 3),
-            corruptLandPricePerUnit = flatLadder(CORRUPT_LAND_UNIT_FLOOR, CORRUPT_LAND_UNIT_CEILING, 4),
+            corruptLandPricePerUnit = corruptLandUnits,
             corruptLandAreas = distinctGeometricLadder(CORRUPT_LAND_AREA_FLOOR, CORRUPT_LAND_AREA_CEILING, 5),
-            corruptLandSalePercentages = distinctLinearLadder(CORRUPT_LAND_SALE_FLOOR, CORRUPT_LAND_SALE_CEILING, 4),
+            corruptLandSalePercentages = corruptLandSaleBand(corruptLandUnits),
             corruptLandDeputies = listOf(2, 3, 4),
             corruptDeputyPercentage = (35 + 8 * (dials.corruption - EconomyDials.NEUTRAL)).coerceIn(1, 99),
             corruptOneTimePercentage = CORRUPT_ONE_TIME_SHARE,
@@ -176,6 +177,9 @@ private class EconomyFormula(
     private fun units(multiple: Double): Long =
         (unit * multiple).roundToLong().nice().coerceIn(1, MAX_GENERATED_AMOUNT)
 
+    private fun unitsAtLeast(multiple: Double): Long =
+        (unit * multiple).roundToLong().niceUp().coerceIn(1, MAX_GENERATED_AMOUNT)
+
     private fun living(multiple: Double): Long = units(multiple * livingFactor)
 
     private fun ladder(floor: Double, ceiling: Double, steps: Int): List<Long> =
@@ -185,7 +189,9 @@ private class EconomyFormula(
     private fun flatLadder(floor: Double, ceiling: Double, steps: Int): List<Long> =
         distinctGeometricLadder(units(floor), units(ceiling), steps)
 
-    private fun tier(floor: Double, ceiling: Double, steps: Int): List<Long> = ladder(floor, ceiling, steps)
+    /** A tier is defined as "so many salaries and up", so its floor is the one bound that rounds upwards. */
+    private fun tier(floor: Double, ceiling: Double, steps: Int): List<Long> =
+        distinctGeometricLadder(unitsAtLeast(floor), units(ceiling * inequalityFactor), steps)
 
     /** Profit is the price divided by its payback, so a dearer tier always earns a smaller share of itself. */
     private fun returnBand(payback: Long): List<Long> {
@@ -210,6 +216,21 @@ private class EconomyFormula(
     private fun corruptReturnBand(bestRegularReturn: Long): List<Long> {
         val lowest = maxOf(CORRUPT_RETURN_FLOOR, bestRegularReturn * CORRUPT_RETURN_ADVANTAGE)
         return distinctLinearLadder(lowest, lowest * CORRUPT_RETURN_SPAN, 4)
+    }
+
+    /** Even the cheapest sale must double the dearest plot, so the band starts above the rounded price spread. */
+    private fun corruptLandSaleBand(pricePerUnit: List<Long>): List<Long> {
+        val profitable = ceilingDivision(
+            pricePerUnit.max() * 100 * CORRUPT_LAND_SALE_PROFIT,
+            pricePerUnit.min(),
+        )
+        val lowest = maxOf(CORRUPT_LAND_SALE_FLOOR, profitable)
+        return distinctLinearLadder(
+            lowest = lowest,
+            highest = maxOf(CORRUPT_LAND_SALE_CEILING, lowest + CORRUPT_LAND_SALE_WIDTH)
+                .coerceAtMost(MAX_CORRUPT_LAND_SALE_PERCENTAGE),
+            steps = 4,
+        )
     }
 
     private fun livingPercentages(share: Double): List<Long> {
@@ -329,6 +350,8 @@ private const val CRASH_CEILING_MILD = 44L
 private const val CRASH_CEILING_SEVERE = 76L
 
 private fun Double.between(mild: Long, severe: Long): Long = (mild + (severe - mild) * this).roundToLong()
+
+private fun ceilingDivision(dividend: Long, divisor: Long): Long = (dividend + divisor - 1) / divisor
 private const val CORRUPT_ONE_TIME_FLOOR = 300L
 private const val CORRUPT_ONE_TIME_CEILING = 900L
 private const val CORRUPT_ONE_TIME_SHARE = 30
@@ -340,6 +363,7 @@ private const val CORRUPT_LAND_AREA_FLOOR = 150L
 private const val CORRUPT_LAND_AREA_CEILING = 600L
 private const val CORRUPT_LAND_SALE_FLOOR = 300L
 private const val CORRUPT_LAND_SALE_CEILING = 700L
+private const val CORRUPT_LAND_SALE_WIDTH = 300L
 
 private const val SCAM_FLOOR = 0.15
 private const val SCAM_CEILING = 2.0
