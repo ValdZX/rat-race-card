@@ -102,12 +102,17 @@ class BoardBubbleLayerTest {
         assertTrue(overlap != null, "бабл не перекриває кубик — перевірка нічого не доводить")
 
         onNodeWithContentDescription(diceDescription, useUnmergedTree = true).performClick()
-        waitForIdle()
+        settle()
 
         onNodeWithTag(tokenBubbleTag, useUnmergedTree = true).assertDoesNotExist()
     }
 
+    /**
+     * The board never stops animating — the halo around the dice and the pointer over the active token
+     * repeat for ever — so an auto-advancing clock never reaches an idle frame. The test drives time itself.
+     */
     private fun ComposeUiTest.showBoard() {
+        mainClock.autoAdvance = false
         designV2Enabled.value = true
         players.value = listOf(player)
         setContent {
@@ -124,13 +129,19 @@ class BoardBubbleLayerTest {
                 }
             }
         }
-        waitForIdle()
+        settle()
             }
+    }
+
+    private fun ComposeUiTest.settle() {
+        waitForIdle()
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
     }
 
     private fun ComposeUiTest.openBubble() {
         onNodeWithTag("player-token-" + player.id).performClick()
-        waitForIdle()
+        settle()
     }
 
     private fun ComposeUiTest.bubbleRect(): DpRect =

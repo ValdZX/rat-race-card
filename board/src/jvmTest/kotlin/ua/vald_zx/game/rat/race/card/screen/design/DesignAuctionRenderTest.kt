@@ -1,5 +1,6 @@
 package ua.vald_zx.game.rat.race.card.screen.design
 
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,15 +56,18 @@ class DesignAuctionRenderTest {
         )
 
         setContent {
-            AppTheme(forceDark = true) {
-                Column(
-                    Modifier
-                        .size(420.dp, 320.dp)
-                        .background(Design.scaffold.surface1)
-                        .testTag("auction")
-                        .padding(16.dp)
-                ) {
-                    DesignAuctionBidListForTest(bids, auction, sellEnabled = true)
+            // The row looks its bidder up in the roster local, so the list is empty without it.
+            CompositionLocalProvider(LocalBoardPlayers provides players) {
+                AppTheme(forceDark = true) {
+                    Column(
+                        Modifier
+                            .size(420.dp, 320.dp)
+                            .background(Design.scaffold.surface1)
+                            .testTag("auction")
+                            .padding(16.dp)
+                    ) {
+                        DesignAuctionBidListForTest(bids, auction, sellEnabled = true)
+                    }
                 }
             }
         }

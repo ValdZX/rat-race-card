@@ -1,5 +1,7 @@
 package ua.vald_zx.game.rat.race.card.screen.design
 
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -270,6 +272,8 @@ class DesignTokenFloatTest {
             serviceProvider = { error("офлайн-тест") },
         )
         setContent {
+            // Tokens are drawn from the roster local, so without it the board comes up empty.
+            CompositionLocalProvider(LocalBoardPlayers provides players) {
             AppTheme(forceDark = true) {
                 BottomSheetNavigator {
                     val focus = rememberCellFocus()
@@ -290,6 +294,7 @@ class DesignTokenFloatTest {
                         DesignTrackForTest(layout.innerRoute, CellSurface.Engraved, focus)
                     }
                 }
+            }
             }
         }
         waitForIdle()

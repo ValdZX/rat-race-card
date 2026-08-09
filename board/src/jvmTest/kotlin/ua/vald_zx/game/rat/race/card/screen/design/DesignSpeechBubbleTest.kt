@@ -115,10 +115,21 @@ class DesignSpeechBubbleTest {
                     place.offset.y.value + place.size.height.value / 2,
         )
         onNodeWithTag("board").performMouseInput { moveTo(point) }
+        settle()
+    }
+
+    /**
+     * The active token pulses for ever, so an auto-advancing clock never reaches an idle frame.
+     * The test drives time itself.
+     */
+    private fun ComposeUiTest.settle() {
+        waitForIdle()
+        mainClock.advanceTimeBy(TOKEN_SLIDE_MS)
         waitForIdle()
     }
 
     private fun ComposeUiTest.showBoard() {
+        mainClock.autoAdvance = false
         players.value = listOf(player)
         val vm = BoardViewModel(board, player, { error("офлайн-тест") })
         setContent {
@@ -140,9 +151,14 @@ class DesignSpeechBubbleTest {
                 }
             }
         }
-        waitForIdle()
+        settle()
         vm.showSpeech(playerId, PlayerSpeech("Привіт", Long.MAX_VALUE))
-        waitForIdle()
+        settle()
             }
+    }
+
+    private companion object {
+        /** Long enough for a token to finish sliding out of an opened cell. */
+        const val TOKEN_SLIDE_MS = 600L
     }
 }
