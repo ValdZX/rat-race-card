@@ -22,13 +22,37 @@ import ua.vald_zx.game.rat.race.card.raceRate2KStore
 import ua.vald_zx.game.rat.race.card.screen.second.offlinePlayers
 import ua.vald_zx.game.rat.race.card.shared.*
 import ua.vald_zx.game.rat.race.card.statistics2KStore
+import kotlinx.coroutines.channels.Channel
 import kotlin.math.absoluteValue
+
+private const val SAVE_DEBOUNCE_MILLIS = 500L
+
+/**
+ * Offline mode tracks a physical table instead of refereeing it: the bank is the players
+ * themselves, so credit has no ceiling. No `loanLimit` is passed, which is why
+ * [PaymentEvent.LoanLimitExceeded] never arrives here and no bankruptcy is settled.
+ * Online play is refereed by the server, which does pass `board.loanLimit` and liquidates.
+ */
+internal fun RatRace2CardState.offlinePaymentPolicy(useFunds: Boolean): PaymentPolicy =
+    PaymentPolicy(
+        useFunds = useFunds,
+        creditRatePercent = config.loadRate,
+    )
 
 @Serializable
 data class Statistics(
-    val log: MutableList<RatRace2CardState> = mutableListOf(),
-    var salaryCount: Long = 0,
-)
+    val log: List<RatRace2CardState> = emptyList(),
+    val salaryCount: Long = 0,
+) {
+    fun recording(state: RatRace2CardState): Statistics =
+        copy(log = (log + state).takeLast(LOG_LIMIT))
+
+    fun rewound(steps: Int): Statistics = copy(log = log.dropLast(steps.coerceAtMost(log.size)))
+
+    companion object {
+        const val LOG_LIMIT = 500
+    }
+}
 
 @Serializable
 data class RatRace2CardState(
@@ -199,9 +223,41 @@ class RatRace2CardStore(
 
     private val state = MutableStateFlow(RatRace2CardState())
     private val sideEffect = MutableSharedFlow<RatRace2CardSideEffect>()
-    var statistics: Statistics? = null
+    private var observationScope: CoroutineScope? = null
+    private val statisticsState = MutableStateFlow<Statistics?>(null)
+    private val saveRequests = Channel<RatRace2CardState>(Channel.UNLIMITED)
+    private val saveScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+
+    val statistics: Statistics?
+        get() = statisticsState.value
+
+    init {
+        saveScope.launch { runSaveLoop() }
+    }
+
+    /** Every state reaches the undo log; only the file writes are coalesced. */
+    private suspend fun runSaveLoop() {
+        var unsaved: RatRace2CardState? = null
+        while (true) {
+            val next = if (unsaved == null) {
+                saveRequests.receive()
+            } else {
+                withTimeoutOrNull(SAVE_DEBOUNCE_MILLIS) { saveRequests.receive() }
+            }
+            if (next != null) {
+                runCatching { record(next) }
+                    .onFailure { Napier.e("Failed to record offline state", it) }
+                unsaved = next
+                continue
+            }
+            runCatching { persist(unsaved!!) }
+                .onFailure { Napier.e("Failed to save offline state", it) }
+            unsaved = null
+        }
+    }
 
     suspend fun connect(room: String) {
+        disconnect()
         val handler = CoroutineExceptionHandler { _, t ->
             Napier.e("Invalid server", t)
             val service = koin.get<HttpClient>().getRaceRatCardService()
@@ -209,7 +265,9 @@ class RatRace2CardStore(
             dispatch(RatRace2CardAction.Disconnect)
         }
         val service = koin.get<RaceRatCardService>()
-        CoroutineScope(Dispatchers.Main + SupervisorJob()).launch(handler) {
+        val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        observationScope = scope
+        scope.launch(handler) {
             service.playersObserve().collect { player ->
                 if (player.removed) {
                     offlinePlayers.value = service.getPlayers()
@@ -224,12 +282,12 @@ class RatRace2CardStore(
                 }
             }
         }
-        CoroutineScope(Dispatchers.Main + SupervisorJob()).launch(handler) {
+        scope.launch(handler) {
             service.sendMoneyObserve().collect {
                 dispatch(RatRace2CardAction.ReceivedCash(it.payerId, it.amount))
             }
         }
-        CoroutineScope(Dispatchers.Main + SupervisorJob()).launch(handler) {
+        scope.launch(handler) {
             val playerId = service.hello(
                 OfflinePlayer(
                     id = state.value.playerId,
@@ -247,6 +305,11 @@ class RatRace2CardStore(
         }
     }
 
+    fun disconnect() {
+        observationScope?.cancel()
+        observationScope = null
+    }
+
     override fun observeState(): StateFlow<RatRace2CardState> = state
 
     override fun observeSideEffect(): Flow<RatRace2CardSideEffect> = sideEffect
@@ -261,7 +324,7 @@ class RatRace2CardStore(
             }
 
             is FillProfessionCardRat -> {
-                statistics = Statistics()
+                statisticsState.value = Statistics()
                 RatRace2CardState(
                     playerCard = action.playerCard,
                     business = listOf(
@@ -415,7 +478,7 @@ class RatRace2CardStore(
             }
 
             GetSalaryApproved -> {
-                statistics?.salaryCount = statistics?.salaryCount?.plus(1) ?: 0
+                statisticsState.update { it?.copy(salaryCount = it.salaryCount + 1) }
                 val cashFlow = oldState.cashFlow()
                 if (cashFlow >= 0) {
                     oldState.plusCash(cashFlow)
@@ -585,7 +648,7 @@ class RatRace2CardStore(
             }
 
             is BackToState -> {
-                repeat(action.backCount) { statistics?.log?.removeLastOrNull() }
+                statisticsState.update { it?.rewound(action.backCount) }
                 action.state
             }
 
@@ -599,6 +662,7 @@ class RatRace2CardStore(
             }
 
             is Disconnect -> {
+                disconnect()
                 oldState.copy(room = "")
             }
 
@@ -636,24 +700,35 @@ class RatRace2CardStore(
     }
 
     private fun saveState(newState: RatRace2CardState) {
-        launch(Dispatchers.Default) {
-            raceRate2KStore.set(newState)
-            val storedStatistics =
-                statistics ?: runCatching { statistics2KStore.get() }.getOrNull() ?: Statistics()
-            storedStatistics.log += newState
-            statistics2KStore.set(storedStatistics)
-            statistics = storedStatistics
-            offlinePlayers.value.find { it.id == newState.playerId }?.let { player ->
-                val offlinePlayer = player.copy(
+        saveRequests.trySend(newState)
+    }
+
+    private suspend fun record(newState: RatRace2CardState) {
+        val restored = statisticsState.value
+            ?: runCatching { statistics2KStore.get() }.getOrNull()
+            ?: Statistics()
+        statisticsState.value = restored.recording(newState)
+    }
+
+    private suspend fun persist(newState: RatRace2CardState) {
+        raceRate2KStore.set(newState)
+        statisticsState.value?.let { statistics2KStore.set(it) }
+        publishToRoom(newState)
+    }
+
+    private suspend fun publishToRoom(newState: RatRace2CardState) {
+        if (newState.room.isEmpty()) return
+        val player = offlinePlayers.value.find { it.id == newState.playerId } ?: return
+        runCatching {
+            koin.get<RaceRatCardService>().updatePlayer(
+                player.copy(
                     cashFlow = newState.cashFlow(),
                     total = newState.total(),
                     lastTotals = newState.lastTotals,
                     lastCashFlows = newState.lastCashFlows,
                 )
-                val service = koin.get<RaceRatCardService>()
-                service.updatePlayer(offlinePlayer)
-            }
-        }
+            )
+        }.onFailure { Napier.w("Failed to publish offline player", it) }
     }
 
     private fun RatRace2CardState.plusCash(value: Long): RatRace2CardState {
@@ -670,10 +745,7 @@ class RatRace2CardStore(
         val result = sharedMoneyService.pay(
             account = financialAccount(),
             amount = value,
-            policy = PaymentPolicy(
-                useFunds = !isFundBuy && config.hasFunds,
-                creditRatePercent = config.loadRate,
-            ),
+            policy = offlinePaymentPolicy(useFunds = !isFundBuy && config.hasFunds),
         )
         val usedFunds = result.events.any { it is PaymentEvent.FundsWithdrawn }
         result.events.forEach { paymentEvent ->
@@ -686,7 +758,8 @@ class RatRace2CardStore(
                     launch { sideEffect.emit(RatRace2CardSideEffect.LoanAdded(paymentEvent.amount)) }
                 }
 
-                is PaymentEvent.FundsWithdrawn,
+                is PaymentEvent.FundsWithdrawn -> Unit
+
                 is PaymentEvent.LoanLimitExceeded -> Unit
             }
         }

@@ -121,11 +121,11 @@ Tests:
 ./gradlew :server:test                         # server tests
 ```
 
-There is no CI config in-repo; verify changes by building the relevant target.
+The only CI is `.github/workflows/deploy-pages.yml` (Wasm bundle → GitHub Pages on push to `main`); it runs no tests, so verify changes by building and testing the relevant target locally.
 
 ## Gotchas / conventions
 
-- **`core/.../di/Rpc.kt` hardcodes `apiUrl`** to a LAN address (`ws://192.168.0.159:8080/api`) with prod URLs commented out. This is the active server endpoint the client connects to — update it for your environment; don't assume it points at production.
+- **`core/.../di/Rpc.kt` hardcodes `apiUrl`** by picking one of several constants; it currently points at the production Northflank endpoint, with `LAN_API` (`ws://192.168.0.159:8080/api`) alongside it for local work. Check which constant `apiUrl` is assigned before assuming where a client build connects.
 - Adding/changing a `@Rpc` method means editing **both** the interface in `shared/` and the impl in `server/`, and (for client) the call sites in the store/view model. Prefer a `GameCommand` through `executeCommand` over a new RPC method — the legacy per-scenario methods are being removed, not extended.
 - The refactoring is mid-strangler: `BoardCard` sealed types coexist with `CardDefinition`, and `Board` carries three layout representations (`generatedPlaces`, `trackDefinitions`, `tracks`) resolved by `resolvedTracks()`. Don't add a fourth path — extend `tracks`.
 - Cell/track code must key off `CellTypeId` and `TrackId`. `BoardLayer` is a legacy two-circle constant; use `legacyLayerOrNull()` only in null-safe spots, never a throwing mapping in a render path.
@@ -141,4 +141,4 @@ There is no CI config in-repo; verify changes by building the relevant target.
 
 ## Tech stack
 
-Kotlin 2.3.21 · Compose Multiplatform 1.10.3 · AGP 8.12.3 · Koin · Voyager · kotlinx-rpc 0.10.2 · Ktor 3.4.3 · kotlinx-coroutines/serialization/datetime · KStore · MongoDB driver + Google Cloud Firestore/Storage · Napier (logging) · Firebase Analytics/Crashlytics (Android) · MaterialKolor · Compottie (Lottie) · lexilabs sound/haptic · TTS. Versions are centralized in `gradle/libs.versions.toml` (use the `libs.*` accessors).
+Kotlin 2.4.10 · Compose Multiplatform 1.11.1 · AGP 9.3.1 · Koin · Voyager · kotlinx-rpc 0.10.3 · Ktor 3.5.1 · kotlinx-coroutines/serialization/datetime · KStore · MongoDB driver + Google Cloud Firestore/Storage · Napier (logging) · Firebase Analytics/Crashlytics (Android) · MaterialKolor · Compottie (Lottie) · lexilabs sound/haptic · TTS. Versions are centralized in `gradle/libs.versions.toml` (use the `libs.*` accessors).

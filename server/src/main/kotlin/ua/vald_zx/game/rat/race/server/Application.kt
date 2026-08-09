@@ -174,6 +174,14 @@ fun Application.module() {
     routing {
         staticResources("/content", "mycontent")
         get("/") { call.respondText("Race rat RPC services") }
+        get("/health") {
+            val backlog = Storage.writeBacklog()
+            val status = if (backlog.undelivered == 0) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable
+            call.respondText(
+                text = "pendingWrites=${backlog.pending} undeliveredWrites=${backlog.undelivered}",
+                status = status,
+            )
+        }
         rpc("/api") {
             rpcConfig {
                 serialization {

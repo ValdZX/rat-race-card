@@ -26,6 +26,7 @@ import ua.vald_zx.game.rat.race.card.shared.ledgerEntry
 import ua.vald_zx.game.rat.race.card.shared.sameFinancialStateAs
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
@@ -212,6 +213,9 @@ object Storage {
         boardWriteQueue.flush()
     }
 
+    suspend fun writeBacklog(): WriteBacklog =
+        playerWriteQueue.backlog() + boardWriteQueue.backlog()
+
     private class WriteBehindQueue<T>(
         private val scope: CoroutineScope,
         private val write: suspend (T) -> Unit,
@@ -219,6 +223,11 @@ object Storage {
         private val lock = Mutex()
         private val pending = mutableMapOf<String, T>()
         private val workers = mutableMapOf<String, Job>()
+        private val undelivered = mutableMapOf<String, T>()
+
+        suspend fun backlog(): WriteBacklog = lock.withLock {
+            WriteBacklog(pending = pending.size, undelivered = undelivered.size)
+        }
 
         suspend fun enqueue(key: String, value: T) {
             lock.withLock {
@@ -255,10 +264,20 @@ object Storage {
             var attempt = 0
             while (true) {
                 val result = runCatching { write(value) }
-                if (result.isSuccess) return
+                if (result.isSuccess) {
+                    lock.withLock { undelivered.remove(key) }
+                    return
+                }
                 attempt += 1
                 if (attempt >= RETRY_LIMIT) {
-                    LOG.error("Giving up persisting $key after $attempt attempts", result.exceptionOrNull())
+                    val backlog = lock.withLock {
+                        undelivered[key] = value
+                        undelivered.size
+                    }
+                    LOG.error(
+                        "Giving up persisting $key after $attempt attempts, held for retry ($backlog undelivered)",
+                        result.exceptionOrNull(),
+                    )
                     return
                 }
                 LOG.warn("Persist attempt $attempt failed for $key, retrying", result.exceptionOrNull())
@@ -270,7 +289,7 @@ object Storage {
             val activeWorkers = lock.withLock { workers.values.toList() }
             activeWorkers.joinAll()
             val leftovers = lock.withLock {
-                val snapshot = pending.toMap()
+                val snapshot = undelivered.toMap() + pending.toMap()
                 pending.clear()
                 snapshot
             }
@@ -283,4 +302,9 @@ object Storage {
             val RETRY_DELAY = 2.seconds
         }
     }
+}
+
+data class WriteBacklog(val pending: Int, val undelivered: Int) {
+    operator fun plus(other: WriteBacklog): WriteBacklog =
+        WriteBacklog(pending + other.pending, undelivered + other.undelivered)
 }
