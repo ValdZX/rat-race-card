@@ -104,7 +104,7 @@ class DebugScreen(private val vm: BoardViewModel) : Screen {
         var estates by remember(player.id) { mutableStateOf(player.cottage) }
         var yachts by remember(player.id) { mutableStateOf(player.yacht) }
         var planes by remember(player.id) { mutableStateOf(player.flight) }
-        var animals by remember(player.id) { mutableStateOf(player.animal) }
+        var animals by remember(player.id) { mutableStateOf(player.pets.size.toLong()) }
         var selectedTrackId by remember(player.id) { mutableStateOf(state.trackId) }
         var selectedPosition by remember(player.id) {
             mutableStateOf(player.location.position.coerceIn(0, state.places.lastIndex))

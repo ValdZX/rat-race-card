@@ -121,7 +121,6 @@ private class EconomyFormula(
             deputyCardPrice = units(DEPUTY_PRICE / corruptionFactor),
 
             taxInspectionBribePercentage = TAX_INSPECTION_BRIBE,
-            strayAnimalPercentage = STRAY_ANIMAL_SHARE,
             mediumRiskMultiplier = MEDIUM_RISK_MULTIPLIER,
             highRiskMultiplier = (5 + dials.volatility).toLong(),
             salaryFundRates = SALARY_FUND_RATES,
@@ -336,7 +335,6 @@ private const val DEPUTY_PRICE = 8.0
 private const val DEPOSIT_RATE = 2L
 private const val LOAN_RATE_PERCENT = 4
 private const val TAX_INSPECTION_BRIBE = 20L
-private const val STRAY_ANIMAL_SHARE = 10
 private const val MEDIUM_RISK_MULTIPLIER = 2L
 private val SALARY_FUND_RATES = listOf(24L, 18L, 12L, 6L)
 private const val FUND_BASE_RATE = 18L

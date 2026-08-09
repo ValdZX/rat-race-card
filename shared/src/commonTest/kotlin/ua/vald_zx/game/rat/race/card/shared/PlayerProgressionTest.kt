@@ -192,12 +192,82 @@ class PlayerProgressionTest {
     }
 
     @Test
-    fun keepingAnAnimalCostsEveryTurn() {
-        val childless = player()
-        val withPets = childless.copy(animal = 3, config = childless.config.copy(animalCost = 150))
+    fun everyPetCostsItsOwnUpkeepEveryTurn() {
+        val petless = player().let { it.copy(config = it.config.copy(animalCost = 100)) }
+        val kept = petless.withPet(PetSpecies.HAMSTER).withPet(PetSpecies.DOG)
 
-        assertEquals(childless.totalExpenses() + 450, withPets.totalExpenses())
-        assertEquals(childless.cashFlow() - 450, withPets.cashFlow())
+        assertEquals(50 + 200, kept.petUpkeep())
+        assertEquals(petless.totalExpenses() + 250, kept.totalExpenses())
+        assertEquals(petless.cashFlow() - 250, kept.cashFlow())
+    }
+
+    @Test
+    fun aHorseMovesTheTokenLikeACarButDoesNotStackWithOne() {
+        val rider = player().withPet(PetSpecies.HORSE)
+
+        assertEquals(5, rider.movementSteps(dice = 4, transportMovementBonusEnabled = true))
+        assertEquals(
+            5,
+            player(cars = 1).withPet(PetSpecies.HORSE)
+                .movementSteps(dice = 4, transportMovementBonusEnabled = true),
+        )
+        assertEquals(5, rider.movementSteps(dice = 4, transportMovementBonusEnabled = false))
+    }
+
+    @Test
+    fun anAquariumShortensRestAndNeverBelowZero() {
+        val base = player().let { it.copy(config = it.config.copy(restTurnCount = 2)) }
+
+        assertEquals(2, base.restTurns())
+        assertEquals(1, base.withPet(PetSpecies.AQUARIUM).restTurns())
+        assertEquals(
+            0,
+            base.copy(config = base.config.copy(restTurnCount = 0)).withPet(PetSpecies.AQUARIUM).restTurns(),
+        )
+    }
+
+    @Test
+    fun aParrotDiscountsShoppingCards() {
+        assertEquals(1000, player().shoppingPrice(1000))
+        assertEquals(900, player().withPet(PetSpecies.PARROT).shoppingPrice(1000))
+    }
+
+    @Test
+    fun aHamsterDiscountsChildUpkeep() {
+        val parent = player().let { it.copy(babies = 2, config = it.config.copy(babyCost = 300)) }
+
+        assertEquals(600, parent.childUpkeep())
+        assertEquals(480, parent.withPet(PetSpecies.HAMSTER).childUpkeep())
+    }
+
+    @Test
+    fun aCatDiscountsMandatoryExpenses() {
+        val expense = player().withPet(PetSpecies.CAT).expenseAfterPets(1000)
+
+        assertEquals(900, expense.amount)
+        assertEquals(1, expense.player.pets.size)
+    }
+
+    @Test
+    fun aDogCancelsOneExpensePerLapAndRechargesOnSalary() {
+        val owner = player().withPet(PetSpecies.DOG)
+
+        val guarded = owner.expenseAfterPets(1000)
+        assertEquals(0, guarded.amount)
+        assertEquals(0, guarded.player.guardReadyCount())
+
+        val next = guarded.player.expenseAfterPets(1000)
+        assertEquals(1000, next.amount)
+
+        assertEquals(1, next.player.restorePetGuards().guardReadyCount())
+    }
+
+    @Test
+    fun theGuardOutranksTheDiscountWhenBothPetsAreKept() {
+        val owner = player().withPet(PetSpecies.CAT).withPet(PetSpecies.DOG)
+
+        assertEquals(0, owner.expenseAfterPets(1000).amount)
+        assertEquals(900, owner.expenseAfterPets(1000).player.expenseAfterPets(1000).amount)
     }
 
     @Test

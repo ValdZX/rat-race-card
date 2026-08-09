@@ -38,7 +38,6 @@ import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.Deposit
 import ua.vald_zx.game.rat.race.card.resource.images.Repay
-import ua.vald_zx.game.rat.race.card.resource.images.Rat
 import ua.vald_zx.game.rat.race.card.resource.images.Settings
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.verticalScroll
@@ -566,6 +565,7 @@ private fun DesignStatePage(player: Player, board: Board, onDeposit: () -> Unit)
             )
         }
         PossessionsGrid(player)
+        PetsBlock(player)
         ConditionsBlock(player, board)
     }
 }
@@ -576,14 +576,13 @@ private fun PossessionsGrid(player: Player) {
     val items = listOf(
         Possession(stringResource(Res.string.work), painterResource(Res.drawable.asset_work), player.card.salary, 0, player.businesses.any { it.type == BusinessType.WORK }),
         Possession(stringResource(Res.string.marriage), painterResource(Res.drawable.cell_love), 0, 0, player.isMarried),
-        Possession(stringResource(Res.string.kids), painterResource(Res.drawable.cell_child), player.babies * config.babyCost, player.babies, player.babies > 0),
+        Possession(stringResource(Res.string.kids), painterResource(Res.drawable.cell_child), player.childUpkeep(), player.babies, player.babies > 0),
         Possession(stringResource(Res.string.car), painterResource(Res.drawable.asset_car), player.cars * config.carCost, player.cars, player.cars > 0),
         Possession(stringResource(Res.string.apartment), painterResource(Res.drawable.asset_apartment), player.apartment * config.apartmentCost, player.apartment, player.apartment > 0),
         Possession(stringResource(Res.string.estate), painterResource(Res.drawable.asset_estate), player.cottage * config.cottageCost, player.cottage, player.cottage > 0),
         Possession(stringResource(Res.string.yacht), painterResource(Res.drawable.asset_yacht), player.yacht * config.yachtCost, player.yacht, player.yacht > 0),
         Possession(stringResource(Res.string.plane), painterResource(Res.drawable.asset_plane), player.flight * config.flightCost, player.flight, player.flight > 0),
-        Possession(stringResource(Res.string.pets), rememberVectorPainter(Images.Rat), player.animal * config.animalCost, player.animal, player.animal > 0),
-    )
+    ) + petPossessions(player)
     SectionCard(stringResource(Res.string.status)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -592,6 +591,89 @@ private fun PossessionsGrid(player: Player) {
         ) {
             items.forEach { PossessionTile(it) }
         }
+    }
+}
+
+@Composable
+private fun PetsBlock(player: Player) {
+    val colors = Design.colors
+    SectionCard(stringResource(Res.string.pets)) {
+        if (player.pets.isEmpty()) {
+            Text(
+                text = stringResource(Res.string.pets_empty),
+                style = Design.type.body,
+                color = colors.scaffold.onSurfaceMuted,
+            )
+            return@SectionCard
+        }
+        player.pets.forEach { pet ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(pet.species.iconResource),
+                    contentDescription = null,
+                    tint = colors.scaffold.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = pet.species.label(),
+                            style = Design.type.label,
+                            color = colors.scaffold.onSurface,
+                        )
+                        Text(
+                            text = stringResource(
+                                Res.string.pet_upkeep,
+                                pet.upkeep(player.config).formatAmount(),
+                            ),
+                            style = Design.type.monoMeta,
+                            color = colors.scaffold.brass,
+                        )
+                    }
+                    Text(
+                        text = pet.species.buff.description(),
+                        style = Design.type.micro,
+                        color = colors.scaffold.onSurfaceMuted,
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (pet.buffFulfilled) "✓" else "○",
+                        style = Design.type.body,
+                        color = if (pet.buffFulfilled) colors.scaffold.accent else colors.scaffold.onSurfaceMuted,
+                    )
+                    Text(
+                        text = pet.buffStatus(),
+                        style = Design.type.micro,
+                        color = if (pet.buffFulfilled) colors.scaffold.onSurface else colors.scaffold.onSurfaceMuted,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun petPossessions(player: Player): List<Possession> {
+    val owned = PetSpecies.entries.filter { player.petCount(it) > 0 }
+    val shown = owned.ifEmpty { listOf(PetSpecies.CAT) }
+    return shown.map { species ->
+        Possession(
+            label = species.label(),
+            icon = painterResource(species.iconResource),
+            price = player.petUpkeep(species),
+            count = player.petCount(species),
+            owned = player.petCount(species) > 0,
+        )
     }
 }
 

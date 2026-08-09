@@ -51,6 +51,7 @@ sealed class BoardCard(@SerialName("cardType") val type: BoardCardType) {
         val shopType: ShopType,
         val credit: String,
         val name: String = "",
+        val petSpecies: PetSpecies? = null,
     ) : BoardCard(BoardCardType.Shopping)
 
     @Serializable
@@ -199,7 +200,6 @@ sealed class BoardCard(@SerialName("cardType") val type: BoardCardType) {
         val priceTitle: String,
         val price: Long,
         val payer: PayerType,
-        val grantsAnimal: Boolean = false,
         val name: String = "",
     ) : BoardCard(BoardCardType.Expenses)
 }

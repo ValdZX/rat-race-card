@@ -40,7 +40,7 @@ internal fun Player.mustPay(expenses: BoardCard.Expenses): Boolean = when (expen
     PayerType.MARRIED_M -> isMarried && card.gender == Gender.MALE
     PayerType.APARTMENT_OWNER -> apartment > 0
     PayerType.APARTMENT_OR_HOUSE_OWNER -> apartment > 0 || cottage > 0
-    PayerType.ANIMAL_OWNER -> animal > 0
+    PayerType.ANIMAL_OWNER -> pets.isNotEmpty()
 }
 
 internal fun Board.isResolvingCard(vararg types: BoardCardType): Boolean {

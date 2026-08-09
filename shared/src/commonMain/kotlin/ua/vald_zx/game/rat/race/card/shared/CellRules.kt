@@ -253,16 +253,17 @@ private object SalaryCellRule : CellRule {
 
     override fun onPass(context: TurnContext, cell: CellInstance): RuleResult {
         val cashFlow = context.player.cashFlow()
+        val restored = context.updatePlayer(Player::restorePetGuards)
         return if (cashFlow > 0) {
-            context.updatePlayer { it.copy(salaryPosition = context.cellIndex) }.result
+            restored.updatePlayer { it.copy(salaryPosition = context.cellIndex) }.result
         } else {
-            context.pay(kotlin.math.abs(cashFlow)).updatePlayer { it.copy(salaryPosition = null) }.result
+            restored.pay(kotlin.math.abs(cashFlow)).updatePlayer { it.copy(salaryPosition = null) }.result
         }
     }
 
     override fun onLand(context: TurnContext, cell: CellInstance): RuleResult {
         return context.updatePlayer { player ->
-            player.copy(
+            player.restorePetGuards().copy(
                 salaryPosition = player.salaryPosition ?: context.cellIndex.takeIf { player.cashFlow() > 0 },
                 investmentPosition = context.cellIndex,
             )
@@ -349,7 +350,7 @@ private object RestCellRule : CellRule {
     override val type = CoreCellTypes.Rest
 
     override fun onLand(context: TurnContext, cell: CellInstance): RuleResult {
-        return context.updatePlayer { it.copy(inRest = it.config.restTurnCount) }.endTurn().result
+        return context.updatePlayer { it.copy(inRest = it.restTurns()) }.endTurn().result
     }
 }
 

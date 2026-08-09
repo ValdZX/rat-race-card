@@ -45,7 +45,12 @@ import ua.vald_zx.game.rat.race.card.shared.Auction
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.BoardCard
 import ua.vald_zx.game.rat.race.card.shared.CardLink
+import ua.vald_zx.game.rat.race.card.shared.PetSpecies
 import ua.vald_zx.game.rat.race.card.shared.ShopType
+import ua.vald_zx.game.rat.race.card.screen.board.iconResource
+import ua.vald_zx.game.rat.race.card.screen.board.label
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import org.jetbrains.compose.resources.painterResource
 
 internal fun ShopType.icon(): ImageVector = when (this) {
     ShopType.AUTO -> Images.Car
@@ -101,10 +106,10 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(smallPadding),
             ) {
-                ShopBadge(card.shopType, unitDp)
+                ShopBadge(card.shopType, card.petSpecies, unitDp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = card.shopType.label(),
+                        text = card.petSpecies?.label() ?: card.shopType.label(),
                         fontSize = unitTS * 12,
                         fontWeight = FontWeight.Bold,
                     )
@@ -162,6 +167,7 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
                                 name = card.name.ifBlank { card.description },
                                 price = card.price,
                                 firstBid = card.price,
+                                petSpecies = card.petSpecies,
                             )
                             if (designV2Enabled.value) auctionPanelToggle(auction)
                             else bottomSheetNavigator.show(AuctionScreen(vm, auction))
@@ -177,14 +183,14 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
 }
 
 @Composable
-private fun ShopBadge(shopType: ShopType, unitDp: Dp) {
+private fun ShopBadge(shopType: ShopType, species: PetSpecies?, unitDp: Dp) {
     Box(
         modifier = Modifier.size(unitDp * 44),
         contentAlignment = Alignment.Center,
     ) {
         GoldBackground(modifier = Modifier.clip(CircleShape).matchParentSize())
         Image(
-            imageVector = shopType.icon(),
+            painter = species?.let { painterResource(it.iconResource) } ?: rememberVectorPainter(shopType.icon()),
             contentDescription = null,
             modifier = Modifier.size(unitDp * 28),
         )

@@ -19,6 +19,6 @@ fun Player.needPayExpenses(
         PayerType.MARRIED_M -> isMarried && card.gender == Gender.MALE
         PayerType.APARTMENT_OWNER -> apartment > 0
         PayerType.APARTMENT_OR_HOUSE_OWNER -> cottage > 0 || apartment > 0
-        PayerType.ANIMAL_OWNER -> animal > 0
+        PayerType.ANIMAL_OWNER -> pets.isNotEmpty()
     }
 }

@@ -19,14 +19,18 @@ enum class GameDifficulty {
 
 /**
  * What the mode is worth on the clock before a board exists. Measured with [estimateGamePace] over
- * several world seeds, so a generated table lands inside its own range and a hand-made one nearby.
+ * several world seeds, so a generated table lands near it and a hand-made one nearby.
  */
-val GameDifficulty.expectedTurns: IntRange
+val GameDifficulty.expectedPace: GamePaceEstimate
     get() = when (this) {
-        GameDifficulty.FAST -> 50..65
-        GameDifficulty.STANDARD -> 75..110
-        GameDifficulty.HARDCORE -> 125..225
+        GameDifficulty.FAST -> GamePaceEstimate(innerTurns = 31, outerTurns = 25)
+        GameDifficulty.STANDARD -> GamePaceEstimate(innerTurns = 52, outerTurns = 46)
+        GameDifficulty.HARDCORE -> GamePaceEstimate(innerTurns = 86, outerTurns = 64)
     }
+
+/** The seed decides the layout, and the layout swings a game by a third either way. */
+val GameDifficulty.expectedTurns: IntRange
+    get() = (expectedPace.totalTurns * 3 / 4)..(expectedPace.totalTurns * 27 / 20)
 
 fun GameDifficulty.expectedMinutes(players: Int): IntRange {
     val turns = expectedTurns

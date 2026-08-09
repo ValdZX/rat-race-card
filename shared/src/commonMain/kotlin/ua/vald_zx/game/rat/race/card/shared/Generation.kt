@@ -187,7 +187,6 @@ data class GeneratedBalance(
     val corruptDeputyPercentage: Int,
     val corruptOneTimePercentage: Int,
     val forcedShareSalePercentage: Int = 0,
-    val strayAnimalPercentage: Int = 0,
     val scamPrices: List<Long> = emptyList(),
     val scamPromisedReturnPercentages: List<Long> = emptyList(),
     val scamSuccessPercentage: Int = 0,

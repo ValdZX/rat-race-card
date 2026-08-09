@@ -47,7 +47,7 @@ internal fun Player.afterResignationCell(): Player {
 
 internal fun Player.afterLoveCell(): Player = if (isMarried) this else copy(isMarried = true)
 
-internal fun Player.afterRestCell(): Player = copy(inRest = config.restTurnCount)
+internal fun Player.afterRestCell(): Player = copy(inRest = restTurns())
 
 internal fun Player.afterBankruptcyCell(random: GameRandom): Pair<Player, Business?> {
     val removed = random.choose(businesses.filter { it.type != BusinessType.WORK }) ?: return this to null

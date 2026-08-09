@@ -73,6 +73,46 @@ class DesignStatePageRenderTest {
         assertTrue(image.width > 0)
     }
 
+    private fun renderPets(dark: Boolean, name: String) = runComposeUiTest {
+        val keeper = player.copy(
+            babies = 1,
+            pets = listOf(
+                Pet(PetSpecies.DOG, guardReady = false),
+                Pet(PetSpecies.HORSE),
+                Pet(PetSpecies.HAMSTER),
+            ),
+        )
+        setContent {
+            AppTheme(forceDark = dark) {
+                Column(
+                    Modifier
+                        .size(400.dp, 300.dp)
+                        .background(Design.scaffold.surface1)
+                        .testTag("page")
+                ) {
+                    DesignPlayerStatePageForTest(keeper, previewBoard)
+                }
+            }
+        }
+        waitForIdle()
+        repeat(8) {
+            onNodeWithTag("page").performTouchInput {
+                swipeUp(startY = bottom - 4f, endY = top + 4f, durationMillis = 200)
+            }
+            waitForIdle()
+        }
+        val image = onNodeWithTag("page").captureToImage().toAwtImage()
+        File("build").mkdirs()
+        ImageIO.write(image, "png", File("build/design-pets-$name.png"))
+        assertTrue(image.width > 0)
+    }
+
+    @Test
+    fun renderPetsDark() = renderPets(dark = true, name = "dark")
+
+    @Test
+    fun renderPetsLight() = renderPets(dark = false, name = "light")
+
     @Test
     fun renderDark() = render(dark = true, name = "dark")
 
@@ -125,17 +165,39 @@ class DesignStatePageRenderTest {
     }
 
     @Test
-    fun statePageShowsPlayerAnimals() = runComposeUiTest {
+    fun statePageNamesEachPetAndItsBuff() = runComposeUiTest {
         setContent {
             AppTheme(forceDark = true) {
                 Column(Modifier.size(400.dp, 600.dp)) {
-                    DesignPlayerStatePageForTest(player.copy(animal = 2), previewBoard)
+                    DesignPlayerStatePageForTest(
+                        player.withPet(PetSpecies.DOG).withPet(PetSpecies.HORSE),
+                        previewBoard,
+                    )
                 }
             }
         }
         waitForIdle()
 
-        onNodeWithText("Pets ×2").assertExists()
+        onNodeWithText("Dog").assertExists()
+        onNodeWithText("Horse").assertExists()
+        onNodeWithText("Cancels one mandatory expense per lap").assertExists()
+        onNodeWithText("+1 to your move").assertExists()
+        onNodeWithText("Ready").assertExists()
+    }
+
+    @Test
+    fun statePageMarksASpentGuardAsUnavailable() = runComposeUiTest {
+        val spent = player.copy(pets = listOf(Pet(PetSpecies.DOG, guardReady = false)))
+        setContent {
+            AppTheme(forceDark = true) {
+                Column(Modifier.size(400.dp, 600.dp)) {
+                    DesignPlayerStatePageForTest(spent, previewBoard)
+                }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("Spent until payday").assertExists()
     }
 
     @Test

@@ -208,7 +208,7 @@ class LegacyRulesCharacterizationTest {
         assertTrue(base.copy(card = PlayerCard(gender = Gender.MALE), isMarried = true).mustPay(expense(PayerType.MARRIED_M)))
         assertTrue(base.copy(apartment = 1).mustPay(expense(PayerType.APARTMENT_OWNER)))
         assertTrue(base.copy(cottage = 1).mustPay(expense(PayerType.APARTMENT_OR_HOUSE_OWNER)))
-        assertTrue(base.copy(animal = 1).mustPay(expense(PayerType.ANIMAL_OWNER)))
+        assertTrue(base.withPet(PetSpecies.CAT).mustPay(expense(PayerType.ANIMAL_OWNER)))
         assertTrue(base.copy(card = PlayerCard(gender = Gender.FEMALE)).mustPay(expense(PayerType.FREE_W_OR_MARRIED_M)))
         assertFalse(base.copy(card = PlayerCard(gender = Gender.FEMALE), isMarried = true).mustPay(expense(PayerType.FREE_W_OR_MARRIED_M)))
     }

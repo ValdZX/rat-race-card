@@ -51,7 +51,7 @@ fun Player.withResource(resource: PlayerResource, value: Long): Player {
         PlayerResource.COTTAGE -> copy(cottage = safe)
         PlayerResource.YACHT -> copy(yacht = safe)
         PlayerResource.FLIGHT -> copy(flight = safe)
-        PlayerResource.ANIMAL -> copy(animal = safe)
+        PlayerResource.ANIMAL -> withPetCount(safe)
         PlayerResource.IN_REST -> copy(inRest = safe)
         PlayerResource.BUSINESS_COUNT,
         PlayerResource.SHARES_COUNT,

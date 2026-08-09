@@ -55,7 +55,7 @@ data class Player(
     val cottage: Long = 0,
     val yacht: Long = 0,
     val flight: Long = 0,
-    val animal: Long = 0,
+    val pets: List<Pet> = emptyList(),
     val inRest: Long = 0,
     val sharesList: List<Shares> = emptyList(),
     val estateList: List<Estate> = emptyList(),
@@ -338,13 +338,13 @@ fun Player.financialSnapshot(): FinancialSnapshot = FinancialSnapshot(
     assetValues = sharesList.map { it.price } + businesses.map { it.price },
     baseExpenses = listOf(card.food, card.rent, card.cloth, card.phone, card.transport),
     recurringExpenses = listOf(
-        babies * config.babyCost,
+        childUpkeep(),
         cars * config.carCost,
         apartment * config.apartmentCost,
         cottage * config.cottageCost,
         yacht * config.yachtCost,
         flight * config.flightCost,
-        animal * config.animalCost,
+        petUpkeep(),
     ),
     depositRate = config.depositRate,
     loanRate = config.loadRate,
@@ -380,7 +380,8 @@ fun Player.movementSteps(dice: Int, transportMovementBonusEnabled: Boolean): Int
     } else {
         0
     }
-    return dice + transportBonus
+    val petBonus = if (hasPet(PetBuff.MOVEMENT)) PET_MOVEMENT_BONUS else 0
+    return dice + maxOf(transportBonus, petBonus)
 }
 
 fun Player.withDebugValues(values: DebugPlayerValues): Player {
@@ -395,8 +396,7 @@ fun Player.withDebugValues(values: DebugPlayerValues): Player {
         cottage = values.cottage.coerceAtLeast(0),
         yacht = values.yacht.coerceAtLeast(0),
         flight = values.flight.coerceAtLeast(0),
-        animal = values.animal.coerceAtLeast(0),
-    )
+    ).withPetCount(values.animal)
 }
 
 fun Player.fundAmount(): Long {

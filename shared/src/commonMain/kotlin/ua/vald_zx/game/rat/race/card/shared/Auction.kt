@@ -22,6 +22,7 @@ sealed class Auction {
         val name: String,
         val price: Long,
         val firstBid: Long,
+        val petSpecies: PetSpecies? = null,
     ) : Auction()
 
     val getBid: Long

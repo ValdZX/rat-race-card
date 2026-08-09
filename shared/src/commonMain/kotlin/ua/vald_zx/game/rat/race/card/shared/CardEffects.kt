@@ -245,14 +245,20 @@ private object PayAmountEffectHandler : EffectHandler {
 
     override fun canApply(context: TurnContext, effect: EffectSpec, input: JsonObject): Boolean {
         return context.player.financialAccount().canAffordVoluntaryPurchase(
-            price = effect.parameters.long("amount"),
+            price = context.payableAmount(effect),
             loanLimit = context.board.loanLimit,
             useFunds = context.player.config.hasFunds,
         )
     }
 
     override fun apply(context: TurnContext, effect: EffectSpec, input: JsonObject): TurnContext {
-        return context.pay(effect.parameters.long("amount"))
+        return context.pay(context.payableAmount(effect))
+    }
+
+    private fun TurnContext.payableAmount(effect: EffectSpec): Long {
+        val amount = effect.parameters.long("amount")
+        val discounted = (effect.parameters["shoppingDiscount"] as? JsonPrimitive)?.booleanOrNull == true
+        return if (discounted) player.shoppingPrice(amount) else amount
     }
 }
 
@@ -308,6 +314,9 @@ private object AcquireShoppingEffectHandler : EffectHandler {
 
     override fun apply(context: TurnContext, effect: EffectSpec, input: JsonObject): TurnContext {
         val shopType = ShopType.valueOf(effect.parameters.string("shopType"))
+        val species = effect.parameters.stringOrNull("petSpecies")
+            ?.let { name -> PetSpecies.entries.firstOrNull { it.name == name } }
+            ?: PetSpecies.CAT
         return context.updatePlayer { player ->
             when (shopType) {
                 ShopType.AUTO -> player.copy(cars = player.cars + 1)
@@ -315,7 +324,7 @@ private object AcquireShoppingEffectHandler : EffectHandler {
                 ShopType.APARTMENT -> player.copy(apartment = player.apartment + 1)
                 ShopType.YACHT -> player.copy(yacht = player.yacht + 1)
                 ShopType.FLY -> player.copy(flight = player.flight + 1)
-                ShopType.ANIMAL -> player.copy(animal = player.animal + 1)
+                ShopType.ANIMAL -> player.withPet(species)
             }
         }
     }
@@ -338,9 +347,8 @@ private object PayExpenseEffectHandler : EffectHandler {
     override fun apply(context: TurnContext, effect: EffectSpec, input: JsonObject): TurnContext {
         val payer = PayerType.valueOf(effect.parameters.string("payer"))
         if (!context.player.mustPay(payer)) return context
-        val paid = context.pay(effect.parameters.long("amount"))
-        val grantsAnimal = (effect.parameters["grantsAnimal"] as? JsonPrimitive)?.booleanOrNull == true
-        return if (grantsAnimal) paid.updatePlayer { it.copy(animal = it.animal + 1) } else paid
+        val expense = context.player.expenseAfterPets(effect.parameters.long("amount"))
+        return context.updatePlayer { expense.player }.pay(expense.amount)
     }
 }
 

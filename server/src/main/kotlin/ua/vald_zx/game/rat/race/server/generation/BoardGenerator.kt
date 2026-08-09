@@ -8,6 +8,7 @@ import ua.vald_zx.game.rat.race.card.shared.Dream
 import ua.vald_zx.game.rat.race.card.shared.Gender
 import ua.vald_zx.game.rat.race.card.shared.GeneratedBalance
 import ua.vald_zx.game.rat.race.card.shared.PayerType
+import ua.vald_zx.game.rat.race.card.shared.petSpeciesForPriceRank
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
 import ua.vald_zx.game.rat.race.card.shared.ProfessionCard
 import ua.vald_zx.game.rat.race.card.shared.ShareSectors
@@ -160,11 +161,18 @@ internal class BoardGenerator(
         }
         return (1..size).associateWith { id ->
             val shopType = layout.kindOf(id)
+            val slot = layout.slotOf(id)
+            val ladder = ladders.getValue(shopType)
             BoardCard.Shopping(
                 description = "",
-                price = ladders.getValue(shopType)[layout.slotOf(id)],
+                price = ladder[slot],
                 credit = "",
                 shopType = shopType,
+                petSpecies = if (shopType == ShopType.ANIMAL) {
+                    petSpeciesForPriceRank(rank = slot, bandSize = ladder.size)
+                } else {
+                    null
+                },
             )
         }
     }
@@ -177,18 +185,13 @@ internal class BoardGenerator(
         )
         val priceLadder = balance.expensePrices.spreadOver(size, seed(type, "price"))
         val priceSlots = (0 until size).shuffled(Random(seed(type, "price-slot")))
-        val strayIds = pickSlots(size, share(size, balance.strayAnimalPercentage), seed(type, "stray"))
-            .map { it + 1 }
-            .toSet()
         return (1..size).associateWith { id ->
             val price = priceLadder[priceSlots[id - 1]]
-            val stray = id in strayIds
             BoardCard.Expenses(
                 description = "",
                 priceTitle = price.generatedPriceTitle(),
                 price = price,
-                payer = if (stray) PayerType.ALL else layout.kindOf(id),
-                grantsAnimal = stray,
+                payer = layout.kindOf(id),
             )
         }
     }

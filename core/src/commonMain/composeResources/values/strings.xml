@@ -477,4 +477,21 @@
     <string name="minutes_short">%1$d min</string>
     <string name="hours_and_minutes_short">%1$d h %2$02d min</string>
     <string name="pace_for_players">%1$s for %2$d players</string>
+    <string name="pet_dog">Dog</string>
+    <string name="pet_cat">Cat</string>
+    <string name="pet_parrot">Parrot</string>
+    <string name="pet_hamster">Hamster</string>
+    <string name="pet_aquarium">Aquarium</string>
+    <string name="pet_horse">Horse</string>
+    <string name="pet_buff_child_care">Children cost %1$s less</string>
+    <string name="pet_buff_short_rest">Rest is %1$d turn shorter</string>
+    <string name="pet_buff_expense_discount">Mandatory expenses cost %1$s less</string>
+    <string name="pet_buff_shopping_discount">Shopping cards cost %1$s less</string>
+    <string name="pet_buff_expense_guard">Cancels one mandatory expense per lap</string>
+    <string name="pet_buff_movement">+%1$d to your move</string>
+    <string name="pet_buff_ready">Ready</string>
+    <string name="pet_buff_spent">Spent until payday</string>
+    <string name="pet_buff_active">Active</string>
+    <string name="pets_empty">No pets yet — they are sold in the shopping deck</string>
+    <string name="pet_upkeep">Upkeep %1$s</string>
 </resources>

@@ -13,7 +13,13 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import org.jetbrains.compose.resources.painterResource
+import ua.vald_zx.game.rat.race.card.screen.board.buffFulfilled
+import ua.vald_zx.game.rat.race.card.screen.board.iconResource
+import ua.vald_zx.game.rat.race.card.screen.board.label
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,7 +70,7 @@ fun StatePage(
                 imageVector = Images.Baby,
                 enabled = player.babies > 0,
                 count = player.babies,
-                price = player.babies * player.config.babyCost
+                price = player.childUpkeep()
             )
         }
         Row(
@@ -111,13 +117,21 @@ fun StatePage(
                 count = player.flight,
                 price = player.flight * player.config.flightCost
             )
-            StateItem(
-                name = stringResource(Res.string.pets),
-                imageVector = Images.Rat,
-                enabled = player.animal > 0,
-                count = player.animal,
-                price = player.animal * player.config.animalCost
-            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            val species = PetSpecies.entries.filter { player.petCount(it) > 0 }.ifEmpty { listOf(PetSpecies.CAT) }
+            species.forEach { kind ->
+                StateItem(
+                    name = kind.label(),
+                    painter = painterResource(kind.iconResource),
+                    enabled = player.petCount(kind) > 0,
+                    count = player.petCount(kind),
+                    price = player.petUpkeep(kind)
+                )
+            }
         }
         when (player.location.trackId.legacyLayerOrNull()) {
             BoardLayer.INNER -> {
@@ -261,6 +275,17 @@ fun StateItem(
     count: Long = 0,
     enabled: Boolean,
     onClick: (() -> Unit)? = null,
+) = StateItem(name, rememberVectorPainter(imageVector), price, isPositivePrice, count, enabled, onClick)
+
+@Composable
+fun StateItem(
+    name: String,
+    painter: Painter,
+    price: Long = 0,
+    isPositivePrice: Boolean = false,
+    count: Long = 0,
+    enabled: Boolean,
+    onClick: (() -> Unit)? = null,
 ) {
     Box(
         modifier = Modifier
@@ -277,7 +302,7 @@ fun StateItem(
             SilverBackground(modifier = Modifier.padding(4.dp).clip(CircleShape).matchParentSize())
         }
         Image(
-            imageVector = imageVector,
+            painter = painter,
             contentDescription = null,
             colorFilter = if (enabled) null else greyScaleFilter,
             modifier = Modifier

@@ -143,7 +143,6 @@ internal fun GeneratedBalance.validate() {
     check(corruptDeputyPercentage in 1..99) { "corruptDeputyPercentage is invalid" }
     check(corruptOneTimePercentage in 1..99) { "corruptOneTimePercentage is invalid" }
     check(forcedShareSalePercentage in 5..40) { "forcedShareSalePercentage is invalid" }
-    check(strayAnimalPercentage in 1..30) { "strayAnimalPercentage is invalid" }
     check(depositRate in 1..20) { "depositRate is invalid" }
     check(loanRate in 1..50) { "loanRate is invalid" }
     check(listOf(

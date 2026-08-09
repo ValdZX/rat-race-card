@@ -482,4 +482,21 @@
     <string name="minutes_short">%1$d хв</string>
     <string name="hours_and_minutes_short">%1$d год %2$02d хв</string>
     <string name="pace_for_players">%1$s на %2$d гравців</string>
+    <string name="pet_dog">Собака</string>
+    <string name="pet_cat">Кіт</string>
+    <string name="pet_parrot">Папуга</string>
+    <string name="pet_hamster">Хом'як</string>
+    <string name="pet_aquarium">Акваріум</string>
+    <string name="pet_horse">Кінь</string>
+    <string name="pet_buff_child_care">Утримання дітей дешевше на %1$s</string>
+    <string name="pet_buff_short_rest">Відпочинок коротший на %1$d хід</string>
+    <string name="pet_buff_expense_discount">Обов'язкові витрати дешевші на %1$s</string>
+    <string name="pet_buff_shopping_discount">Картки покупок дешевші на %1$s</string>
+    <string name="pet_buff_expense_guard">Скасовує одну обов'язкову витрату за коло</string>
+    <string name="pet_buff_movement">+%1$d до ходу</string>
+    <string name="pet_buff_ready">Готовий</string>
+    <string name="pet_buff_spent">Витрачено до зарплати</string>
+    <string name="pet_buff_active">Діє</string>
+    <string name="pets_empty">Улюбленців немає — їх продають у колоді покупок</string>
+    <string name="pet_upkeep">Утримання %1$s</string>
 </resources>

@@ -1,12 +1,13 @@
 package ua.vald_zx.game.rat.race.server
 
-import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
 import ua.vald_zx.game.rat.race.card.shared.EconomyDials
 import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.GamePaceEstimate
 import ua.vald_zx.game.rat.race.card.shared.estimateGamePace
 import ua.vald_zx.game.rat.race.server.generation.BoardGenerator
+import ua.vald_zx.game.rat.race.server.generation.planDeckSizes
+import ua.vald_zx.game.rat.race.server.generation.planTracks
 import ua.vald_zx.game.rat.race.server.generation.toBalance
 import kotlin.math.abs
 import kotlin.test.Test
@@ -104,7 +105,7 @@ class EconomyPaceTest {
         return estimateGamePace(
             balance = balance,
             tracks = generator.generateTracks().values.toList(),
-            decks = generator.generate(BoardCardType.entries.associateWith { DECK_SIZE }),
+            decks = generator.generate(planDeckSizes(planTracks(world, difficulty), difficulty)),
         )
     }
 
@@ -112,12 +113,11 @@ class EconomyPaceTest {
         "внутрішнє ${pace.innerTurns} + зовнішнє ${pace.outerTurns} = ${pace.totalTurns} ходів"
 
     private companion object {
-        const val DECK_SIZE = 24
-        val INNER_WINDOW = 25..75
+        val INNER_WINDOW = 30..80
         val OUTER_WINDOW = 25..75
-        val TOTAL_WINDOW = 65..130
+        val TOTAL_WINDOW = 70..135
         val FAST_WINDOW = 40..85
-        val HARDCORE_WINDOW = 105..260
+        val HARDCORE_WINDOW = 105..230
         val WIDE_WINDOW = 40..300
     }
 }

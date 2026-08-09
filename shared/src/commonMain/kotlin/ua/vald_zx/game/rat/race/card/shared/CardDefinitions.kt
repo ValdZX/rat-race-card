@@ -159,8 +159,20 @@ fun BoardCard.toCardDefinition(link: CardLink): CardDefinition? = when (this) {
         title = name,
         description = description,
         acceptEffects = listOf(
-            EffectSpec(StandardEffectTypes.PayAmount, buildJsonObject { put("amount", price) }),
-            EffectSpec(StandardEffectTypes.AcquireShopping, buildJsonObject { put("shopType", shopType.name) }),
+            EffectSpec(
+                StandardEffectTypes.PayAmount,
+                buildJsonObject {
+                    put("amount", price)
+                    put("shoppingDiscount", true)
+                },
+            ),
+            EffectSpec(
+                StandardEffectTypes.AcquireShopping,
+                buildJsonObject {
+                    put("shopType", shopType.name)
+                    petSpecies?.let { put("petSpecies", it.name) }
+                },
+            ),
             EffectSpec(StandardEffectTypes.EndTurn),
         ),
     )
@@ -251,7 +263,6 @@ fun BoardCard.toCardDefinition(link: CardLink): CardDefinition? = when (this) {
                             buildJsonObject {
                                 put("amount", price)
                                 put("payer", payer.name)
-                                put("grantsAnimal", grantsAnimal)
                             },
                         ),
                         EffectSpec(StandardEffectTypes.EndTurn),

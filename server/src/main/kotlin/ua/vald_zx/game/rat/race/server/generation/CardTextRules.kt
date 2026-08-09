@@ -5,6 +5,7 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
 import ua.vald_zx.game.rat.race.card.shared.CardText
 import ua.vald_zx.game.rat.race.card.shared.PayerType
+import ua.vald_zx.game.rat.race.card.shared.PetSpecies
 import ua.vald_zx.game.rat.race.card.shared.ShareSectors
 import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.seedFor
@@ -120,12 +121,8 @@ internal fun BoardCard.brief(shareNames: Map<String, String>): String = when (th
     is BoardCard.SmallBusiness -> "buy a small business for $price; it adds $profit recurring income"
     is BoardCard.MediumBusiness -> "buy a medium business for $price; it adds $profit recurring income"
     is BoardCard.BigBusiness -> "buy a big business for $price; it adds $profit recurring income"
-    is BoardCard.Shopping -> "buy ${shopType.promptAsset()} for $price; gain one such asset"
-    is BoardCard.Expenses -> if (grantsAnimal) {
-        "adopt a stray or rescued animal: pay $price, gain a pet permanently, then pay its recurring care cost"
-    } else {
-        "mandatory $price expense only for this condition: ${payer.promptRule()}"
-    }
+    is BoardCard.Shopping -> "buy ${petSpecies?.promptPet() ?: shopType.promptAsset()} for $price; gain one such asset"
+    is BoardCard.Expenses -> "mandatory $price expense only for this condition: ${payer.promptRule()}"
     is BoardCard.Deputy -> if (corrupt) {
         "a corrupt official joins the player as a deputy"
     } else {
@@ -183,6 +180,15 @@ internal fun ShopType.promptAsset(): String = when (this) {
     ShopType.YACHT -> "a yacht"
     ShopType.FLY -> "a plane"
     ShopType.ANIMAL -> "a pet"
+}
+
+internal fun PetSpecies.promptPet(): String = when (this) {
+    PetSpecies.HAMSTER -> "a hamster, a child's first pet"
+    PetSpecies.AQUARIUM -> "an aquarium with fish, a calming corner of the home"
+    PetSpecies.CAT -> "a cat, an independent housemate"
+    PetSpecies.PARROT -> "a talking parrot, a loud companion"
+    PetSpecies.DOG -> "a guard dog that watches over the household"
+    PetSpecies.HORSE -> "a riding horse kept at a stable"
 }
 
 internal fun PayerType.promptRule(): String = when (this) {

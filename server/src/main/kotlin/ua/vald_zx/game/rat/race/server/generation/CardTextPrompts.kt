@@ -52,12 +52,14 @@ internal fun deckPrompt(
         BoardCardType.Shopping -> {
             append("Name the specific purchase; describe what is bought and why it matters in this world. ")
             append("The UI shows asset type and price separately; they are not the purchase's story. ")
+            append("For a pet, tell how this particular animal joins the household — a breeder, a shelter, ")
+            append("a friend who is moving away, a child who begged for it, a fair. ")
+            append("Never write it as a charity appeal and never urge the player to save anyone. ")
         }
 
         BoardCardType.Expenses -> {
             append("Name the specific paid item, service, or event; describe what happened and why payment is due. ")
             append("The UI shows amount and payer condition separately; do not repeat them or use them as the reason. ")
-            append("For an animal card, explain its rescue or adoption and ongoing care. ")
         }
 
         BoardCardType.Chance -> {

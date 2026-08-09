@@ -16,6 +16,8 @@ import kotlinx.datetime.toLocalDateTime
 import ua.vald_zx.game.rat.race.card.shared.*
 import ua.vald_zx.game.rat.race.server.data.Storage
 import ua.vald_zx.game.rat.race.server.data.generateStableDbId
+import ua.vald_zx.game.rat.race.server.generation.planTracks
+import ua.vald_zx.game.rat.race.server.generation.planDeckSizes
 import ua.vald_zx.game.rat.race.server.generation.BoardGenerationCoordinator
 import ua.vald_zx.game.rat.race.server.generation.playerConfig
 import java.util.concurrent.ConcurrentHashMap
@@ -242,6 +244,8 @@ class RaceRatServiceImpl(
             epoch = generation.epoch.sanitizedWorldField(),
             seed = if (generation.seed != 0L) generation.seed else clock.nowEpochMilliseconds()
         )
+        // A generated deck is sized by the board it serves, not by how many cards were once authored.
+        val deckSizes = if (world.enabled) planDeckSizes(planTracks(world, difficulty), difficulty) else decks
         val board = Board(
             name = name,
             loanLimit = loanLimit,
@@ -249,7 +253,7 @@ class RaceRatServiceImpl(
             createDateTime = kotlin.time.Instant.fromEpochMilliseconds(clock.nowEpochMilliseconds())
                 .toLocalDateTime(TimeZone.currentSystemDefault()),
             id = Uuid.random().toString(),
-            cards = decks.filterKeys { it in activeDecks }.mapValues { (_, size) -> (1..size).toList() },
+            cards = deckSizes.filterKeys { it in activeDecks }.mapValues { (_, size) -> (1..size).toList() },
             outerCircleConditions = outerCircleConditions,
             victoryConditions = victoryConditions,
             transportMovementBonusEnabled = transportMovementBonusEnabled,
@@ -754,8 +758,8 @@ class RaceRatServiceImpl(
             return
         }
         updatePlayer(LedgerReason.EXPENSE) {
-            val paid = minusCash(card.price)
-            if (card.grantsAnimal) paid.copy(animal = paid.animal + 1) else paid
+            val expense = expenseAfterPets(card.price)
+            expense.player.minusCash(expense.amount)
         }
         nextPlayer()
     }
@@ -840,14 +844,15 @@ class RaceRatServiceImpl(
 
     override suspend fun buyThing(card: BoardCard.Shopping) {
         val board = board()
+        val price = player().shoppingPrice(card.price)
         if (!board.isResolvingCard(BoardCardType.Shopping) ||
-            !board.canMakeVoluntaryPurchase(player(), card.price)
+            !board.canMakeVoluntaryPurchase(player(), price)
         ) return
-        buyShopping(card.shopType, card.price)
+        buyShopping(card.shopType, card.petSpecies, price)
         nextPlayer()
     }
 
-    private suspend fun buyShopping(shopType: ShopType, price: Long) {
+    private suspend fun buyShopping(shopType: ShopType, species: PetSpecies?, price: Long) {
         updatePlayer(LedgerReason.CONSUMER_PURCHASE) {
             val updated = when (shopType) {
                 ShopType.AUTO -> copy(cars = cars + 1)
@@ -855,7 +860,7 @@ class RaceRatServiceImpl(
                 ShopType.APARTMENT -> copy(apartment = apartment + 1)
                 ShopType.YACHT -> copy(yacht = yacht + 1)
                 ShopType.FLY -> copy(flight = flight + 1)
-                ShopType.ANIMAL -> copy(animal = animal + 1)
+                ShopType.ANIMAL -> withPet(species ?: PetSpecies.CAT)
             }
             updated.minusCash(price)
         }
@@ -1434,7 +1439,7 @@ class RaceRatServiceImpl(
             }
 
             is Auction.ShoppingAuction -> {
-                buyShopping(auction.shopType, bid.bid)
+                buyShopping(auction.shopType, auction.petSpecies, bid.bid)
                 eventBus.emit(Event.BidShoppingAuctionSuccessBuy)
             }
         }

@@ -7,6 +7,7 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
 import ua.vald_zx.game.rat.race.card.shared.PayerType
 import ua.vald_zx.game.rat.race.card.shared.ShopType
+import ua.vald_zx.game.rat.race.card.shared.upkeepPercent
 import ua.vald_zx.game.rat.race.card.shared.dreamSlotId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -175,15 +176,29 @@ class GeneratedEconomyTest {
     }
 
     @Test
-    fun aRescuedAnimalIsPaidForByWhoeverDrewIt() {
-        val expenses = deck(BoardCardType.Expenses).filterIsInstance<BoardCard.Expenses>()
-        val rescues = expenses.filter { it.grantsAnimal }
+    fun everyPetOnSaleIsASpecificAnimal() {
+        val purchases = deck(BoardCardType.Shopping).filterIsInstance<BoardCard.Shopping>()
+        val pets = purchases.filter { it.shopType == ShopType.ANIMAL }
 
-        assertTrue(rescues.isNotEmpty(), "у колоді витрат немає жодної врятованої тварини")
-        assertTrue(rescues.size < expenses.size, "уся колода витрат складається з тварин")
-        rescues.forEach { rescue ->
-            assertEquals(PayerType.ALL, rescue.payer, "бродячу тварину не може забрати лише частина гравців")
-        }
+        assertTrue(pets.isNotEmpty(), "у колоді покупок немає жодної тварини")
+        assertTrue(pets.all { it.petSpecies != null }, "тварина на продаж без виду")
+        assertTrue(
+            purchases.none { it.shopType != ShopType.ANIMAL && it.petSpecies != null },
+            "вид тварини потрапив на картку іншого майна",
+        )
+    }
+
+    @Test
+    fun aDearerPetIsAlsoDearerToKeep() {
+        val pets = deck(BoardCardType.Shopping).filterIsInstance<BoardCard.Shopping>()
+            .filter { it.shopType == ShopType.ANIMAL }
+        val cheapest = pets.minBy { it.price }.petSpecies!!
+        val dearest = pets.maxBy { it.price }.petSpecies!!
+
+        assertTrue(
+            cheapest.upkeepPercent <= dearest.upkeepPercent,
+            "дешевша тварина утримується дорожче за дорожчу",
+        )
     }
 
     @Test
