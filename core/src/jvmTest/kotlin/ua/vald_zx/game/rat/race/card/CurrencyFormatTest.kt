@@ -47,6 +47,36 @@ class CurrencyFormatTest {
     }
 
     @Test
+    fun amountsBakedIntoCardTextFollowTheBoardCurrency() {
+        currentCurrency.value = "₴"
+
+        assertEquals(
+            "72 платежі по 1 000 ₴. Або готівкою.",
+            "72 платежі по {1000}. Або готівкою.".formatInlineAmounts(),
+        )
+        assertEquals("50 + 50 = 100 ₴", "50 + 50 = {100}".formatInlineAmounts())
+    }
+
+    @Test
+    fun cardTextStoredWithTheOldDollarSignIsRewritten() {
+        currentCurrency.value = "₴"
+
+        assertEquals("150 ₴", "$150".formatInlineAmounts())
+        assertEquals(
+            "скуповують землю по 20 000 ₴ за сотку",
+            "скуповують землю по $20 000 за сотку".formatInlineAmounts(),
+        )
+    }
+
+    @Test
+    fun textWithoutAmountsIsLeftAlone() {
+        currentCurrency.value = "₴"
+
+        val text = "Ніщо так не вселяє довіру, як 100% передплата!"
+        assertEquals(text, text.formatInlineAmounts())
+    }
+
+    @Test
     fun theAmountFieldShowsTheCurrencyWhileTyping() {
         currentCurrency.value = "₴"
 

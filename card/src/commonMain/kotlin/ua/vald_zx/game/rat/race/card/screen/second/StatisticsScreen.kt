@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.components.*
+import ua.vald_zx.game.rat.race.card.currentCurrency
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardStore
 import ua.vald_zx.game.rat.race.card.logic.total
 import ua.vald_zx.game.rat.race.card.theme.AppTheme
@@ -176,7 +177,7 @@ class StatisticsScreen : Screen {
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
                                 contentBuilder = {
-                                    it.format(0) + " $"
+                                    it.format(0) + " " + currentCurrency.value
                                 },
                             ),
                             popupProperties = PopupProperties(
@@ -185,7 +186,7 @@ class StatisticsScreen : Screen {
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
                                 contentBuilder = { popup ->
-                                    popup.value.format(0) + " $"
+                                    popup.value.format(0) + " " + currentCurrency.value
                                 },
                                 containerColor = Color(0xff414141)
                             ),

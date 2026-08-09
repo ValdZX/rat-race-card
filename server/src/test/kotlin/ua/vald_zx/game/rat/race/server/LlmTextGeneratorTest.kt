@@ -674,6 +674,28 @@ class LlmTextGeneratorTest {
     }
 
     @Test
+    fun theNextGoogleAccountTakesOverWhenTheFirstKeyIsExhausted() = runTest {
+        val calls = mutableListOf<String>()
+        val pool = LlmProviderPool(
+            members = listOf(
+                poolMember("gemini-1", ChatCompletion { _, _ ->
+                    calls += "gemini-1"
+                    throw LlmRateLimitException("gemini-1", "model", 6 * 60 * 60 * 1_000)
+                }),
+                poolMember("gemini-2", ChatCompletion { _, _ ->
+                    calls += "gemini-2"
+                    "second account answer"
+                }),
+            ),
+            wait = {},
+        )
+
+        assertEquals("second account answer", pool.complete("system", "user"))
+        assertEquals("second account answer", pool.complete("system", "user"))
+        assertEquals(listOf("gemini-1", "gemini-2", "gemini-2"), calls)
+    }
+
+    @Test
     fun consecutiveRequestsPreferThePrimaryProvider() = runTest {
         val pool = LlmProviderPool(
             members = listOf("gemini", "groq", "cerebras").map { provider ->

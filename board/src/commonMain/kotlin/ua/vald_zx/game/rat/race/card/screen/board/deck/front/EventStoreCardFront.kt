@@ -31,6 +31,7 @@ import ua.vald_zx.game.rat.race.card.design.DesignTextField
 import ua.vald_zx.game.rat.race.card.components.OutlinedBasicTextField
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.formatInlineAmounts
 import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.board.cards.cardOf
@@ -120,7 +121,7 @@ private fun BoxWithConstraintsScope.EstateCardFront(
         }
         Text(
             modifier = Modifier.padding(top = smallPadding),
-            text = card.description,
+            text = card.description.formatInlineAmounts(),
             fontSize = unitTS * 12,
             lineHeight = unitTS * 16,
         )
@@ -209,7 +210,7 @@ private fun BoxWithConstraintsScope.LandCardFront(
         }
         Text(
             modifier = Modifier.padding(top = smallPadding),
-            text = card.description,
+            text = card.description.formatInlineAmounts(),
             fontSize = unitTS * 12,
             lineHeight = unitTS * 16,
         )
@@ -296,7 +297,7 @@ private fun BoxWithConstraintsScope.SharesCardFront(
         }
         Text(
             modifier = Modifier.padding(top = smallPadding),
-            text = card.description,
+            text = card.description.formatInlineAmounts(),
             fontSize = unitTS * 12,
             lineHeight = unitTS * 16,
         )
@@ -460,7 +461,7 @@ private fun BoxWithConstraintsScope.BusinessExtendingCardFront(
         }
         Text(
             modifier = Modifier.padding(top = smallPadding),
-            text = card.description,
+            text = card.description.formatInlineAmounts(),
             fontSize = unitTS * 12,
             lineHeight = unitTS * 16,
         )

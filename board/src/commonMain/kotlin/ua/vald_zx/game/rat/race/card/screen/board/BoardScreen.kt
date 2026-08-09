@@ -486,7 +486,7 @@ class BoardScreen(
                 title = stringResource(Res.string.fire_from_job),
                 message = stringResource(
                     Res.string.lose_job_on_second_business_with_salary,
-                    state.player.card.salary.toString(),
+                    state.player.card.salary.formatAmount(),
                 ),
                 onDismissRequest = { confirmDismissalDialog = null },
                 confirmLabel = stringResource(Res.string.resign),
@@ -506,7 +506,7 @@ class BoardScreen(
                 title = stringResource(Res.string.fire_from_job),
                 message = stringResource(
                     Res.string.lose_job_on_second_business_with_salary,
-                    business.profit.toString(),
+                    business.profit.formatAmount(),
                 ),
                 onDismissRequest = { firedDialog = null },
                 confirmLabel = stringResource(Res.string.ok),
@@ -518,7 +518,7 @@ class BoardScreen(
                 title = stringResource(Res.string.buy_business_title),
                 message = stringResource(
                     Res.string.need_sell_all_businesses_with_sum,
-                    state.player.businesses.sumOf { it.price }.toString(),
+                    state.player.businesses.sumOf { it.price }.formatAmount(),
                 ),
                 onDismissRequest = { confirmSellingAllBusinessDialog = null },
                 confirmLabel = stringResource(Res.string.buy),
@@ -569,7 +569,7 @@ class BoardScreen(
                 title = stringResource(Res.string.attention),
                 message = stringResource(
                     Res.string.not_enough_cash_taken_from_deposit,
-                    depositWithdrawDialog.toString(),
+                    depositWithdrawDialog.formatAmount(),
                 ),
                 onDismissRequest = { depositWithdrawDialog = 0 },
                 confirmLabel = stringResource(Res.string.ok),
@@ -579,7 +579,7 @@ class BoardScreen(
         if (loanAddedDialog != 0L) {
             DesignMessageDialog(
                 title = stringResource(Res.string.attention),
-                message = stringResource(Res.string.not_enough_cash_loan_taken, loanAddedDialog.toString()),
+                message = stringResource(Res.string.not_enough_cash_loan_taken, loanAddedDialog.formatAmount()),
                 onDismissRequest = { loanAddedDialog = 0 },
                 confirmLabel = stringResource(Res.string.ok),
                 onConfirm = { loanAddedDialog = 0 },
@@ -604,7 +604,7 @@ class BoardScreen(
                 message = stringResource(
                     Res.string.business_bankruptcy,
                     business.name,
-                    business.profit.toString(),
+                    business.profit.formatAmount(),
                 ),
                 onDismissRequest = { bankruptBusinessDialog = null },
                 confirmLabel = stringResource(Res.string.ok),
@@ -614,7 +614,10 @@ class BoardScreen(
         if (congratulationsWithBabyDialog) {
             DesignMessageDialog(
                 title = stringResource(Res.string.сongratulations),
-                message = stringResource(Res.string.congratulationsWithBaby),
+                message = stringResource(
+                    Res.string.congratulationsWithBaby,
+                    state.player.config.childBenefit.formatAmount(),
+                ),
                 onDismissRequest = { congratulationsWithBabyDialog = false },
                 confirmLabel = stringResource(Res.string.great),
                 onConfirm = { congratulationsWithBabyDialog = false },

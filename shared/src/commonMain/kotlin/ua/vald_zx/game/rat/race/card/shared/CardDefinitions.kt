@@ -235,13 +235,13 @@ fun BoardCard.toCardDefinition(link: CardLink): CardDefinition? = when (this) {
             InteractionSpec(
                 id = "${link.definitionId()}:pay",
                 kind = CardInteractionKinds.ExpenseConfirmation,
-                title = priceTitle,
+                title = priceTitle.ifBlank { "{$price}" },
                 fields = listOf(
                     InteractionField(
                         id = CHOICE_INPUT,
                         type = InteractionFieldType.CHOICE,
-                        label = priceTitle,
-                        options = listOf(InteractionOption(ACCEPT_CHOICE, price.toString())),
+                        label = priceTitle.ifBlank { "{$price}" },
+                        options = listOf(InteractionOption(ACCEPT_CHOICE, "{$price}")),
                     ),
                 ),
                 branches = mapOf(

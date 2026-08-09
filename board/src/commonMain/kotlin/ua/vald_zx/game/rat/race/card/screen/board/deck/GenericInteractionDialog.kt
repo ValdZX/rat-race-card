@@ -23,6 +23,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.formatInlineAmounts
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.resources.Res
 import ua.vald_zx.game.rat.race.card.resources.ok
@@ -47,11 +49,11 @@ fun GenericInteractionDialog(vm: BoardViewModel) {
 
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(interaction.title) },
+        title = { Text(interaction.title.formatInlineAmounts()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (interaction.description.isNotBlank()) {
-                    Text(interaction.description)
+                    Text(interaction.description.formatInlineAmounts())
                 }
                 interaction.fields.forEach { field ->
                     InteractionField(
@@ -96,7 +98,7 @@ private fun InteractionField(
             OutlinedTextField(
                 value = value,
                 onValueChange = { entered -> onValueChange(entered.filter(Char::isDigit)) },
-                label = { Text(field.label) },
+                label = { Text(field.label.formatInlineAmounts()) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -108,7 +110,7 @@ private fun InteractionField(
                 ) {
                     field.quickValues.forEach { amount ->
                         OutlinedButton(onClick = { onValueChange(amount.toString()) }) {
-                            Text(amount.toString())
+                            Text(amount.formatAmount())
                         }
                     }
                 }
@@ -117,7 +119,7 @@ private fun InteractionField(
 
         InteractionFieldType.CHOICE,
         InteractionFieldType.CONFIRMATION -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(field.label)
+            Text(field.label.formatInlineAmounts())
             field.options.forEach { option ->
                 val selected = option.value == value
                 if (selected) {
@@ -125,14 +127,14 @@ private fun InteractionField(
                         onClick = { onValueChange(option.value) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(option.label)
+                        Text(option.label.formatInlineAmounts())
                     }
                 } else {
                     OutlinedButton(
                         onClick = { onValueChange(option.value) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(option.label)
+                        Text(option.label.formatInlineAmounts())
                     }
                 }
             }

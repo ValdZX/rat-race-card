@@ -200,7 +200,7 @@
     <string name="not_for_me">Not for me</string>
     <string name="business_bankruptcy">Your business ‘%1$s’ with an income of %2$s has gone bankrupt.</string>
     <string name="сongratulations">Congratulations!</string>
-    <string name="congratulationsWithBaby">You have given birth to a child. You have been credited with $1,000.</string>
+    <string name="congratulationsWithBaby">You have given birth to a child. You have been credited with %1$s.</string>
     <string name="congratulationsWithMarriage">You got married</string>
     <string name="youDivorced">You have dissolved your marriage</string>
     <string name="playerDivorced">Player ‘%1$s’ has divorced</string>
@@ -276,7 +276,7 @@
     <string name="you_won">You have fulfilled every condition and won!</string>
     <string name="player_won">Player “%1$s” has fulfilled every condition and won!</string>
     <string name="victory_conditions">Victory conditions</string>
-    <string name="ten_million_on_accounts">10,000,000 $ in accounts</string>
+    <string name="ten_million_on_accounts">%1$s in accounts</string>
     <string name="victory_account_balance">Minimum account balance to win</string>
     <string name="victory_account_balance_value">%1$s $ in accounts</string>
     <string name="dream_required">Selected dream required</string>

@@ -30,6 +30,13 @@ fun String.formatAmount(): String {
     return "${splitDecimal()} ${currentCurrency.value}"
 }
 
+private val inlineAmount = Regex("""\{(\d+)}|\$ ?(\d[\d ]*\d|\d)""")
+
+fun String.formatInlineAmounts(): String = inlineAmount.replace(this) { match ->
+    val digits = match.groupValues[1].ifEmpty { match.groupValues[2] }.filter(Char::isDigit)
+    digits.formatAmount()
+}
+
 
 fun String.splitDecimal(step: Int = 3, divider: String = " "): String {
     if (this.toLongOrNull() == null) return this

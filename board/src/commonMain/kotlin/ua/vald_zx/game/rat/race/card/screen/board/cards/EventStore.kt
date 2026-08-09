@@ -465,7 +465,7 @@ val eventStoreCards = mapOf(
         price = 40000,
     ),
     104 to BoardCard.EventStore.Land(
-        description = "Земля в межах міста — на вагу золота. Будівельні компанії скуповують землю по $20 000 за сотку.",
+        description = "Земля в межах міста — на вагу золота. Будівельні компанії скуповують землю по {20000} за сотку.",
         price = 20000,
     ),
     105 to BoardCard.EventStore.Land(

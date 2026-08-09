@@ -111,7 +111,8 @@ internal object LlmSettings {
 internal fun configuredLlmProviders(
     configuration: (String) -> String?,
 ): List<LlmProviderSettings> = buildList {
-    (listOf(PRIMARY_LLM_PROVIDER) + FREE_LLM_PROVIDERS).mapNotNullTo(this) { defaults ->
+    addAll(primaryAccounts(configuration))
+    FREE_LLM_PROVIDERS.mapNotNullTo(this) { defaults ->
         provider(configuration, defaults)
     }
     (1..MAX_LLM_FALLBACKS).mapNotNullTo(this) { index ->
@@ -121,6 +122,22 @@ internal fun configuredLlmProviders(
                 prefix = "LLM_FALLBACK_${index}_",
                 apiKey = "LLM_FALLBACK_${index}_API_KEY",
                 name = "fallback-$index",
+            ),
+        )
+    }
+}
+
+private fun primaryAccounts(configuration: (String) -> String?): List<LlmProviderSettings> = buildList {
+    provider(configuration, PRIMARY_LLM_PROVIDER)?.let(::add)
+    val accountName = configuration("${PRIMARY_LLM_PROVIDER.prefix}PROVIDER_NAME") ?: PRIMARY_LLM_PROVIDER.name
+    (1..MAX_LLM_ACCOUNTS).mapNotNullTo(this) { index ->
+        provider(
+            configuration,
+            PRIMARY_LLM_PROVIDER.copy(
+                prefix = "LLM${index}_",
+                apiKey = "LLM${index}_API_KEY",
+                name = "$accountName-$index",
+                sharedPrefix = PRIMARY_LLM_PROVIDER.prefix,
             ),
         )
     }
@@ -154,10 +171,14 @@ private fun provider(
 ): LlmProviderSettings? {
     val key = configuration(defaults.apiKey).orEmpty()
     if (key.isBlank()) return null
-    val model = configuration("${defaults.prefix}MODEL")
-    val url = configuration("${defaults.prefix}API_URL") ?: defaults.url
-    val balanceModel = configuration("${defaults.prefix}BALANCE_MODEL") ?: model ?: defaults.balanceModel
-    val textModel = configuration("${defaults.prefix}TEXT_MODEL") ?: model ?: defaults.textModel
+    val setting = { suffix: String ->
+        configuration("${defaults.prefix}$suffix")
+            ?: defaults.sharedPrefix?.let { shared -> configuration("$shared$suffix") }
+    }
+    val model = setting("MODEL")
+    val url = setting("API_URL") ?: defaults.url
+    val balanceModel = setting("BALANCE_MODEL") ?: model ?: defaults.balanceModel
+    val textModel = setting("TEXT_MODEL") ?: model ?: defaults.textModel
     val missing = buildList {
         if (url == null) add("${defaults.prefix}API_URL")
         if (balanceModel == null) add("${defaults.prefix}BALANCE_MODEL or ${defaults.prefix}MODEL")
@@ -176,11 +197,11 @@ private fun provider(
         balanceModel = requireNotNull(balanceModel),
         textModel = requireNotNull(textModel),
         balanceExtra = extraBody(
-            configuration("${defaults.prefix}BALANCE_EXTRA") ?: defaults.balanceExtra,
+            setting("BALANCE_EXTRA") ?: defaults.balanceExtra,
             "${defaults.prefix}BALANCE_EXTRA",
         ),
         textExtra = extraBody(
-            configuration("${defaults.prefix}TEXT_EXTRA") ?: defaults.textExtra,
+            setting("TEXT_EXTRA") ?: defaults.textExtra,
             "${defaults.prefix}TEXT_EXTRA",
         ),
         fallbackOnly = defaults.fallbackOnly,
@@ -204,6 +225,7 @@ private data class LlmProviderDefaults(
     val balanceExtra: String? = null,
     val textExtra: String? = null,
     val fallbackOnly: Boolean = false,
+    val sharedPrefix: String? = null,
 )
 
 private val PRIMARY_LLM_PROVIDER = LlmProviderDefaults(
@@ -270,4 +292,5 @@ private const val MAX_BALANCE_COMPLETION_TOKENS = 8_000
 private const val MAX_REVIEW_COMPLETION_TOKENS = 800
 private const val TEXT_COMPLETION_TOKENS_PER_ITEM = 140
 private const val MAX_LLM_FALLBACKS = 3
+private const val MAX_LLM_ACCOUNTS = 9
 internal const val DEFAULT_TEXT_BATCH_SIZE = 24

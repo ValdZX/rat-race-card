@@ -33,6 +33,7 @@ import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.formatInlineAmounts
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.*
@@ -129,7 +130,7 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
             )
             Text(
                 modifier = Modifier.padding(top = smallPadding),
-                text = card.credit,
+                text = card.credit.formatInlineAmounts(),
                 fontSize = unitTS * 12,
                 lineHeight = unitTS * 16,
             )

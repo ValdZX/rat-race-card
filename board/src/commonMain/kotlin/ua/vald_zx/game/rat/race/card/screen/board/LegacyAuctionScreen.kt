@@ -64,7 +64,7 @@ internal fun LegacyAuctionScreen(vm: BoardViewModel, auction: Auction) {
             } else {
                 if (state.board.bidList.isEmpty()) {
                     Text(stringResource(Res.string.noBetsYet), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(Res.string.min_bid, auction.getBid.toString()), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(Res.string.min_bid, auction.getBid.formatAmount()), style = MaterialTheme.typography.titleSmall)
                 } else {
                     LazyColumn(
                         modifier = Modifier

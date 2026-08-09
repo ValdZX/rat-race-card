@@ -136,7 +136,7 @@ There is no CI config in-repo; verify changes by building the relevant target.
 - Server event buses (`getGlobalEventBus`, `RaceRatServiceImpl.eventBus`, `checkStatusFlow`) must stay buffered with `BufferOverflow.DROP_OLDEST`. An unbuffered `MutableSharedFlow` deadlocks the whole board: `handleGlobalEvent` emits back into the bus it is collecting, so a rendezvous emit waits on itself forever. For the same reason, never `emit` while holding `boardMutex`/`playerMutex`.
 - The server keeps all game state in-process (mutexes, `Storage` caches, event buses). It **must run as exactly one replica** — two instances do not share events and will overwrite each other's boards.
 - Board generation (cards, professions, cell order) is server-side and seeded — see `docs/GENERATION.md`. Card texts come from templates unless `LLM_API_KEY` is set, then an OpenAI-compatible model rewrites them per locale in the background.
-- Server config/secrets: `.env` (see `.env.example` — `MONGODB_URI`, `MONGODB_DATABASE`, `ALLOWED_ORIGINS`, `LLM_API_KEY`/`LLM_API_URL`/`LLM_MODEL`); MongoDB creds also referenced in `gradle.properties`; Android signing config is inline in `composeApp/build.gradle.kts`. Treat all of these as secrets — don't echo or commit new ones.
+- Server config/secrets: `.env` (see `.env.example` — `MONGODB_URI`, `MONGODB_DATABASE`, `ALLOWED_ORIGINS`, `LLM_API_KEY`/`LLM_API_URL`/`LLM_MODEL`, plus `LLM1_API_KEY`..`LLM9_API_KEY` for several accounts of the primary provider); MongoDB creds also referenced in `gradle.properties`; Android signing config is inline in `composeApp/build.gradle.kts`. Treat all of these as secrets — don't echo or commit new ones.
 - The Android `release` build uses minify + shrink (`proguard-rules.pro`).
 
 ## Tech stack

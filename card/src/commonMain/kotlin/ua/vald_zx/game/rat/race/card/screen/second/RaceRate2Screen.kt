@@ -331,7 +331,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     title = stringResource(Res.string.fire_from_job),
                     message = stringResource(
                         Res.string.lose_job_on_second_business_with_salary,
-                        state.playerCard.salary.toString(),
+                        state.playerCard.salary.formatAmount(),
                     ),
                     onDismissRequest = { confirmDismissalDialog = null },
                     confirmLabel = stringResource(Res.string.resign),
@@ -350,7 +350,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     title = stringResource(Res.string.fire_from_job),
                     message = stringResource(
                         Res.string.lose_job_on_second_business_with_salary,
-                        state.playerCard.salary.toString(),
+                        state.playerCard.salary.formatAmount(),
                     ),
                     onDismissRequest = { confirmDismissalOnExtentionDialog = null },
                     confirmLabel = stringResource(Res.string.resign),
@@ -371,7 +371,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     title = stringResource(Res.string.fire_from_job),
                     message = stringResource(
                         Res.string.fired_lose_income_amount,
-                        state.playerCard.salary.toString(),
+                        state.playerCard.salary.formatAmount(),
                     ),
                     onDismissRequest = { confirmFiredDialog = false },
                     confirmLabel = stringResource(Res.string.resign),
@@ -388,7 +388,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     title = stringResource(Res.string.buy_business_title),
                     message = stringResource(
                         Res.string.need_sell_all_businesses_with_sum,
-                        state.business.sumOf { it.price }.toString(),
+                        state.business.sumOf { it.price }.formatAmount(),
                     ),
                     onDismissRequest = { confirmSellingAllBusinessDialog = null },
                     confirmLabel = stringResource(Res.string.buy),
@@ -407,7 +407,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     title = stringResource(Res.string.attention),
                     message = stringResource(
                         Res.string.not_enough_cash_taken_from_deposit,
-                        depositWithdrawDialog.toString(),
+                        depositWithdrawDialog.formatAmount(),
                     ),
                     onDismissRequest = { depositWithdrawDialog = 0 },
                     confirmLabel = stringResource(Res.string.ok),
@@ -417,7 +417,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
             if (loanAddedDialog != 0L) {
                 DesignMessageDialog(
                     title = stringResource(Res.string.attention),
-                    message = stringResource(Res.string.not_enough_cash_loan_taken, loanAddedDialog.toString()),
+                    message = stringResource(Res.string.not_enough_cash_loan_taken, loanAddedDialog.formatAmount()),
                     onDismissRequest = { loanAddedDialog = 0 },
                     confirmLabel = stringResource(Res.string.ok),
                     onConfirm = { loanAddedDialog = 0 },
@@ -425,7 +425,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
             }
             if (receivedCashDialog != 0L) {
                 DesignMessageDialog(
-                    message = stringResource(Res.string.cash_received_amount, receivedCashDialog.toString()),
+                    message = stringResource(Res.string.cash_received_amount, receivedCashDialog.formatAmount()),
                     onDismissRequest = { receivedCashDialog = 0 },
                     confirmLabel = stringResource(Res.string.ok),
                     onConfirm = { receivedCashDialog = 0 },

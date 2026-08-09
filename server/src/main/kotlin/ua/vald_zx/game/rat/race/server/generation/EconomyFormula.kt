@@ -235,14 +235,14 @@ private const val TIER_STEPS = 6
 
 private const val SMALL_FLOOR = 2.0
 private const val SMALL_CEILING = 6.0
-private const val MEDIUM_FLOOR = 12.0
-private const val MEDIUM_CEILING = 40.0
-private const val BIG_FLOOR = 60.0
-private const val BIG_CEILING = 200.0
+private const val MEDIUM_FLOOR = 10.0
+private const val MEDIUM_CEILING = 16.0
+private const val BIG_FLOOR = 22.0
+private const val BIG_CEILING = 80.0
 
-private const val SMALL_PAYBACK = 6L
-private const val MEDIUM_PAYBACK = 10L
-private const val BIG_PAYBACK = 16L
+private const val SMALL_PAYBACK = 4L
+private const val MEDIUM_PAYBACK = 6L
+private const val BIG_PAYBACK = 9L
 private const val RETURN_TILT = 0.2
 
 private const val LIVING_TOTAL_PERCENT = 40.0
@@ -255,12 +255,12 @@ private const val TRANSPORT_SHARE = 0.13
 private const val CLOTH_SHARE = 0.10
 private const val PHONE_SHARE = 0.07
 
-private const val SHOP_FLOOR = 0.3
-private const val SHOP_CEILING = 40.0
+private const val SHOP_FLOOR = 0.2
+private const val SHOP_CEILING = 12.0
 private const val SHOP_SPREAD = 0.3
 
 private const val EXPENSE_FLOOR = 0.05
-private const val EXPENSE_CEILING = 1.5
+private const val EXPENSE_CEILING = 0.8
 private const val RANDOM_JOB_FLOOR = 0.5
 private const val RANDOM_JOB_CEILING = 5.0
 private const val EXTENSION_FLOOR = 0.1
@@ -286,8 +286,8 @@ private const val SHARE_COUNT_CEILING = 600L
 
 private const val CORRUPT_BUSINESS_FLOOR = 30.0
 private const val CORRUPT_BUSINESS_CEILING = 120.0
-private const val CORRUPT_RETURN_FLOOR = 20L
-private const val CORRUPT_RETURN_CEILING = 45L
+private const val CORRUPT_RETURN_FLOOR = 30L
+private const val CORRUPT_RETURN_CEILING = 60L
 private const val CORRUPT_ONE_TIME_FLOOR = 300L
 private const val CORRUPT_ONE_TIME_CEILING = 900L
 private const val CORRUPT_ONE_TIME_SHARE = 30
@@ -317,7 +317,7 @@ private const val CHILD_BENEFIT = 1.0
 private const val DEPUTY_PRICE = 8.0
 
 private const val DEPOSIT_RATE = 2L
-private const val LOAN_RATE_PERCENT = 6
+private const val LOAN_RATE_PERCENT = 4
 private const val TAX_INSPECTION_BRIBE = 20L
 private const val STRAY_ANIMAL_SHARE = 10
 private const val MEDIUM_RISK_MULTIPLIER = 2L
@@ -330,13 +330,13 @@ private const val CAR_MOVEMENT_BONUS = 1
 private const val PLANE_MOVEMENT_BONUS = 2
 private const val BUSINESS_LIMIT = 10L
 
-private const val DREAM_FLOOR = 10.0
-private const val DREAM_CEILING = 70.0
+private const val DREAM_FLOOR = 5.0
+private const val DREAM_CEILING = 30.0
 
-private const val LOAN_LIMIT_UNITS = 12.0
-private const val OUTER_CASH_FLOW_UNITS = 1.0
-private const val OUTER_BALANCE_UNITS = 3.0
-private const val VICTORY_BALANCE_UNITS = 80.0
+private const val LOAN_LIMIT_UNITS = 18.0
+private const val OUTER_CASH_FLOW_UNITS = 3.0
+private const val OUTER_BALANCE_UNITS = 12.0
+private const val VICTORY_BALANCE_UNITS = 20.0
 
 private const val INEQUALITY_STRETCH = 0.25
 private const val CREDIT_STRETCH = 0.25

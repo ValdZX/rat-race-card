@@ -37,6 +37,7 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCard
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import ua.vald_zx.game.rat.race.card.splitDecimal
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.formatInlineAmounts
 
 @Composable
 fun BoxWithConstraintsScope.ExpensesCardFront(
@@ -69,7 +70,7 @@ fun BoxWithConstraintsScope.ExpensesCardFront(
                         )
                     }
                     Text(
-                        text = card.description,
+                        text = card.description.formatInlineAmounts(),
                         fontSize = unitTS * 12,
                         lineHeight = unitTS * 16,
                     )
@@ -79,7 +80,7 @@ fun BoxWithConstraintsScope.ExpensesCardFront(
             Text(
                 modifier = Modifier.padding(top = padding).fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                text = card.priceTitle.ifBlank { card.price.formatAmount() },
+                text = card.priceTitle.ifBlank { card.price.formatAmount() }.formatInlineAmounts(),
                 fontSize = unitTS * 14,
                 lineHeight = unitTS * 19,
                 fontWeight = FontWeight.Bold,

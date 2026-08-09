@@ -28,6 +28,7 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCard
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import ua.vald_zx.game.rat.race.card.splitDecimal
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.formatInlineAmounts
 
 @Composable
 fun BoxWithConstraintsScope.DeputyCardFront(
@@ -66,7 +67,7 @@ fun BoxWithConstraintsScope.DeputyCardFront(
             text = if (deputy?.corrupt == true) {
                 stringResource(Res.string.deputy_bought)
             } else {
-                deputy?.description.orEmpty()
+                deputy?.description.orEmpty().formatInlineAmounts()
             },
             fontSize = unitTS * 11,
             lineHeight = unitTS * 15,

@@ -205,7 +205,7 @@
     <string name="not_for_me">Не для мене</string>
     <string name="business_bankruptcy">Ваш бізнес "%1$s" з доходом %2$s збанкрутів</string>
     <string name="сongratulations">Вітаємо!</string>
-    <string name="congratulationsWithBaby">У вас народилася дитина. Вам нараховано 1000$</string>
+    <string name="congratulationsWithBaby">У вас народилася дитина. Вам нараховано %1$s</string>
     <string name="congratulationsWithMarriage">Ви одружилися</string>
     <string name="youDivorced">Ви розірвали шлюб</string>
     <string name="playerDivorced">Гравець "%1$s" розірвав шлюб</string>
@@ -281,7 +281,7 @@
     <string name="you_won">Ви виконали всі умови та перемогли!</string>
     <string name="player_won">Гравець «%1$s» виконав усі умови та переміг!</string>
     <string name="victory_conditions">Умови перемоги</string>
-    <string name="ten_million_on_accounts">10 000 000 $ на рахунках</string>
+    <string name="ten_million_on_accounts">%1$s на рахунках</string>
     <string name="victory_account_balance">Мінімальна сума на рахунках для перемоги</string>
     <string name="victory_account_balance_value">%1$s $ на рахунках</string>
     <string name="dream_required">Потрібно купити вибрану мрію</string>
