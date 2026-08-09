@@ -24,7 +24,7 @@ import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import kotlinx.coroutines.flow.MutableStateFlow
 import ua.vald_zx.game.rat.race.card.screen.board.calculateBoardLayout
 import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.Player
@@ -41,6 +41,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class DesignTokenFloatTest {
+
+    private val players = MutableStateFlow(emptyList<Player>())
 
     private val board = DpSize(960.dp, 700.dp)
 
@@ -96,7 +98,7 @@ class DesignTokenFloatTest {
                 )
             )
             setContent {
-                InitPreviewWithVm { vm ->
+                InitPreviewWithVm(players) { vm ->
                     BottomSheetNavigator {
                         val focus = rememberCellFocus()
                         Box(
@@ -138,7 +140,7 @@ class DesignTokenFloatTest {
             )
         }
         setContent {
-            InitPreviewWithVm { vm ->
+            InitPreviewWithVm(players) { vm ->
                 BottomSheetNavigator {
                     val focus = rememberCellFocus()
                     Box(
@@ -193,7 +195,7 @@ class DesignTokenFloatTest {
             )
         )
         setContent {
-            InitPreviewWithVm { vm ->
+            InitPreviewWithVm(players) { vm ->
                 BottomSheetNavigator {
                     val focus = rememberCellFocus()
                     Box(
@@ -392,7 +394,7 @@ class DesignTokenFloatTest {
             )
         )
         setContent {
-            InitPreviewWithVm { vm ->
+            InitPreviewWithVm(players) { vm ->
                 BottomSheetNavigator {
                     val focus = rememberCellFocus()
                     Box(

@@ -36,7 +36,7 @@ import ua.vald_zx.game.rat.race.card.components.Rotation
 import ua.vald_zx.game.rat.race.card.components.optionalModifier
 import ua.vald_zx.game.rat.race.card.components.rotateLayout
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.Money
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
@@ -243,7 +243,7 @@ fun BoxScope.PlaceContent(
             val dream = state.board.dreamById(place.type.dreamId, Locale.current.language)
             val isPurchased = dream?.id?.let { it in state.board.purchasedDreamIds } == true
             val isSelected = dream?.id == state.player.selectedDreamId
-            val allPlayers by players.collectAsState()
+            val allPlayers by LocalBoardPlayers.current.collectAsState()
             val selectors = allPlayers.filter { it.selectedDreamId == dream?.id }
             Box(
                 Modifier
@@ -505,7 +505,7 @@ internal fun forEachPlayerPoint(
     ) -> Unit,
 ) {
     val state by vm.uiState.collectAsState()
-    val players by players.collectAsState()
+    val players by LocalBoardPlayers.current.collectAsState()
     val placeMap = remember(layout.places) {
         layout.places.associate { it.index to it.place }
     }

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.logic.players
+import kotlinx.coroutines.flow.MutableStateFlow
 import ua.vald_zx.game.rat.race.card.screen.board.calculateBoardLayout
 import ua.vald_zx.game.rat.race.card.shared.Player
 import ua.vald_zx.game.rat.race.card.shared.PlayerAttributes
@@ -26,6 +26,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class PlayerTokenMoveTest {
+
+    private val players = MutableStateFlow(emptyList<Player>())
 
     private val boardSize = DpSize(960.dp, 700.dp)
 
@@ -41,7 +43,7 @@ class PlayerTokenMoveTest {
         players.value = listOf(player(position = 1, trackId = route.trackId))
 
         setContent {
-            InitPreviewWithVm { vm ->
+            InitPreviewWithVm(players) { vm ->
                 BottomSheetNavigator {
                     AppTheme(forceDark = true) {
                         val focus = rememberCellFocus()

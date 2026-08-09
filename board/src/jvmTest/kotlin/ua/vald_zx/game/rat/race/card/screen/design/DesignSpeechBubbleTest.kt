@@ -19,7 +19,9 @@ import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.screen.board.BoardLayout
 import ua.vald_zx.game.rat.race.card.screen.board.calculateBoardLayout
 import ua.vald_zx.game.rat.race.card.shared.Board
@@ -35,6 +37,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class DesignSpeechBubbleTest {
+
+    private val players = MutableStateFlow(emptyList<Player>())
 
     private val boardSize = DpSize(960.dp, 700.dp)
     private val layout: BoardLayout = calculateBoardLayout(boardSize, isVertical = false)!!
@@ -118,6 +122,7 @@ class DesignSpeechBubbleTest {
         players.value = listOf(player)
         val vm = BoardViewModel(board, player, { error("офлайн-тест") })
         setContent {
+            CompositionLocalProvider(LocalBoardPlayers provides players) {
             BottomSheetNavigator {
                 AppTheme(forceDark = true) {
                     val focus = rememberCellFocus()
@@ -138,5 +143,6 @@ class DesignSpeechBubbleTest {
         waitForIdle()
         vm.showSpeech(playerId, PlayerSpeech("Привіт", Long.MAX_VALUE))
         waitForIdle()
+            }
     }
 }

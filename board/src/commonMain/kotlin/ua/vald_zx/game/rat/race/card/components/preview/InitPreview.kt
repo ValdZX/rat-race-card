@@ -1,7 +1,11 @@
 package ua.vald_zx.game.rat.race.card.components.preview
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -281,6 +285,7 @@ fun InitPreview(
 
 @Composable
 fun InitPreviewWithVm(
+    players: StateFlow<List<Player>> = NO_PLAYERS,
     content: @Composable (BoardViewModel) -> Unit
 ) {
     InitPreview {
@@ -303,6 +308,10 @@ fun InitPreviewWithVm(
                 )
             }
         )
-        content(vm)
+        CompositionLocalProvider(LocalBoardPlayers provides players) {
+            content(vm)
+        }
     }
 }
+
+private val NO_PLAYERS: StateFlow<List<Player>> = MutableStateFlow(emptyList())

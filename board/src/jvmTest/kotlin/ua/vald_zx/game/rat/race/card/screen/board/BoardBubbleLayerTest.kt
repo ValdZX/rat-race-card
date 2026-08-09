@@ -22,7 +22,9 @@ import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.screen.design.deckSlotTag
 import ua.vald_zx.game.rat.race.card.screen.design.tokenBubbleTag
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
@@ -42,6 +44,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class BoardBubbleLayerTest {
+
+    private val players = MutableStateFlow(emptyList<Player>())
 
     private val screen = DpSize(420.dp, 760.dp)
 
@@ -107,6 +111,7 @@ class BoardBubbleLayerTest {
         designV2Enabled.value = true
         players.value = listOf(player)
         setContent {
+            CompositionLocalProvider(LocalBoardPlayers provides players) {
             BottomSheetNavigator {
                 AppTheme(forceDark = true) {
                     Box(
@@ -120,6 +125,7 @@ class BoardBubbleLayerTest {
             }
         }
         waitForIdle()
+            }
     }
 
     private fun ComposeUiTest.openBubble() {

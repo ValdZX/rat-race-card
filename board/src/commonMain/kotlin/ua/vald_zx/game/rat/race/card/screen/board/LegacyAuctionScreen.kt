@@ -24,7 +24,7 @@ import ua.vald_zx.game.rat.race.card.components.DetailsField
 import ua.vald_zx.game.rat.race.card.components.NumberTextField
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.Send
 import ua.vald_zx.game.rat.race.card.shared.Auction
@@ -80,8 +80,9 @@ internal fun LegacyAuctionScreen(vm: BoardViewModel, auction: Auction) {
                                         .background(MaterialTheme.colorScheme.surface)
                                         .padding(8.dp)
                                 ) {
-                                    val playerName = remember(item.playerId) {
-                                        players.value.find { it.id == item.playerId }?.card?.name.orEmpty()
+                                    val roster = LocalBoardPlayers.current
+                                    val playerName = remember(item.playerId, roster) {
+                                        roster.value.find { it.id == item.playerId }?.card?.name.orEmpty()
                                     }
                                     DetailsField(stringResource(Res.string.player_name), playerName)
                                     if (item.count > 0) {

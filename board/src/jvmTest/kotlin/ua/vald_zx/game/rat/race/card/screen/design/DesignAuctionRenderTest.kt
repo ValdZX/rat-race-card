@@ -19,7 +19,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
-import ua.vald_zx.game.rat.race.card.logic.players
+import kotlinx.coroutines.flow.MutableStateFlow
 import ua.vald_zx.game.rat.race.card.shared.*
 import ua.vald_zx.game.rat.race.card.theme.AppTheme
 import ua.vald_zx.game.rat.race.card.theme.LocalThemeIsDark
@@ -29,6 +29,8 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class DesignAuctionRenderTest {
+
+    private val players = MutableStateFlow(emptyList<Player>())
 
     private fun player(id: String, name: String, color: Long) = Player(
         id = id,
@@ -82,7 +84,7 @@ class DesignAuctionRenderTest {
             firstBid = 5000,
         )
         setContent {
-            InitPreviewWithVm { vm ->
+            InitPreviewWithVm(players) { vm ->
                 Box(
                     Modifier
                         .size(420.dp, 500.dp)

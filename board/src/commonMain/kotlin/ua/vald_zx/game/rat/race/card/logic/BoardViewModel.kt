@@ -22,7 +22,6 @@ import kotlin.time.Duration.Companion.seconds
 import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.currentCurrency
 
-val players = MutableStateFlow(emptyList<Player>())
 private val SERVER_REQUEST_TIMEOUT = 20.seconds
 private val PING_TIMEOUT = 10.seconds
 
@@ -176,6 +175,9 @@ class BoardViewModel(
     private val _uiState = MutableStateFlow(BoardState(false, board.requireValidFeatures(), player))
     val uiState: StateFlow<BoardState> = _uiState.asStateFlow()
 
+    private val _players = MutableStateFlow(emptyList<Player>())
+    val players: StateFlow<List<Player>> = _players.asStateFlow()
+
     private val _actions = Channel<BoardUiAction>()
     val actions = _actions.receiveAsFlow()
 
@@ -262,7 +264,7 @@ class BoardViewModel(
             useTimeout = false,
         ) {
             val actualPlayers = getPlayers()
-            players.value = actualPlayers
+            _players.value = actualPlayers
             val actualBoard = getBoard().requireValidFeatures()
             val actualPlayer = actualPlayers.find { it.id == player.id } ?: getPlayer()
             _uiState.update {
@@ -291,13 +293,13 @@ class BoardViewModel(
                     }
 
                     is Event.PlayerChanged -> {
-                        val playersList = players.value
+                        val playersList = _players.value
                         val changedPlayer = event.player
                         val oldPlayer = playersList.find { it.id == changedPlayer.id }
                         if (oldPlayer != null) {
-                            players.value = playersList.replaceItem(oldPlayer, event.player)
+                            _players.value = playersList.replaceItem(oldPlayer, event.player)
                         } else {
-                            players.value += event.player
+                            _players.value += event.player
                         }
                         if (changedPlayer.id == _uiState.value.player.id) {
                             _uiState.update { it.copy(player = changedPlayer) }
@@ -352,7 +354,7 @@ class BoardViewModel(
                         if (event.playerId == _uiState.value.player.id) {
                             _actions.send(YouDivorced)
                         } else {
-                            players.value.find { it.id == event.playerId }?.let { player ->
+                            _players.value.find { it.id == event.playerId }?.let { player ->
                                 _actions.send(PlayerDivorced(player.card.name))
                             }
                         }
@@ -380,7 +382,7 @@ class BoardViewModel(
                         if (event.playerId == _uiState.value.player.id) {
                             _actions.send(CongratulationsWithBaby)
                         } else {
-                            players.value.find { it.id == event.playerId }?.let { player ->
+                            _players.value.find { it.id == event.playerId }?.let { player ->
                                 _actions.send(PlayerHadBaby(player.card.name, event.babies))
                             }
                         }
@@ -391,7 +393,7 @@ class BoardViewModel(
                         if (event.playerId == _uiState.value.player.id) {
                             _actions.send(CongratulationsWithMarriage)
                         } else {
-                            players.value.find { it.id == event.playerId }?.let { player ->
+                            _players.value.find { it.id == event.playerId }?.let { player ->
                                 _actions.send(PlayerMarried(player.card.name))
                             }
                         }
@@ -519,7 +521,7 @@ class BoardViewModel(
                             val recoveredPlayer = instance.player ?: throw PlayerSessionLost()
                             Triple(recoveredPlayer, service.getBoard(), service.getPlayers())
                         }
-                        players.value = actualPlayers
+                        _players.value = actualPlayers
                         _uiState.update {
                             it.copy(
                                 board = actualBoard,
@@ -557,9 +559,9 @@ class BoardViewModel(
 
     private fun invalidatePlayers(playerIds: Set<String>) {
         safeLaunch {
-            val localIds = players.value.map { player -> player.id }.toSet()
+            val localIds = _players.value.map { player -> player.id }.toSet()
             if (localIds != playerIds) {
-                players.value = getPlayers()
+                _players.value = getPlayers()
             }
         }
     }

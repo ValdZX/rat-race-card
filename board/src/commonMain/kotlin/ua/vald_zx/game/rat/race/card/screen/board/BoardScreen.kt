@@ -57,7 +57,7 @@ import ua.vald_zx.game.rat.race.card.design.DesignShapes
 import ua.vald_zx.game.rat.race.card.logic.BoardConnectionState
 import ua.vald_zx.game.rat.race.card.logic.BoardUiAction
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.ArrowUp
 import ua.vald_zx.game.rat.race.card.resources.*
@@ -135,595 +135,597 @@ class BoardScreen(
         )
         val density = LocalDensity.current
         val navigator = LocalNavigator.currentOrThrow
-        Box {
-            BottomSheetNavigator {
-                Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
-                    BoardScreenContent(vm)
-                }
-                BottomSheet(state = scaffoldState) {
-                    PlayerSheetContainer(scaffoldState) {
-                        if (designV2Enabled.value) {
-                            DesignPlayerSheet(vm, scaffoldState)
-                        } else {
-                            LegacyPlayerSheet(vm, scaffoldState)
+        CompositionLocalProvider(LocalBoardPlayers provides vm.players) {
+            Box {
+                BottomSheetNavigator {
+                    Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
+                        BoardScreenContent(vm)
+                    }
+                    BottomSheet(state = scaffoldState) {
+                        PlayerSheetContainer(scaffoldState) {
+                            if (designV2Enabled.value) {
+                                DesignPlayerSheet(vm, scaffoldState)
+                            } else {
+                                LegacyPlayerSheet(vm, scaffoldState)
+                            }
                         }
                     }
                 }
-            }
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.background
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.background
+                                )
                             )
                         )
-                    )
-                    .onGloballyPositioned {
-                        with(density) {
-                            navigationBarHeightState.value = it.size.height.toDp()
-                            scaffoldState.invalidateDetents()
+                        .onGloballyPositioned {
+                            with(density) {
+                                navigationBarHeightState.value = it.size.height.toDp()
+                                scaffoldState.invalidateDetents()
+                            }
+                        }
+                ) {
+                    Box(modifier = Modifier.navigationBarsPadding())
+                }
+                Box(modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                    with(density) {
+                        statusBarHeightState.value = it.size.height.toDp()
+                        scaffoldState.invalidateDetents()
+                    }
+                }) {
+                    Box(modifier = Modifier.statusBarsPadding())
+                }
+                val reconnecting = state.connectionState as? BoardConnectionState.Reconnecting
+                if (reconnecting != null) {
+                    val designColors = Design.colors
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(designColors.scaffold.shadow.copy(alpha = 0.62f))
+                            .clickable(onClick = {}),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(horizontal = 24.dp)
+                                .widthIn(max = 380.dp)
+                                .clip(DesignShapes.dialog)
+                                .background(designColors.scaffold.surface1)
+                                .border(1.dp, designColors.scaffold.outline, DesignShapes.dialog)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(color = designColors.scaffold.accent)
+                            Text(
+                                text = stringResource(
+                                    Res.string.reconnecting_to_server,
+                                    reconnecting.attempt,
+                                ),
+                                style = Design.type.subtitle,
+                                color = designColors.scaffold.onSurface,
+                            )
+                            Text(
+                                text = stringResource(Res.string.reconnecting_to_server_hint),
+                                style = Design.type.body,
+                                color = designColors.scaffold.onSurfaceMuted,
+                            )
                         }
                     }
-            ) {
-                Box(modifier = Modifier.navigationBarsPadding())
-            }
-            Box(modifier = Modifier.fillMaxWidth().onGloballyPositioned {
-                with(density) {
-                    statusBarHeightState.value = it.size.height.toDp()
-                    scaffoldState.invalidateDetents()
                 }
-            }) {
-                Box(modifier = Modifier.statusBarsPadding())
+                NavigationBackButton(
+                    modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
+                    onClick = ::requestExit,
+                )
             }
-            val reconnecting = state.connectionState as? BoardConnectionState.Reconnecting
-            if (reconnecting != null) {
-                val designColors = Design.colors
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(designColors.scaffold.shadow.copy(alpha = 0.62f))
-                        .clickable(onClick = {}),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(horizontal = 24.dp)
-                            .widthIn(max = 380.dp)
-                            .clip(DesignShapes.dialog)
-                            .background(designColors.scaffold.surface1)
-                            .border(1.dp, designColors.scaffold.outline, DesignShapes.dialog)
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        CircularProgressIndicator(color = designColors.scaffold.accent)
-                        Text(
-                            text = stringResource(
-                                Res.string.reconnecting_to_server,
-                                reconnecting.attempt,
-                            ),
-                            style = Design.type.subtitle,
-                            color = designColors.scaffold.onSurface,
+
+            if (exitRequested.value) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.confirm_leave_board),
+                    message = stringResource(Res.string.leave_board_warning),
+                    onDismissRequest = { exitRequested.value = false },
+                    confirmLabel = stringResource(Res.string.exit),
+                    onConfirm = {
+                        exitRequested.value = false
+                        navigator.returnToBoardList()
+                    },
+                    dismissLabel = stringResource(Res.string.cancel),
+                    onDismissAction = { exitRequested.value = false },
+                )
+            }
+
+            var confirmDismissalDialog: Business? by remember { mutableStateOf(null) }
+            var firedDialog: Business? by remember { mutableStateOf(null) }
+            var confirmSellingAllBusinessDialog: Business? by remember { mutableStateOf(null) }
+            var bankruptBusinessDialog: Business? by remember { mutableStateOf(null) }
+            var congratulationsWithBabyDialog by remember { mutableStateOf(false) }
+            var congratulationsWithMarriageDialog by remember { mutableStateOf(false) }
+            var playerDivorcedDialog: String? by remember { mutableStateOf(null) }
+            var playerHadBabyDialog: Pair<String, Long>? by remember { mutableStateOf(null) }
+            var playerMarriedDialog: String? by remember { mutableStateOf(null) }
+            var youDivorcedDialog by remember { mutableStateOf(false) }
+            var resignationDialog: Business? by remember { mutableStateOf(null) }
+            var depositWithdrawDialog by remember { mutableStateOf(0L) }
+            var investmentResultDialog: Pair<Int, Long>? by remember { mutableStateOf(null) }
+            var capitalizedDialog by remember { mutableStateOf(0L) }
+            var taxInspectionBribeDialog by remember { mutableStateOf(0L) }
+            var inflationRaisedDialog by remember { mutableStateOf<EconomyIndex?>(null) }
+            var scamResolvedDialog by remember { mutableStateOf<BoardUiAction.ScamResolved?>(null) }
+            var marketCrashDialog by remember { mutableStateOf(0L) }
+            var loanAddedDialog by remember { mutableStateOf(0L) }
+            var simpleDialog by remember { mutableStateOf(Res.string.app_name) }
+            var bankruptcyDialog by remember { mutableStateOf<BoardUiAction.PlayerBankrupt?>(null) }
+            var receivedCashDialog by remember { mutableStateOf<BoardUiAction.ReceivedCash?>(null) }
+            var dreamOfferedDialog by remember { mutableStateOf(false) }
+            var victoryDialog by remember { mutableStateOf<BoardUiAction.PlayerWon?>(null) }
+            var serverRequestFailedDialog by remember { mutableStateOf(false) }
+            LaunchedEffect(state.canBuyDream) {
+                if (state.canBuyDream) {
+                    dreamOfferedDialog = true
+                }
+            }
+            LaunchedEffect(Unit) {
+                vm.init(player)
+                vm.actions.collect { event ->
+                    when (event) {
+                        is BoardUiAction.ConfirmDismissal -> {
+                            confirmDismissalDialog = event.business
+                        }
+
+                        is BoardUiAction.Fired -> {
+                            firedDialog = event.business
+                        }
+
+                        is BoardUiAction.ConfirmSellingAllBusiness -> {
+                            confirmSellingAllBusinessDialog = event.business
+                        }
+
+                        is BoardUiAction.HighRiskPlayed -> {
+                            investmentResultDialog = event.outcome.dice to event.outcome.payout
+                                .let { if (it > 0) it else -event.outcome.stake }
+                        }
+
+                        is BoardUiAction.MediumRiskPlayed -> {
+                            investmentResultDialog = event.outcome.dice to event.outcome.payout
+                                .let { if (it > 0) it else -event.outcome.stake }
+                        }
+
+                        is BoardUiAction.FundsCapitalized -> {
+                            capitalizedDialog = event.profit
+                        }
+
+                        is BoardUiAction.TaxInspectionPaid -> {
+                            taxInspectionBribeDialog = event.amount
+                        }
+
+                        is BoardUiAction.InflationRaised -> {
+                            inflationRaisedDialog = event.index
+                        }
+
+                        is BoardUiAction.ScamResolved -> {
+                            scamResolvedDialog = event
+                        }
+
+                        is BoardUiAction.MarketCrashed -> {
+                            marketCrashDialog = event.lostValue
+                        }
+
+                        is BoardUiAction.PlayerBankrupt -> {
+                            bankruptcyDialog = event
+                        }
+
+                        is BoardUiAction.DepositWithdraw -> {
+                            depositWithdrawDialog = event.balance
+                        }
+
+                        is BoardUiAction.LoanAdded -> {
+                            loanAddedDialog = event.balance
+                        }
+
+                        is BoardUiAction.ReceivedCash -> {
+                            receivedCashDialog = event
+                        }
+
+                        is BoardUiAction.AddCash -> Unit
+
+                        is BoardUiAction.SubCash -> Unit
+
+                        is BoardUiAction.BankruptBusiness -> {
+                            bankruptBusinessDialog = event.business
+                        }
+
+                        BoardUiAction.CongratulationsWithBaby -> {
+                            congratulationsWithBabyDialog = true
+                        }
+
+                        BoardUiAction.CongratulationsWithMarriage -> {
+                            congratulationsWithMarriageDialog = true
+                        }
+
+                        BoardUiAction.YouDivorced -> {
+                            youDivorcedDialog = true
+                        }
+
+                        is BoardUiAction.PlayerDivorced -> {
+                            playerDivorcedDialog = event.playerName
+                        }
+
+                        is BoardUiAction.PlayerHadBaby -> {
+                            playerHadBabyDialog = event.playerName to event.babies
+                        }
+
+                        is BoardUiAction.PlayerMarried -> {
+                            playerMarriedDialog = event.playerName
+                        }
+
+                        is BoardUiAction.Resignation -> {
+                            resignationDialog = event.business
+                        }
+
+                        BoardUiAction.BidBusinessAuctionSuccessBuy -> {
+                            simpleDialog = Res.string.bidBusinessAuctionSuccessBuy
+                        }
+
+                        BoardUiAction.BidEstateAuctionSuccessBuy -> {
+                            simpleDialog = Res.string.bidEstateAuctionSuccessBuy
+                        }
+
+                        BoardUiAction.BidLandAuctionSuccessBuy -> {
+                            simpleDialog = Res.string.bidLandAuctionSuccessBuy
+                        }
+
+                        BoardUiAction.BidSharesAuctionSuccessBuy -> {
+                            simpleDialog = Res.string.bidSharesAuctionSuccessBuy
+                        }
+
+                        BoardUiAction.BidShoppingAuctionSuccessBuy -> {
+                            simpleDialog = Res.string.bidShoppingAuctionSuccessBuy
+                        }
+
+                        BoardUiAction.DreamOffered -> {
+                            dreamOfferedDialog = true
+                        }
+
+                        is BoardUiAction.PlayerWon -> {
+                            victoryDialog = event
+                        }
+
+                        BoardUiAction.ServerRequestFailed -> {
+                            serverRequestFailedDialog = true
+                        }
+                    }
+                }
+            }
+            if (serverRequestFailedDialog) {
+                DesignMessageDialog(
+                    onDismissRequest = { serverRequestFailedDialog = false },
+                    title = stringResource(Res.string.connection_failed),
+                    message = stringResource(Res.string.server_request_failed),
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { serverRequestFailedDialog = false },
+                )
+            }
+            inflationRaisedDialog?.let { index ->
+                DesignMessageDialog(
+                    onDismissRequest = { inflationRaisedDialog = null },
+                    title = stringResource(Res.string.inflation_raised_title),
+                    message = stringResource(
+                        Res.string.inflation_raised_message,
+                        index.cumulativeInflationPercent.toString(),
+                        (index.salaryIndexPercent - NEUTRAL_INDEX_PERCENT).toString(),
+                    ),
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { inflationRaisedDialog = null },
+                )
+            }
+            scamResolvedDialog?.let { outcome ->
+                DesignMessageDialog(
+                    onDismissRequest = { scamResolvedDialog = null },
+                    title = stringResource(Res.string.scam_offer),
+                    message = if (outcome.received > 0) {
+                        stringResource(
+                            Res.string.scam_paid,
+                            outcome.paid.formatAmount(),
+                            outcome.received.formatAmount(),
                         )
-                        Text(
-                            text = stringResource(Res.string.reconnecting_to_server_hint),
-                            style = Design.type.body,
-                            color = designColors.scaffold.onSurfaceMuted,
+                    } else {
+                        stringResource(Res.string.scam_lost, outcome.paid.formatAmount())
+                    },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { scamResolvedDialog = null },
+                )
+            }
+            bankruptcyDialog?.let { bankruptcy ->
+                DesignMessageDialog(
+                    onDismissRequest = { bankruptcyDialog = null },
+                    title = stringResource(Res.string.bankruptcy),
+                    message = if (bankruptcy.remainingDebt > 0) {
+                        stringResource(
+                            Res.string.bankruptcy_with_debt,
+                            bankruptcy.liquidatedValue.formatAmount(),
+                            bankruptcy.repaidDebt.formatAmount(),
+                            bankruptcy.remainingDebt.formatAmount(),
                         )
-                    }
-                }
+                    } else {
+                        stringResource(
+                            Res.string.bankruptcy_settled,
+                            bankruptcy.liquidatedValue.formatAmount(),
+                            bankruptcy.repaidDebt.formatAmount(),
+                        )
+                    },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { bankruptcyDialog = null },
+                )
             }
-            NavigationBackButton(
-                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
-                onClick = ::requestExit,
-            )
-        }
-
-        if (exitRequested.value) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.confirm_leave_board),
-                message = stringResource(Res.string.leave_board_warning),
-                onDismissRequest = { exitRequested.value = false },
-                confirmLabel = stringResource(Res.string.exit),
-                onConfirm = {
-                    exitRequested.value = false
-                    navigator.returnToBoardList()
-                },
-                dismissLabel = stringResource(Res.string.cancel),
-                onDismissAction = { exitRequested.value = false },
-            )
-        }
-
-        var confirmDismissalDialog: Business? by remember { mutableStateOf(null) }
-        var firedDialog: Business? by remember { mutableStateOf(null) }
-        var confirmSellingAllBusinessDialog: Business? by remember { mutableStateOf(null) }
-        var bankruptBusinessDialog: Business? by remember { mutableStateOf(null) }
-        var congratulationsWithBabyDialog by remember { mutableStateOf(false) }
-        var congratulationsWithMarriageDialog by remember { mutableStateOf(false) }
-        var playerDivorcedDialog: String? by remember { mutableStateOf(null) }
-        var playerHadBabyDialog: Pair<String, Long>? by remember { mutableStateOf(null) }
-        var playerMarriedDialog: String? by remember { mutableStateOf(null) }
-        var youDivorcedDialog by remember { mutableStateOf(false) }
-        var resignationDialog: Business? by remember { mutableStateOf(null) }
-        var depositWithdrawDialog by remember { mutableStateOf(0L) }
-        var investmentResultDialog: Pair<Int, Long>? by remember { mutableStateOf(null) }
-        var capitalizedDialog by remember { mutableStateOf(0L) }
-        var taxInspectionBribeDialog by remember { mutableStateOf(0L) }
-        var inflationRaisedDialog by remember { mutableStateOf<EconomyIndex?>(null) }
-        var scamResolvedDialog by remember { mutableStateOf<BoardUiAction.ScamResolved?>(null) }
-        var marketCrashDialog by remember { mutableStateOf(0L) }
-        var loanAddedDialog by remember { mutableStateOf(0L) }
-        var simpleDialog by remember { mutableStateOf(Res.string.app_name) }
-        var bankruptcyDialog by remember { mutableStateOf<BoardUiAction.PlayerBankrupt?>(null) }
-        var receivedCashDialog by remember { mutableStateOf<BoardUiAction.ReceivedCash?>(null) }
-        var dreamOfferedDialog by remember { mutableStateOf(false) }
-        var victoryDialog by remember { mutableStateOf<BoardUiAction.PlayerWon?>(null) }
-        var serverRequestFailedDialog by remember { mutableStateOf(false) }
-        LaunchedEffect(state.canBuyDream) {
-            if (state.canBuyDream) {
-                dreamOfferedDialog = true
+            if (marketCrashDialog > 0) {
+                DesignMessageDialog(
+                    onDismissRequest = { marketCrashDialog = 0 },
+                    title = stringResource(Res.string.market_crash),
+                    message = stringResource(Res.string.market_crash_loss, marketCrashDialog.formatAmount()),
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { marketCrashDialog = 0 },
+                )
             }
-        }
-        LaunchedEffect(Unit) {
-            vm.init(player)
-            vm.actions.collect { event ->
-                when (event) {
-                    is BoardUiAction.ConfirmDismissal -> {
-                        confirmDismissalDialog = event.business
-                    }
-
-                    is BoardUiAction.Fired -> {
-                        firedDialog = event.business
-                    }
-
-                    is BoardUiAction.ConfirmSellingAllBusiness -> {
-                        confirmSellingAllBusinessDialog = event.business
-                    }
-
-                    is BoardUiAction.HighRiskPlayed -> {
-                        investmentResultDialog = event.outcome.dice to event.outcome.payout
-                            .let { if (it > 0) it else -event.outcome.stake }
-                    }
-
-                    is BoardUiAction.MediumRiskPlayed -> {
-                        investmentResultDialog = event.outcome.dice to event.outcome.payout
-                            .let { if (it > 0) it else -event.outcome.stake }
-                    }
-
-                    is BoardUiAction.FundsCapitalized -> {
-                        capitalizedDialog = event.profit
-                    }
-
-                    is BoardUiAction.TaxInspectionPaid -> {
-                        taxInspectionBribeDialog = event.amount
-                    }
-
-                    is BoardUiAction.InflationRaised -> {
-                        inflationRaisedDialog = event.index
-                    }
-
-                    is BoardUiAction.ScamResolved -> {
-                        scamResolvedDialog = event
-                    }
-
-                    is BoardUiAction.MarketCrashed -> {
-                        marketCrashDialog = event.lostValue
-                    }
-
-                    is BoardUiAction.PlayerBankrupt -> {
-                        bankruptcyDialog = event
-                    }
-
-                    is BoardUiAction.DepositWithdraw -> {
-                        depositWithdrawDialog = event.balance
-                    }
-
-                    is BoardUiAction.LoanAdded -> {
-                        loanAddedDialog = event.balance
-                    }
-
-                    is BoardUiAction.ReceivedCash -> {
-                        receivedCashDialog = event
-                    }
-
-                    is BoardUiAction.AddCash -> Unit
-
-                    is BoardUiAction.SubCash -> Unit
-
-                    is BoardUiAction.BankruptBusiness -> {
-                        bankruptBusinessDialog = event.business
-                    }
-
-                    BoardUiAction.CongratulationsWithBaby -> {
-                        congratulationsWithBabyDialog = true
-                    }
-
-                    BoardUiAction.CongratulationsWithMarriage -> {
-                        congratulationsWithMarriageDialog = true
-                    }
-
-                    BoardUiAction.YouDivorced -> {
-                        youDivorcedDialog = true
-                    }
-
-                    is BoardUiAction.PlayerDivorced -> {
-                        playerDivorcedDialog = event.playerName
-                    }
-
-                    is BoardUiAction.PlayerHadBaby -> {
-                        playerHadBabyDialog = event.playerName to event.babies
-                    }
-
-                    is BoardUiAction.PlayerMarried -> {
-                        playerMarriedDialog = event.playerName
-                    }
-
-                    is BoardUiAction.Resignation -> {
-                        resignationDialog = event.business
-                    }
-
-                    BoardUiAction.BidBusinessAuctionSuccessBuy -> {
-                        simpleDialog = Res.string.bidBusinessAuctionSuccessBuy
-                    }
-
-                    BoardUiAction.BidEstateAuctionSuccessBuy -> {
-                        simpleDialog = Res.string.bidEstateAuctionSuccessBuy
-                    }
-
-                    BoardUiAction.BidLandAuctionSuccessBuy -> {
-                        simpleDialog = Res.string.bidLandAuctionSuccessBuy
-                    }
-
-                    BoardUiAction.BidSharesAuctionSuccessBuy -> {
-                        simpleDialog = Res.string.bidSharesAuctionSuccessBuy
-                    }
-
-                    BoardUiAction.BidShoppingAuctionSuccessBuy -> {
-                        simpleDialog = Res.string.bidShoppingAuctionSuccessBuy
-                    }
-
-                    BoardUiAction.DreamOffered -> {
-                        dreamOfferedDialog = true
-                    }
-
-                    is BoardUiAction.PlayerWon -> {
-                        victoryDialog = event
-                    }
-
-                    BoardUiAction.ServerRequestFailed -> {
-                        serverRequestFailedDialog = true
-                    }
-                }
+            if (taxInspectionBribeDialog > 0) {
+                DesignMessageDialog(
+                    onDismissRequest = { taxInspectionBribeDialog = 0 },
+                    title = stringResource(Res.string.tax_inspection),
+                    message = stringResource(
+                        Res.string.tax_inspection_bribe,
+                        taxInspectionBribeDialog.formatAmount(),
+                    ),
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { taxInspectionBribeDialog = 0 },
+                )
             }
-        }
-        if (serverRequestFailedDialog) {
-            DesignMessageDialog(
-                onDismissRequest = { serverRequestFailedDialog = false },
-                title = stringResource(Res.string.connection_failed),
-                message = stringResource(Res.string.server_request_failed),
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { serverRequestFailedDialog = false },
-            )
-        }
-        inflationRaisedDialog?.let { index ->
-            DesignMessageDialog(
-                onDismissRequest = { inflationRaisedDialog = null },
-                title = stringResource(Res.string.inflation_raised_title),
-                message = stringResource(
-                    Res.string.inflation_raised_message,
-                    index.cumulativeInflationPercent.toString(),
-                    (index.salaryIndexPercent - NEUTRAL_INDEX_PERCENT).toString(),
-                ),
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { inflationRaisedDialog = null },
-            )
-        }
-        scamResolvedDialog?.let { outcome ->
-            DesignMessageDialog(
-                onDismissRequest = { scamResolvedDialog = null },
-                title = stringResource(Res.string.scam_offer),
-                message = if (outcome.received > 0) {
-                    stringResource(
-                        Res.string.scam_paid,
-                        outcome.paid.formatAmount(),
-                        outcome.received.formatAmount(),
-                    )
-                } else {
-                    stringResource(Res.string.scam_lost, outcome.paid.formatAmount())
-                },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { scamResolvedDialog = null },
-            )
-        }
-        bankruptcyDialog?.let { bankruptcy ->
-            DesignMessageDialog(
-                onDismissRequest = { bankruptcyDialog = null },
-                title = stringResource(Res.string.bankruptcy),
-                message = if (bankruptcy.remainingDebt > 0) {
-                    stringResource(
-                        Res.string.bankruptcy_with_debt,
-                        bankruptcy.liquidatedValue.formatAmount(),
-                        bankruptcy.repaidDebt.formatAmount(),
-                        bankruptcy.remainingDebt.formatAmount(),
-                    )
-                } else {
-                    stringResource(
-                        Res.string.bankruptcy_settled,
-                        bankruptcy.liquidatedValue.formatAmount(),
-                        bankruptcy.repaidDebt.formatAmount(),
-                    )
-                },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { bankruptcyDialog = null },
-            )
-        }
-        if (marketCrashDialog > 0) {
-            DesignMessageDialog(
-                onDismissRequest = { marketCrashDialog = 0 },
-                title = stringResource(Res.string.market_crash),
-                message = stringResource(Res.string.market_crash_loss, marketCrashDialog.formatAmount()),
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { marketCrashDialog = 0 },
-            )
-        }
-        if (taxInspectionBribeDialog > 0) {
-            DesignMessageDialog(
-                onDismissRequest = { taxInspectionBribeDialog = 0 },
-                title = stringResource(Res.string.tax_inspection),
-                message = stringResource(
-                    Res.string.tax_inspection_bribe,
-                    taxInspectionBribeDialog.formatAmount(),
-                ),
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { taxInspectionBribeDialog = 0 },
-            )
-        }
-        confirmDismissalDialog?.let { business ->
-            DesignMessageDialog(
-                title = stringResource(Res.string.fire_from_job),
-                message = stringResource(
-                    Res.string.lose_job_on_second_business_with_salary,
-                    state.player.card.salary.formatAmount(),
-                ),
-                onDismissRequest = { confirmDismissalDialog = null },
-                confirmLabel = stringResource(Res.string.resign),
-                onConfirm = {
-                    vm.dismissalConfirmed(business)
-                    confirmDismissalDialog = null
-                },
-                dismissLabel = stringResource(Res.string.cancel),
-                onDismissAction = {
-                    vm.pass()
-                    confirmDismissalDialog = null
-                },
-            )
-        }
-        firedDialog?.let { business ->
-            DesignMessageDialog(
-                title = stringResource(Res.string.fire_from_job),
-                message = stringResource(
-                    Res.string.lose_job_on_second_business_with_salary,
-                    business.profit.formatAmount(),
-                ),
-                onDismissRequest = { firedDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { firedDialog = null },
-            )
-        }
-        confirmSellingAllBusinessDialog?.let { business ->
-            DesignMessageDialog(
-                title = stringResource(Res.string.buy_business_title),
-                message = stringResource(
-                    Res.string.need_sell_all_businesses_with_sum,
-                    state.player.businesses.sumOf { it.price }.formatAmount(),
-                ),
-                onDismissRequest = { confirmSellingAllBusinessDialog = null },
-                confirmLabel = stringResource(Res.string.buy),
-                onConfirm = {
-                    vm.sellingAllBusinessConfirmed(business)
-                    confirmSellingAllBusinessDialog = null
-                },
-                dismissLabel = stringResource(Res.string.cancel),
-                onDismissAction = {
-                    vm.pass()
-                    confirmSellingAllBusinessDialog = null
-                },
-            )
-        }
+            confirmDismissalDialog?.let { business ->
+                DesignMessageDialog(
+                    title = stringResource(Res.string.fire_from_job),
+                    message = stringResource(
+                        Res.string.lose_job_on_second_business_with_salary,
+                        state.player.card.salary.formatAmount(),
+                    ),
+                    onDismissRequest = { confirmDismissalDialog = null },
+                    confirmLabel = stringResource(Res.string.resign),
+                    onConfirm = {
+                        vm.dismissalConfirmed(business)
+                        confirmDismissalDialog = null
+                    },
+                    dismissLabel = stringResource(Res.string.cancel),
+                    onDismissAction = {
+                        vm.pass()
+                        confirmDismissalDialog = null
+                    },
+                )
+            }
+            firedDialog?.let { business ->
+                DesignMessageDialog(
+                    title = stringResource(Res.string.fire_from_job),
+                    message = stringResource(
+                        Res.string.lose_job_on_second_business_with_salary,
+                        business.profit.formatAmount(),
+                    ),
+                    onDismissRequest = { firedDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { firedDialog = null },
+                )
+            }
+            confirmSellingAllBusinessDialog?.let { business ->
+                DesignMessageDialog(
+                    title = stringResource(Res.string.buy_business_title),
+                    message = stringResource(
+                        Res.string.need_sell_all_businesses_with_sum,
+                        state.player.businesses.sumOf { it.price }.formatAmount(),
+                    ),
+                    onDismissRequest = { confirmSellingAllBusinessDialog = null },
+                    confirmLabel = stringResource(Res.string.buy),
+                    onConfirm = {
+                        vm.sellingAllBusinessConfirmed(business)
+                        confirmSellingAllBusinessDialog = null
+                    },
+                    dismissLabel = stringResource(Res.string.cancel),
+                    onDismissAction = {
+                        vm.pass()
+                        confirmSellingAllBusinessDialog = null
+                    },
+                )
+            }
 
-        if (simpleDialog != Res.string.app_name) {
-            DesignMessageDialog(
-                message = stringResource(simpleDialog),
-                onDismissRequest = { simpleDialog = Res.string.app_name },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { simpleDialog = Res.string.app_name },
-            )
-        }
-        investmentResultDialog?.let { (dice, amount) ->
-            DesignMessageDialog(
-                title = stringResource(Res.string.investments),
-                message = if (amount > 0) {
-                    stringResource(Res.string.investment_win, dice.toString(), amount.formatAmount())
-                } else {
-                    stringResource(Res.string.investment_lose, dice.toString(), (-amount).formatAmount())
-                },
-                onDismissRequest = { investmentResultDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { investmentResultDialog = null },
-            )
-        }
-        if (capitalizedDialog != 0L) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.investments),
-                message = stringResource(Res.string.funds_capitalized, capitalizedDialog.formatAmount()),
-                onDismissRequest = { capitalizedDialog = 0 },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { capitalizedDialog = 0 },
-            )
-        }
-        if (depositWithdrawDialog != 0L) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.attention),
-                message = stringResource(
-                    Res.string.not_enough_cash_taken_from_deposit,
-                    depositWithdrawDialog.formatAmount(),
-                ),
-                onDismissRequest = { depositWithdrawDialog = 0 },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { depositWithdrawDialog = 0 },
-            )
-        }
-        if (loanAddedDialog != 0L) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.attention),
-                message = stringResource(Res.string.not_enough_cash_loan_taken, loanAddedDialog.formatAmount()),
-                onDismissRequest = { loanAddedDialog = 0 },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { loanAddedDialog = 0 },
-            )
-        }
-        val receivedCash = receivedCashDialog
-        if (receivedCash != null) {
-            val player = players.collectAsState().value.find { it.id == receivedCash.receiverId }
-            DesignMessageDialog(
-                message = stringResource(
-                    Res.string.cash_received_amount,
-                    player?.card?.name ?: "Incognito",
-                    receivedCash.amount,
-                ),
-                onDismissRequest = { receivedCashDialog = null },
-                confirmLabel = stringResource(Res.string.great),
-                onConfirm = { receivedCashDialog = null },
-            )
-        }
-        bankruptBusinessDialog?.let { business ->
-            DesignMessageDialog(
-                message = stringResource(
-                    Res.string.business_bankruptcy,
-                    business.name,
-                    business.profit.formatAmount(),
-                ),
-                onDismissRequest = { bankruptBusinessDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { bankruptBusinessDialog = null },
-            )
-        }
-        if (congratulationsWithBabyDialog) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.сongratulations),
-                message = stringResource(
-                    Res.string.congratulationsWithBaby,
-                    state.player.config.childBenefit.formatAmount(),
-                ),
-                onDismissRequest = { congratulationsWithBabyDialog = false },
-                confirmLabel = stringResource(Res.string.great),
-                onConfirm = { congratulationsWithBabyDialog = false },
-            )
-        }
-        if (congratulationsWithMarriageDialog) {
-            DesignMessageDialog(
-                title = stringResource(Res.string.сongratulations),
-                message = stringResource(Res.string.congratulationsWithMarriage),
-                onDismissRequest = { congratulationsWithMarriageDialog = false },
-                confirmLabel = stringResource(Res.string.great),
-                onConfirm = { congratulationsWithMarriageDialog = false },
-            )
-        }
-        if (youDivorcedDialog) {
-            DesignMessageDialog(
-                message = stringResource(Res.string.youDivorced),
-                onDismissRequest = { youDivorcedDialog = false },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { youDivorcedDialog = false },
-            )
-        }
-        playerDivorcedDialog?.let { playerName ->
-            DesignMessageDialog(
-                message = stringResource(Res.string.playerDivorced, playerName),
-                onDismissRequest = { playerDivorcedDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { playerDivorcedDialog = null },
-            )
-        }
-        playerHadBabyDialog?.let { (playerName, babies) ->
-            DesignMessageDialog(
-                title = stringResource(Res.string.kids),
-                message = stringResource(Res.string.playerHadBaby, playerName, babies),
-                onDismissRequest = { playerHadBabyDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { playerHadBabyDialog = null },
-            )
-        }
-        playerMarriedDialog?.let { playerName ->
-            DesignMessageDialog(
-                title = stringResource(Res.string.marriage),
-                message = stringResource(Res.string.playerMarried, playerName),
-                onDismissRequest = { playerMarriedDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { playerMarriedDialog = null },
-            )
-        }
-        resignationDialog?.let { business ->
-            DesignMessageDialog(
-                message = stringResource(Res.string.resignation, business.profit),
-                onDismissRequest = { resignationDialog = null },
-                confirmLabel = stringResource(Res.string.ok),
-                onConfirm = { resignationDialog = null },
-            )
-        }
-        if (dreamOfferedDialog) {
-            val dream = state.board.dreamById(state.currentDream?.id, Locale.current.language)
-            val canPay = dream != null && state.canPay(dream.price)
-            DesignDreamDialog(
-                dream = dream,
-                canPay = canPay,
-                onBuy = {
-                    vm.buyDream()
-                    dreamOfferedDialog = false
-                },
-                onPass = {
-                    vm.pass()
-                    dreamOfferedDialog = false
-                },
-            )
-        }
-        val inspectedDreamId by vm.inspectedDreamId.collectAsState()
-        val inspectedDream = inspectedDreamId?.let { dreamId ->
-            state.board.dreamById(dreamId, Locale.current.language)
-        }
-        inspectedDream?.let { dream ->
-            val allPlayers by players.collectAsState()
-            DesignDreamDetailsDialog(
-                dream = dream,
-                selectors = allPlayers.dreamSelectors(dream.id),
-                currentPlayerId = state.player.id,
-                isPurchased = dream.id in state.board.purchasedDreamIds,
-                canSelect = state.board.canSelectDream(dream.id, state.player.id, allPlayers),
-                onSelect = { vm.selectDream(dream.id) },
-                onDismiss = { vm.closeInspectedDream() },
-            )
-        }
-        victoryDialog?.let { victory ->
-            val bottomSheetNavigator = LocalBottomSheetNavigator.current
-            DesignMessageDialog(
-                title = stringResource(Res.string.victory),
-                message = if (victory.isCurrentPlayer) {
-                    stringResource(Res.string.you_won)
-                } else {
-                    stringResource(Res.string.player_won, victory.playerName)
-                },
-                onDismissRequest = { victoryDialog = null },
-                confirmLabel = stringResource(Res.string.debrief_open),
-                onConfirm = {
-                    victoryDialog = null
-                    bottomSheetNavigator.show(DebriefScreen(vm))
-                },
-                dismissLabel = stringResource(Res.string.great),
-                onDismissAction = { victoryDialog = null },
-            )
+            if (simpleDialog != Res.string.app_name) {
+                DesignMessageDialog(
+                    message = stringResource(simpleDialog),
+                    onDismissRequest = { simpleDialog = Res.string.app_name },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { simpleDialog = Res.string.app_name },
+                )
+            }
+            investmentResultDialog?.let { (dice, amount) ->
+                DesignMessageDialog(
+                    title = stringResource(Res.string.investments),
+                    message = if (amount > 0) {
+                        stringResource(Res.string.investment_win, dice.toString(), amount.formatAmount())
+                    } else {
+                        stringResource(Res.string.investment_lose, dice.toString(), (-amount).formatAmount())
+                    },
+                    onDismissRequest = { investmentResultDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { investmentResultDialog = null },
+                )
+            }
+            if (capitalizedDialog != 0L) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.investments),
+                    message = stringResource(Res.string.funds_capitalized, capitalizedDialog.formatAmount()),
+                    onDismissRequest = { capitalizedDialog = 0 },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { capitalizedDialog = 0 },
+                )
+            }
+            if (depositWithdrawDialog != 0L) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.attention),
+                    message = stringResource(
+                        Res.string.not_enough_cash_taken_from_deposit,
+                        depositWithdrawDialog.formatAmount(),
+                    ),
+                    onDismissRequest = { depositWithdrawDialog = 0 },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { depositWithdrawDialog = 0 },
+                )
+            }
+            if (loanAddedDialog != 0L) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.attention),
+                    message = stringResource(Res.string.not_enough_cash_loan_taken, loanAddedDialog.formatAmount()),
+                    onDismissRequest = { loanAddedDialog = 0 },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { loanAddedDialog = 0 },
+                )
+            }
+            val receivedCash = receivedCashDialog
+            if (receivedCash != null) {
+                val player = LocalBoardPlayers.current.collectAsState().value.find { it.id == receivedCash.receiverId }
+                DesignMessageDialog(
+                    message = stringResource(
+                        Res.string.cash_received_amount,
+                        player?.card?.name ?: "Incognito",
+                        receivedCash.amount,
+                    ),
+                    onDismissRequest = { receivedCashDialog = null },
+                    confirmLabel = stringResource(Res.string.great),
+                    onConfirm = { receivedCashDialog = null },
+                )
+            }
+            bankruptBusinessDialog?.let { business ->
+                DesignMessageDialog(
+                    message = stringResource(
+                        Res.string.business_bankruptcy,
+                        business.name,
+                        business.profit.formatAmount(),
+                    ),
+                    onDismissRequest = { bankruptBusinessDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { bankruptBusinessDialog = null },
+                )
+            }
+            if (congratulationsWithBabyDialog) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.сongratulations),
+                    message = stringResource(
+                        Res.string.congratulationsWithBaby,
+                        state.player.config.childBenefit.formatAmount(),
+                    ),
+                    onDismissRequest = { congratulationsWithBabyDialog = false },
+                    confirmLabel = stringResource(Res.string.great),
+                    onConfirm = { congratulationsWithBabyDialog = false },
+                )
+            }
+            if (congratulationsWithMarriageDialog) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.сongratulations),
+                    message = stringResource(Res.string.congratulationsWithMarriage),
+                    onDismissRequest = { congratulationsWithMarriageDialog = false },
+                    confirmLabel = stringResource(Res.string.great),
+                    onConfirm = { congratulationsWithMarriageDialog = false },
+                )
+            }
+            if (youDivorcedDialog) {
+                DesignMessageDialog(
+                    message = stringResource(Res.string.youDivorced),
+                    onDismissRequest = { youDivorcedDialog = false },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { youDivorcedDialog = false },
+                )
+            }
+            playerDivorcedDialog?.let { playerName ->
+                DesignMessageDialog(
+                    message = stringResource(Res.string.playerDivorced, playerName),
+                    onDismissRequest = { playerDivorcedDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { playerDivorcedDialog = null },
+                )
+            }
+            playerHadBabyDialog?.let { (playerName, babies) ->
+                DesignMessageDialog(
+                    title = stringResource(Res.string.kids),
+                    message = stringResource(Res.string.playerHadBaby, playerName, babies),
+                    onDismissRequest = { playerHadBabyDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { playerHadBabyDialog = null },
+                )
+            }
+            playerMarriedDialog?.let { playerName ->
+                DesignMessageDialog(
+                    title = stringResource(Res.string.marriage),
+                    message = stringResource(Res.string.playerMarried, playerName),
+                    onDismissRequest = { playerMarriedDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { playerMarriedDialog = null },
+                )
+            }
+            resignationDialog?.let { business ->
+                DesignMessageDialog(
+                    message = stringResource(Res.string.resignation, business.profit),
+                    onDismissRequest = { resignationDialog = null },
+                    confirmLabel = stringResource(Res.string.ok),
+                    onConfirm = { resignationDialog = null },
+                )
+            }
+            if (dreamOfferedDialog) {
+                val dream = state.board.dreamById(state.currentDream?.id, Locale.current.language)
+                val canPay = dream != null && state.canPay(dream.price)
+                DesignDreamDialog(
+                    dream = dream,
+                    canPay = canPay,
+                    onBuy = {
+                        vm.buyDream()
+                        dreamOfferedDialog = false
+                    },
+                    onPass = {
+                        vm.pass()
+                        dreamOfferedDialog = false
+                    },
+                )
+            }
+            val inspectedDreamId by vm.inspectedDreamId.collectAsState()
+            val inspectedDream = inspectedDreamId?.let { dreamId ->
+                state.board.dreamById(dreamId, Locale.current.language)
+            }
+            inspectedDream?.let { dream ->
+                val allPlayers by LocalBoardPlayers.current.collectAsState()
+                DesignDreamDetailsDialog(
+                    dream = dream,
+                    selectors = allPlayers.dreamSelectors(dream.id),
+                    currentPlayerId = state.player.id,
+                    isPurchased = dream.id in state.board.purchasedDreamIds,
+                    canSelect = state.board.canSelectDream(dream.id, state.player.id, allPlayers),
+                    onSelect = { vm.selectDream(dream.id) },
+                    onDismiss = { vm.closeInspectedDream() },
+                )
+            }
+            victoryDialog?.let { victory ->
+                val bottomSheetNavigator = LocalBottomSheetNavigator.current
+                DesignMessageDialog(
+                    title = stringResource(Res.string.victory),
+                    message = if (victory.isCurrentPlayer) {
+                        stringResource(Res.string.you_won)
+                    } else {
+                        stringResource(Res.string.player_won, victory.playerName)
+                    },
+                    onDismissRequest = { victoryDialog = null },
+                    confirmLabel = stringResource(Res.string.debrief_open),
+                    onConfirm = {
+                        victoryDialog = null
+                        bottomSheetNavigator.show(DebriefScreen(vm))
+                    },
+                    dismissLabel = stringResource(Res.string.great),
+                    onDismissAction = { victoryDialog = null },
+                )
+            }
         }
     }
 }

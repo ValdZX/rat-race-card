@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.logic.players
+import kotlinx.coroutines.flow.MutableStateFlow
 import ua.vald_zx.game.rat.race.card.screen.board.calculateBoardLayout
 import ua.vald_zx.game.rat.race.card.shared.Business
 import ua.vald_zx.game.rat.race.card.shared.BusinessType
@@ -38,6 +38,8 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class DesignTokenBubbleTest {
+
+    private val players = MutableStateFlow(emptyList<Player>())
 
     private val board = DpSize(960.dp, 700.dp)
 
@@ -146,7 +148,7 @@ class DesignTokenBubbleTest {
             )
         )
         setContent {
-            InitPreviewWithVm { vm ->
+            InitPreviewWithVm(players) { vm ->
                 BottomSheetNavigator {
                     AppTheme(forceDark = true) {
                         val focus = rememberCellFocus()

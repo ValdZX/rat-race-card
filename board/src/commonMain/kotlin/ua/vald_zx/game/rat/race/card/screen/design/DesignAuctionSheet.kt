@@ -20,7 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.design.*
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.shared.Auction
 import ua.vald_zx.game.rat.race.card.shared.Bid
@@ -294,7 +294,8 @@ private fun BidList(
 @Composable
 private fun BidRow(bid: Bid, auction: Auction, sellEnabled: Boolean, onSell: (Bid) -> Unit) {
     val colors = Design.colors
-    val bidder = remember(bid.playerId) { players.value.find { it.id == bid.playerId } }
+    val roster = LocalBoardPlayers.current
+    val bidder = remember(bid.playerId, roster) { roster.value.find { it.id == bid.playerId } }
     val enoughShares = auction !is Auction.SharesAuction || auction.shares.count >= bid.count
     Row(
         modifier = Modifier

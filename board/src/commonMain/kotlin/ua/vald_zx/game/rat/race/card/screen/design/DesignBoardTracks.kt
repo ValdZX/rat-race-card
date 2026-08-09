@@ -45,7 +45,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.design.*
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.board.BoardLayout
 import ua.vald_zx.game.rat.race.card.screen.board.Place
@@ -108,7 +108,7 @@ fun BoxScope.DesignBoardTracks(
     }
     val onStart = { vm.capitalizeFunds() }
     val locale = Locale.current.language
-    val allPlayers by players.collectAsState()
+    val allPlayers by LocalBoardPlayers.current.collectAsState()
     val dreams = DreamCellContext(
         dream = { dreamId -> state.board.dreamById(dreamId, locale) },
         selectors = { dreamId -> allPlayers.dreamSelectors(dreamId) },

@@ -39,7 +39,7 @@ import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.design.DesignToggleRow
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
-import ua.vald_zx.game.rat.race.card.logic.players
+import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resources.Res
 import ua.vald_zx.game.rat.race.card.resources.dark_theme
 import ua.vald_zx.game.rat.race.card.resources.language
@@ -56,7 +56,7 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
     @Composable
     override fun Content() {
         val state by vm.uiState.collectAsState()
-        val allPlayers by players.collectAsState()
+        val allPlayers by LocalBoardPlayers.current.collectAsState()
         val coroutineScope = rememberCoroutineScope()
         var isDark by LocalThemeIsDark.current
         var selectedColor by remember(state.player.id) {
