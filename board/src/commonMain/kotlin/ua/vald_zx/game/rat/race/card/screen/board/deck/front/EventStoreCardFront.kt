@@ -280,13 +280,15 @@ private fun BoxWithConstraintsScope.SharesCardFront(
     val smallPadding = unitDp * 6
     Column(modifier = Modifier.padding(padding)) {
         Row {
-            Text(
-                text = card.name.ifBlank { stringResource(Res.string.shares) },
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
+            Column(modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding)) {
+                Text(
+                    text = card.name.ifBlank { stringResource(Res.string.shares) },
+                    fontSize = unitTS * 14,
+                    lineHeight = unitTS * 19,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (card.name.isNotBlank()) SharesCaption(unitTS)
+            }
             CardStamp(
                 glyph = state.board.shareTicker(card.sharesType),
                 unitTS = unitTS,

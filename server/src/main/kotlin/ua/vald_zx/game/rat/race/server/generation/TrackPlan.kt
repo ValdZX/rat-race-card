@@ -2,14 +2,16 @@ package ua.vald_zx.game.rat.race.server.generation
 
 import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
 import ua.vald_zx.game.rat.race.card.shared.BoardLayer
+import ua.vald_zx.game.rat.race.card.shared.CORNER_SLOTS
 import ua.vald_zx.game.rat.race.card.shared.CoreTrackIds
 import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
 import ua.vald_zx.game.rat.race.card.shared.TrackDefinition
+import ua.vald_zx.game.rat.race.card.shared.TrackVisualHint
 import ua.vald_zx.game.rat.race.card.shared.dreamSlotId
 import ua.vald_zx.game.rat.race.card.shared.ringFor
 import ua.vald_zx.game.rat.race.card.shared.seedFor
-import ua.vald_zx.game.rat.race.card.shared.slotDemand
+import ua.vald_zx.game.rat.race.card.shared.slotCost
 import ua.vald_zx.game.rat.race.card.shared.toCellInstance
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -69,19 +71,8 @@ private fun ring(
         .flatMap { (place, count) -> List(count) { place } }
         .shuffled(Random(world.seedFor("track-filler", layer.level)))
 
-    val places = MutableList<PlaceType?>(size) { null }
-    places[0] = PlaceType.Start
-    // Paydays are spread as evenly as the ring allows: bunched salaries would stall half a lap.
-    repeat(salaries) { index ->
-        val slot = ((index + 0.5) * size / salaries).roundToInt().coerceIn(1, size - 1)
-        places[places.freeSlotFrom(slot)] = PlaceType.Salary
-    }
-    var next = 0
-    places.indices.forEach { index ->
-        if (places[index] == null) places[index] = filler.getOrElse(next++) { PlaceType.Chance }
-    }
-
-    val resolved = places.filterNotNull().withDreamIds()
+    val seated = seatCorners(salaries - CORNER_COUNT, filler)
+    val resolved = seated.places.withDreamIds()
     val cells = resolved.mapIndexed { index, place ->
         place.toCellInstance("${layer.name.lowercase()}-$index")
     }
@@ -90,10 +81,103 @@ private fun ring(
             id = layer.trackIdOf(),
             order = layer.level,
             cells = cells,
-            visual = ringFor(cells.slotDemand()),
+            visual = seated.visual,
         ),
         places = resolved,
     )
+}
+
+private class SeatedRing(val places: List<PlaceType>, val visual: TrackVisualHint)
+
+/**
+ * A corner is drawn twice as large as an ordinary cell, so only a big cell belongs there, and the payday is
+ * the cell a lap is paced around. Corners take the first four paydays and the rest are spread along the
+ * sides between them; the ring is grown until everything seats.
+ */
+private fun seatCorners(salaries: Int, filler: List<PlaceType>): SeatedRing {
+    val demand = CORNER_COUNT * CORNER_SLOTS +
+            salaries.coerceAtLeast(0) * CORNER_SLOTS +
+            PlaceType.Start.slotCost +
+            filler.sumOf { it.slotCost }
+    var slots = demand
+    while (true) {
+        val visual = ringFor(slots)
+        seat(salaries.coerceAtLeast(0), filler, visual)?.let { return SeatedRing(it, visual) }
+        slots++
+    }
+}
+
+private fun seat(salaries: Int, filler: List<PlaceType>, visual: TrackVisualHint): List<PlaceType>? {
+    val budgets = visual.betweenCorners
+    val queue = ArrayDeque(filler)
+    val shares = shareOut(salaries, budgets)
+    val places = mutableListOf<PlaceType>()
+    budgets.forEachIndexed { index, budget ->
+        places += PlaceType.Salary
+        places += side(
+            budget = budget,
+            salaries = shares[index],
+            queue = queue,
+            // Players enter the ring on Start, so it takes the first seat after the opening corner.
+            lead = PlaceType.Start.takeIf { index == 0 },
+            mayEndShort = index == budgets.lastIndex,
+        )
+    }
+    return places.takeIf { queue.isEmpty() }
+}
+
+/** One side of the ring: its paydays split the run of filler between the corners into even stretches. */
+private fun side(
+    budget: Int,
+    salaries: Int,
+    queue: ArrayDeque<PlaceType>,
+    lead: PlaceType?,
+    mayEndShort: Boolean,
+): List<PlaceType> {
+    val fillerSlots = budget - salaries * CORNER_SLOTS
+    val places = mutableListOf<PlaceType>()
+    (0..salaries).forEach { run ->
+        var free = fillerSlots * (run + 1) / (salaries + 1) - fillerSlots * run / (salaries + 1)
+        if (run == 0 && lead != null) {
+            places += lead
+            free -= lead.slotCost
+        }
+        while (free > 0) {
+            val next = queue.removeFitting(free)
+            if (next == null && mayEndShort && queue.isEmpty()) break
+            places += next ?: PlaceType.Chance
+            free -= next?.slotCost ?: 1
+        }
+        if (run < salaries) places += PlaceType.Salary
+    }
+    return places
+}
+
+/**
+ * Paydays are dealt to the sides in proportion to their length. A rectangle has two long sides and two
+ * short ones, so a long side always takes at least one of its own: with only the corners it would stretch
+ * half again as far as the rest of the lap between two paydays.
+ */
+private fun shareOut(salaries: Int, budgets: List<Int>): List<Int> {
+    val slots = budgets.sum().coerceAtLeast(1)
+    val exact = budgets.map { it.toDouble() * salaries / slots }
+    val dealt = exact.map { it.toInt() }.toMutableList()
+    exact.indices.sortedByDescending { exact[it] - exact[it].toInt() }.forEach { index ->
+        if (dealt.sum() < salaries) dealt[index]++
+    }
+    return dealt.mapIndexed { index, count ->
+        val room = (budgets[index] - 1) / (CORNER_SLOTS + 1)
+        val onALongSide = if (budgets[index] * budgets.size > slots) 1 else 0
+        count.coerceAtLeast(onALongSide).coerceAtMost(room)
+    }
+}
+
+/** A big cell cannot straddle a corner, so a side with one slot left takes the next small cell instead. */
+private fun ArrayDeque<PlaceType>.removeFitting(free: Int): PlaceType? {
+    val head = firstOrNull() ?: return null
+    if (head.slotCost <= free) return removeFirst()
+    val fitting = indexOfFirst { it.slotCost <= free }
+    return if (fitting >= 0) removeAt(fitting) else null
 }
 
 private fun BoardLayer.trackIdOf() = when (this) {
@@ -202,6 +286,7 @@ private val OUTER_REQUIRED = setOf(
     PlaceType.Store,
 )
 
-private const val MIN_SALARY_CELLS = 3
+private const val CORNER_COUNT = 4
+private const val MIN_SALARY_CELLS = CORNER_COUNT
 private const val MIN_RING_CELLS = 24
 private const val RING_VARIATION = 0.08

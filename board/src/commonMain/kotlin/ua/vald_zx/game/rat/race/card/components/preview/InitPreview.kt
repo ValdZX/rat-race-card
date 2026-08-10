@@ -286,13 +286,14 @@ fun InitPreview(
 @Composable
 fun InitPreviewWithVm(
     players: StateFlow<List<Player>> = NO_PLAYERS,
+    board: Board? = null,
     content: @Composable (BoardViewModel) -> Unit
 ) {
     InitPreview {
         val vm: BoardViewModel = koinViewModel<BoardViewModel>(
             parameters = {
                 parametersOf(
-                    Board(
+                    board ?: Board(
                         name = "",
                         loanLimit = 0,
                         businessLimit = 0,

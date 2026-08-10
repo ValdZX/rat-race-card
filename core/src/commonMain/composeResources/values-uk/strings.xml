@@ -288,6 +288,9 @@
     <string name="estate_required">Потрібно купити маєток</string>
     <string name="transport_movement_bonus">Бонус до ходу за транспорт: автомобіль +1, літак +2</string>
     <string name="debug_tools">Інструменти відладки</string>
+    <string name="debug_decks">Колоди</string>
+    <string name="debug_empty_deck">Колода порожня</string>
+    <string name="debug_browse_decks">Переглянути колоди</string>
     <string name="debug_finances">Фінанси</string>
     <string name="debug_assets">Майно</string>
     <string name="debug_apply_changes">Застосувати зміни</string>

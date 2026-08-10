@@ -8,7 +8,6 @@ import ua.vald_zx.game.rat.race.card.shared.GeneratedChanceWeights
 import ua.vald_zx.game.rat.race.card.shared.GeneratedEventWeights
 import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.shopTiers
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -243,17 +242,13 @@ private class EconomyFormula(
         )
     }
 
-    private fun shoppingPrices(): Map<ShopType, List<Long>> {
-        val ceiling = SHOP_CEILING * difficulty.goals
-        val ratio = (ceiling / SHOP_FLOOR).pow(1.0 / (shopTiers.size - 1))
-        return shopTiers.mapIndexed { index, type ->
-            val centre = SHOP_FLOOR * ratio.pow(index)
-            type to distinctGeometricLadder(
-                lowest = units(centre * (1 - SHOP_SPREAD)),
-                highest = units(centre * (1 + SHOP_SPREAD)),
-                steps = 4,
-            )
-        }.toMap()
+    private fun shoppingPrices(): Map<ShopType, List<Long>> = shopTiers.associateWith { type ->
+        val centre = SHOP_CENTRES.getValue(type) * difficulty.goals
+        distinctGeometricLadder(
+            lowest = units(centre * (1 - SHOP_SPREAD)),
+            highest = units(centre * (1 + SHOP_SPREAD)),
+            steps = 4,
+        )
     }
 
     private fun chanceWeights() = GeneratedChanceWeights(
@@ -309,8 +304,19 @@ private const val TRANSPORT_SHARE = 0.13
 private const val CLOTH_SHARE = 0.10
 private const val PHONE_SHARE = 0.07
 
-private const val SHOP_FLOOR = 0.2
-private const val SHOP_CEILING = 12.0
+/**
+ * What a purchase is worth in salaries. One curve from a pet to a plane would price them all off the pet:
+ * a car has to rival a first small business, and the two the outer circle asks for must be felt on the way
+ * to its balance of $OUTER_BALANCE_UNITS salaries.
+ */
+private val SHOP_CENTRES = mapOf(
+    ShopType.ANIMAL to 0.4,
+    ShopType.AUTO to 3.0,
+    ShopType.APARTMENT to 6.0,
+    ShopType.HOUSE to 10.0,
+    ShopType.YACHT to 15.0,
+    ShopType.FLY to 22.0,
+)
 private const val SHOP_SPREAD = 0.3
 
 private const val EXPENSE_FLOOR = 0.05

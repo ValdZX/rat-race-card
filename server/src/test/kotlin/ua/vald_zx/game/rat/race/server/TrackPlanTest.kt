@@ -18,9 +18,14 @@ import kotlin.test.assertTrue
 class TrackPlanTest {
 
     @Test
-    fun everyRingStartsAtTheStartAndHasNoSecondOne() {
+    fun everyRingOpensOnACornerPaydayAndHasExactlyOneStart() {
         eachRing { layer, places ->
-            assertEquals(PlaceType.Start, places.first(), "коло $layer починається не зі Старту")
+            assertEquals(PlaceType.Salary, places.first(), "коло $layer починається не з кутової зарплатні")
+            assertEquals(
+                PlaceType.Start,
+                places[ENTRY_CELL_INDEX],
+                "коло $layer не має Старту на клітинці, з якої заходять гравці",
+            )
             assertEquals(1, places.count { it == PlaceType.Start }, "на колі $layer більше одного Старту")
         }
     }
@@ -151,5 +156,6 @@ class TrackPlanTest {
 
     private companion object {
         val difficulties = GameDifficulty.entries
+        const val ENTRY_CELL_INDEX = 1
     }
 }

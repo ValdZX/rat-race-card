@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.components.EButton
 import ua.vald_zx.game.rat.race.card.components.GoldBackground
+import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.designV2Enabled
@@ -50,16 +52,18 @@ import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.screen.board.iconResource
 import ua.vald_zx.game.rat.race.card.screen.board.label
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-internal fun ShopType.icon(): ImageVector = when (this) {
-    ShopType.AUTO -> Images.Car
-    ShopType.APARTMENT -> Images.Flat
-    ShopType.HOUSE -> Images.Estate
-    ShopType.YACHT -> Images.Yacht
-    ShopType.FLY -> Images.Fly
-    ShopType.ANIMAL -> Images.Rat
-}
+internal val ShopType.iconResource: DrawableResource
+    get() = when (this) {
+        ShopType.AUTO -> Res.drawable.asset_car
+        ShopType.APARTMENT -> Res.drawable.asset_apartment
+        ShopType.HOUSE -> Res.drawable.asset_estate
+        ShopType.YACHT -> Res.drawable.asset_yacht
+        ShopType.FLY -> Res.drawable.asset_plane
+        ShopType.ANIMAL -> Res.drawable.pet_dog
+    }
 
 @Composable
 internal fun ShopType.label(): String = when (this) {
@@ -184,16 +188,33 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
 
 @Composable
 private fun ShopBadge(shopType: ShopType, species: PetSpecies?, unitDp: Dp) {
+    val icon = painterResource(species?.iconResource ?: shopType.iconResource)
     Box(
         modifier = Modifier.size(unitDp * 44),
         contentAlignment = Alignment.Center,
     ) {
-        GoldBackground(modifier = Modifier.clip(CircleShape).matchParentSize())
-        Image(
-            painter = species?.let { painterResource(it.iconResource) } ?: rememberVectorPainter(shopType.icon()),
-            contentDescription = null,
-            modifier = Modifier.size(unitDp * 28),
-        )
+        if (designV2Enabled.value) {
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .matchParentSize()
+                    .background(Design.scaffold.brass),
+            )
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = Design.scaffold.brassInk,
+                modifier = Modifier.size(unitDp * 26),
+            )
+        } else {
+            GoldBackground(modifier = Modifier.clip(CircleShape).matchParentSize())
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = Color(0xFF33240A),
+                modifier = Modifier.size(unitDp * 26),
+            )
+        }
     }
 }
 

@@ -35,7 +35,9 @@ import ua.vald_zx.game.rat.race.card.components.GenderSelector
 import ua.vald_zx.game.rat.race.card.resources.*
 import androidx.compose.ui.text.intl.Locale
 import ua.vald_zx.game.rat.race.card.screen.board.cards.professionFor
+import ua.vald_zx.game.rat.race.card.CurrencyEffect
 import ua.vald_zx.game.rat.race.card.shared.Board
+import ua.vald_zx.game.rat.race.card.shared.currency
 import ua.vald_zx.game.rat.race.card.shared.Gender
 
 class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
@@ -53,6 +55,7 @@ class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
         var designName by remember { mutableStateOf("") }
         var designGender by remember { mutableStateOf(Gender.MALE) }
         val locale = Locale.current.language
+        CurrencyEffect(currentBoard.currency)
         LaunchedEffect(board.id) {
             if (!board.generation.enabled) return@LaunchedEffect
             try {

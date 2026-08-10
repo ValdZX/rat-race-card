@@ -64,17 +64,37 @@ data class TrackVisualHint(
      */
     val slotCapacity: Int
         get() = 2 * horizontalCells + 2 * verticalCells - 7
+
+    /** The slots the renderer turns into corners, in walking order; each seats one big cell. */
+    val cornerSlots: List<Int>
+        get() = listOf(
+            0,
+            horizontalCells - 2,
+            horizontalCells + verticalCells - 4,
+            2 * horizontalCells + verticalCells - 6,
+        )
+
+    /** Slots left on each side between one corner and the next, the last one up to the end of the ring. */
+    val betweenCorners: List<Int>
+        get() = cornerSlots.zipWithNext { earlier, later -> later - earlier - CORNER_SLOTS } +
+                (slotCapacity - cornerSlots.last() - CORNER_SLOTS)
 }
 
+/** A corner is drawn twice as large, so it seats a big cell and nothing else. */
+const val CORNER_SLOTS = 2
+
+val PlaceType.slotCost: Int get() = if (isBig) CORNER_SLOTS else 1
+
 /** A big cell straddles two slots, so the seating a track needs is more than its cell count. */
-fun List<CellInstance>.slotDemand(): Int = size + count { it.toPlaceType().isBig }
+fun List<CellInstance>.slotDemand(): Int = sumOf { it.toPlaceType().slotCost }
 
 /** The smallest ring close to [aspect] that seats [slots], so any generated composition can be drawn. */
 fun ringFor(slots: Int, aspect: Double = DEFAULT_TRACK_ASPECT): TrackVisualHint {
     val required = slots.coerceAtLeast(MIN_RING_SLOTS)
     var vertical = MIN_RING_SIDE
     while (true) {
-        val horizontal = ((required + 6 - 2 * vertical) / 2.0).let { kotlin.math.ceil(it).toInt() }
+        // Seating [required] slots needs 2h + 2v - 7 >= required, so the width follows from the height.
+        val horizontal = ((required + 7 - 2 * vertical) / 2.0).let { kotlin.math.ceil(it).toInt() }
             .coerceAtLeast(MIN_RING_SIDE)
         val hint = TrackVisualHint(horizontal, vertical)
         if (hint.slotCapacity >= required && horizontal <= vertical * aspect) return hint

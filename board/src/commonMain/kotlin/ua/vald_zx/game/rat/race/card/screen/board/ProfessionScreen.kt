@@ -22,7 +22,9 @@ import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
 import ua.vald_zx.game.rat.race.card.screen.design.DesignProfessionContent
 import ua.vald_zx.game.rat.race.card.resources.*
+import ua.vald_zx.game.rat.race.card.CurrencyEffect
 import ua.vald_zx.game.rat.race.card.shared.Board
+import ua.vald_zx.game.rat.race.card.shared.currency
 import ua.vald_zx.game.rat.race.card.shared.PlayerCard
 import ua.vald_zx.game.rat.race.card.shared.ProfessionCard
 import org.koin.compose.koinInject
@@ -39,6 +41,7 @@ class ProfessionScreen(
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         val connection = koinInject<RaceRatConnection>()
+        CurrencyEffect(board.currency)
         val coroutineScope = rememberCoroutineScope()
         var isJoining by remember { mutableStateOf(false) }
         var joinFailed by remember { mutableStateOf(false) }

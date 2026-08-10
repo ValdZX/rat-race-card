@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import com.sebastianneubauer.jsontree.JsonTree
 import kotlinx.serialization.json.Json
@@ -45,6 +46,7 @@ import ua.vald_zx.game.rat.race.card.resources.chance
 import ua.vald_zx.game.rat.race.card.resources.debug_apply_changes
 import ua.vald_zx.game.rat.race.card.resources.debug_assets
 import ua.vald_zx.game.rat.race.card.resources.debug_card_auto_move
+import ua.vald_zx.game.rat.race.card.resources.debug_browse_decks
 import ua.vald_zx.game.rat.race.card.resources.debug_cards
 import ua.vald_zx.game.rat.race.card.resources.debug_finances
 import ua.vald_zx.game.rat.race.card.resources.debug_go_to_salary
@@ -93,6 +95,7 @@ class DebugScreen(private val vm: BoardViewModel) : Screen {
         val state by vm.uiState.collectAsState()
         val player = state.player
         val bottomSheetNavigator = LocalBottomSheetNavigator.current
+        val navigator = LocalNavigator.current
         val cash = remember(player.id) { mutableStateOf(TextFieldValue(player.cash.toString())) }
         val deposit = remember(player.id) {
             mutableStateOf(TextFieldValue(player.deposit.toString()))
@@ -282,6 +285,14 @@ class DebugScreen(private val vm: BoardViewModel) : Screen {
                 vm.selectCardByNo(selectedCardId, selectedCardType)
                 bottomSheetNavigator.hide()
             }
+            DesignButton(
+                text = stringResource(Res.string.debug_browse_decks),
+                modifier = Modifier.fillMaxWidth(),
+                kind = DesignButtonKind.Tonal,
+            ) {
+                bottomSheetNavigator.hide()
+                navigator?.push(DeckBrowserScreen(vm))
+            }
 
             HorizontalDivider(color = Design.scaffold.outline)
             DesignButton(
@@ -359,7 +370,7 @@ private fun DebugCounter(
 }
 
 @Composable
-private fun debugChipColors() = FilterChipDefaults.filterChipColors(
+internal fun debugChipColors() = FilterChipDefaults.filterChipColors(
     containerColor = Design.scaffold.surface2,
     labelColor = Design.scaffold.onSurfaceMuted,
     selectedContainerColor = Design.scaffold.accent,
@@ -443,7 +454,7 @@ private fun ValueSelector(
 }
 
 @Composable
-private fun BoardCardType.localizedName(): String {
+internal fun BoardCardType.localizedName(): String {
     return stringResource(
         when (this) {
             BoardCardType.Chance -> Res.string.chance

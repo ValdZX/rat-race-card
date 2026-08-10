@@ -1,5 +1,7 @@
 package ua.vald_zx.game.rat.race.card
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -20,6 +22,11 @@ fun Long.splitDecimal(step: Int = 3, divider: String = " "): String {
 }
 
 val currentCurrency = mutableStateOf(DEFAULT_CURRENCY)
+
+@Composable
+fun CurrencyEffect(currency: String) {
+    LaunchedEffect(currency) { currentCurrency.value = currency }
+}
 
 fun Long.formatAmount(): String {
     return "${this.splitDecimal()} ${currentCurrency.value}"

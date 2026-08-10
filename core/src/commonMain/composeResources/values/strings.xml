@@ -283,6 +283,9 @@
     <string name="estate_required">Estate required</string>
     <string name="transport_movement_bonus">Movement bonus for transport: car +1, plane +2</string>
     <string name="debug_tools">Debug tools</string>
+    <string name="debug_decks">Decks</string>
+    <string name="debug_empty_deck">The deck is empty</string>
+    <string name="debug_browse_decks">Browse decks</string>
     <string name="debug_finances">Finances</string>
     <string name="debug_assets">Assets</string>
     <string name="debug_apply_changes">Apply changes</string>
