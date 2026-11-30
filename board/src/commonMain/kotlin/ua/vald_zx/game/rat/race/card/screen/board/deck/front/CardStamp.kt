@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignShapes
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 
 @Composable
 fun CardStamp(
@@ -30,11 +29,7 @@ fun CardStamp(
     id: Int? = null,
     glyphSize: Float = 20f,
 ) {
-    if (designV2Enabled.value) {
-        DesignCardStamp(glyph, unitTS, unitDp, id, glyphSize)
-    } else {
-        LegacyCardStamp(glyph, unitTS, unitDp, id, glyphSize)
-    }
+    DesignCardStamp(glyph, unitTS, unitDp, id, glyphSize)
 }
 
 @Composable

@@ -16,12 +16,7 @@ import ua.vald_zx.game.rat.race.card.design.VividDarkDesignColors
 import ua.vald_zx.game.rat.race.card.design.VividDesignSeed
 import ua.vald_zx.game.rat.race.card.design.VividLightDesignColors
 import ua.vald_zx.game.rat.race.card.design.designTypography
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
-
-val Primary = Color(0xFFA2FF82)
-
-val VividPrimary = Color(0xFF3BFF00)
 
 val LocalThemeIsDark = compositionLocalOf { mutableStateOf(true) }
 
@@ -33,7 +28,6 @@ fun AppTheme(
     val systemInDarkTheme = isSystemInDarkTheme()
     val isDarkState = remember { mutableStateOf(forceDark ?: systemInDarkTheme) }
     val isDark by isDarkState
-    val designV2 = designV2Enabled.value
     val vivid = vividPaletteEnabled.value
 
     val typography = montserratTypography()
@@ -51,11 +45,7 @@ fun AppTheme(
     val dynamicThemeState = rememberDynamicMaterialThemeState(
         isDark = isDark,
         style = if (vivid) PaletteStyle.Vibrant else PaletteStyle.TonalSpot,
-        primary = when {
-            designV2 -> if (vivid) VividDesignSeed else DesignSeed
-            vivid -> VividPrimary
-            else -> Primary
-        },
+        primary = if (vivid) VividDesignSeed else DesignSeed,
     )
     CompositionLocalProvider(
         LocalThemeIsDark provides isDarkState,
@@ -68,11 +58,7 @@ fun AppTheme(
             typography = typography,
             animate = true,
             content = {
-                if (designV2) {
-                    Surface(color = designColors.scaffold.background, content = content)
-                } else {
-                    Surface(content = content)
-                }
+                Surface(color = designColors.scaffold.background, content = content)
             },
         )
     }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,7 +31,6 @@ import ua.vald_zx.game.rat.race.card.components.OutlinedBasicTextField
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.formatInlineAmounts
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.board.cards.cardOf
 import ua.vald_zx.game.rat.race.card.screen.board.EstateSelectScreen
@@ -371,49 +369,28 @@ private fun BoxWithConstraintsScope.SharesCardFront(
                             fontSize = unitTS * 12,
                         )
                         val value = if (count <= 0) "" else count.toString()
-                        if (designV2Enabled.value) {
-                            DesignTextField(
-                                value = value,
-                                onValueChange = { input ->
-                                    val enteredCount = input.filter(Char::isDigit).toLongOrNull() ?: 0
-                                    if (enteredCount <= maxCount) count = enteredCount
-                                },
-                                modifier = Modifier.padding(top = smallPadding),
-                                placeholder = stringResource(Res.string.quantity),
-                                fieldHeight = unitDp * 34,
-                                textStyle = TextStyle(
-                                    fontSize = unitTS * 9,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                contentPadding = PaddingValues(
-                                    horizontal = unitDp * 4,
-                                    vertical = unitDp * 4,
-                                ),
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number,
-                                    imeAction = ImeAction.Done,
-                                ),
-                            )
-                        } else {
-                            OutlinedBasicTextField(
-                                modifier = Modifier.padding(top = smallPadding),
-                                value = value,
-                                onValueChange = {
-                                    val enteredCount = it.toLongOrNull() ?: 0
-                                    if (enteredCount <= maxCount) count = enteredCount
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(Res.string.quantity),
-                                        fontSize = unitTS * 11,
-                                    )
-                                },
-                                contentPadding = contentPadding(
-                                    top = unitDp * 4,
-                                    bottom = unitDp * 4,
-                                ),
-                            )
-                        }
+                        DesignTextField(
+                            value = value,
+                            onValueChange = { input ->
+                                val enteredCount = input.filter(Char::isDigit).toLongOrNull() ?: 0
+                                if (enteredCount <= maxCount) count = enteredCount
+                            },
+                            modifier = Modifier.padding(top = smallPadding),
+                            placeholder = stringResource(Res.string.quantity),
+                            fieldHeight = unitDp * 34,
+                            textStyle = TextStyle(
+                                fontSize = unitTS * 9,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            contentPadding = PaddingValues(
+                                horizontal = unitDp * 4,
+                                vertical = unitDp * 4,
+                            ),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done,
+                            ),
+                        )
                     }
                     EButton(
                         kind = DesignButtonKind.Filled,

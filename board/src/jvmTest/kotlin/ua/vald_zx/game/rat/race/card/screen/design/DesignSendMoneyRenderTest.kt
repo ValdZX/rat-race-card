@@ -11,28 +11,20 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.screen.board.SendMoneyScreen
 import java.io.File
 import javax.imageio.ImageIO
-import kotlin.test.AfterTest
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class DesignSendMoneyRenderTest {
 
-    @AfterTest
-    fun reset() {
-        designV2Enabled.value = false
-    }
-
     @Test
     fun sendingMoreThanYouHaveIsRefused() = runComposeUiTest {
-        designV2Enabled.value = true
         showSheet()
 
         onNodeWithTag("system-amount-field").performTextReplacement("5")

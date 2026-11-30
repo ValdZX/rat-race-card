@@ -11,7 +11,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -134,19 +134,20 @@ class DesignSpeechBubbleTest {
         val vm = BoardViewModel(board, player, { error("офлайн-тест") })
         setContent {
             CompositionLocalProvider(LocalBoardPlayers provides players) {
-            BottomSheetNavigator {
-                AppTheme(forceDark = true) {
-                    val focus = rememberCellFocus()
-                    Box(
-                        Modifier.size(boardSize)
-                            .background(Design.scaffold.background)
-                            .cellFocusTracking(listOf(route), focus)
-                            .testTag("board")
-                    ) {
-                        DesignTrackForTest(route, CellSurface.Tile, focus) {
-                            DesignPlayerTokens(vm, route, focus, rememberTokenBubbleState())
+                BottomSheetNavigator {
+                    AppTheme(forceDark = true) {
+                        val focus = rememberCellFocus()
+                        Box(
+                            Modifier.size(boardSize)
+                                .background(Design.scaffold.background)
+                                .cellFocusTracking(listOf(route), focus)
+                                .testTag("board")
+                        ) {
+                            DesignTrackForTest(route, CellSurface.Tile, focus) {
+                                DesignPlayerTokens(vm, route, focus, rememberTokenBubbleState())
+                            }
+                            DesignPlayerMessages(vm = vm, layout = route, focus = focus)
                         }
-                        DesignPlayerMessages(vm = vm, layout = route, focus = focus)
                     }
                 }
             }
@@ -154,7 +155,6 @@ class DesignSpeechBubbleTest {
         settle()
         vm.showSpeech(playerId, PlayerSpeech("Привіт", Long.MAX_VALUE))
         settle()
-            }
     }
 
     private companion object {

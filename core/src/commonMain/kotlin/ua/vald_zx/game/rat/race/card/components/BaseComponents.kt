@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.*
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignShapes
 import ua.vald_zx.game.rat.race.card.design.AmountQuickOption
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -760,9 +759,5 @@ fun OutlinedBasicTextField(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(12.dp),
 ) {
-    if (designV2Enabled.value) {
-        DesignOutlinedBasicTextField(value, onValueChange, label, modifier, contentPadding)
-    } else {
-        LegacyOutlinedBasicTextField(value, onValueChange, label, modifier, contentPadding)
-    }
+    DesignOutlinedBasicTextField(value, onValueChange, label, modifier, contentPadding)
 }

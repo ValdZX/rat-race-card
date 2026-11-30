@@ -2,6 +2,7 @@ package dev.lennartegb.shadows
 
 import android.graphics.BlurMaskFilter
 import android.graphics.BlurMaskFilter.Blur
+import android.graphics.Paint as AndroidPaint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asComposePaint
@@ -14,7 +15,7 @@ internal actual fun createBlurPaint(
     blurRadius: Dp,
     color: Color,
 ): Paint {
-    return Paint().asFrameworkPaint().apply {
+    return AndroidPaint().apply {
         if (blurRadius.value > 0f) {
             val style = Blur.NORMAL
             val radiusPx = with(density) { blurRadius.toPx() }

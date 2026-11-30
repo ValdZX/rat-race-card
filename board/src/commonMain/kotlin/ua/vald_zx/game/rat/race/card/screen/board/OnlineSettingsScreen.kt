@@ -30,7 +30,6 @@ import ua.vald_zx.game.rat.race.card.AppDataStorageBean
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.autoTakeCardEnabled
 import ua.vald_zx.game.rat.race.card.clientVersion
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.soundEnabled
 import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
@@ -94,19 +93,6 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                     coroutineScope.launch {
                         appKStore.update { stored ->
                             (stored ?: AppDataStorageBean("", null)).copy(sound = enabled)
-                        }
-                    }
-                },
-            )
-
-            DesignToggleRow(
-                label = stringResource(Res.string.new_design),
-                checked = designV2Enabled.value,
-                onCheckedChange = { enabled ->
-                    designV2Enabled.value = enabled
-                    coroutineScope.launch {
-                        appKStore.update { stored ->
-                            (stored ?: AppDataStorageBean("", null)).copy(designV2 = enabled)
                         }
                     }
                 },

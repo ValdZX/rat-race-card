@@ -142,11 +142,7 @@ class BoardScreen(
                     }
                     BottomSheet(state = scaffoldState) {
                         PlayerSheetContainer(scaffoldState) {
-                            if (designV2Enabled.value) {
-                                DesignPlayerSheet(vm, scaffoldState)
-                            } else {
-                                LegacyPlayerSheet(vm, scaffoldState)
-                            }
+                            DesignPlayerSheet(vm, scaffoldState)
                         }
                     }
                 }
@@ -764,7 +760,7 @@ fun BoardFragment(vm: BoardViewModel) {
                 BackSide()
             }
             Dice(vm)
-            if (layout != null && designV2Enabled.value) {
+            if (layout != null) {
                 DesignBoardOverlay(layout, vm, focus, bubble)
             }
         }
@@ -820,16 +816,12 @@ fun BoxWithConstraintsScope.Dice(vm: BoardViewModel) {
             contentAlignment = Alignment.Center,
         ) {
             if (state.canRoll) {
-                if (designV2Enabled.value) {
-                    DesignActiveWaves(
-                        color = Design.scaffold.accentDim,
-                        modifier = Modifier
-                            .size(rollSize * DICE_WAVE_FRACTION)
-                            .offset(y = rollSize * DICE_BODY_DROP),
-                    )
-                } else {
-                    LegacyDiceGlow(rollSize)
-                }
+                DesignActiveWaves(
+                    color = Design.scaffold.accentDim,
+                    modifier = Modifier
+                        .size(rollSize * DICE_WAVE_FRACTION)
+                        .offset(y = rollSize * DICE_BODY_DROP),
+                )
             }
             // An offered dream leaves nothing to roll, so the dice spot carries the way out of the offer.
             if (state.canBuyDream) {

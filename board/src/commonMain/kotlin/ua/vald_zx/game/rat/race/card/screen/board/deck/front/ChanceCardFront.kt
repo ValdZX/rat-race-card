@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +27,6 @@ import ua.vald_zx.game.rat.race.card.components.OutlinedBasicTextField
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.design.DesignTextField
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.resources.*
@@ -154,7 +152,7 @@ private fun BoxWithConstraintsScope.EstateCardFront(
                     unitDp = unitDp,
                 )
             }
-            if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
+            if (state.currentPlayerIsActive) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = {
@@ -162,8 +160,7 @@ private fun BoxWithConstraintsScope.EstateCardFront(
                             Estate(name = card.name, price = card.price),
                             card.price,
                         )
-                        if (designV2Enabled.value) auctionPanelToggle(auction)
-                        else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                        auctionPanelToggle(auction)
                     },
                     title = stringResource(Res.string.auction),
                     unitTS = unitTS,
@@ -275,7 +272,7 @@ private fun BoxWithConstraintsScope.LandCardFront(
                     unitDp = unitDp,
                 )
             }
-            if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
+            if (state.currentPlayerIsActive) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = {
@@ -283,8 +280,7 @@ private fun BoxWithConstraintsScope.LandCardFront(
                             Land(name = card.name, area = card.area, price = card.price),
                             card.price,
                         )
-                        if (designV2Enabled.value) auctionPanelToggle(auction)
-                        else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                        auctionPanelToggle(auction)
                     },
                     title = stringResource(Res.string.auction),
                     unitTS = unitTS,
@@ -516,49 +512,28 @@ private fun BoxWithConstraintsScope.SharesCardFront(
                 )
                 var count by remember(availableCount) { mutableStateOf(0L) }
                 val value = if (count <= 0) "" else count.toString()
-                if (designV2Enabled.value) {
-                    DesignTextField(
-                        value = value,
-                        onValueChange = { input ->
-                            val enteredCount = input.filter(Char::isDigit).toLongOrNull() ?: 0
-                            if (enteredCount <= availableCount) count = enteredCount
-                        },
-                        modifier = Modifier.weight(1f),
-                        placeholder = stringResource(Res.string.quantity),
-                        fieldHeight = unitDp * 34,
-                        textStyle = TextStyle(
-                            fontSize = unitTS * 9,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        contentPadding = PaddingValues(
-                            horizontal = unitDp * 4,
-                            vertical = unitDp * 4,
-                        ),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
-                        ),
-                    )
-                } else {
-                    OutlinedBasicTextField(
-                        modifier = Modifier.padding(top = smallPadding).weight(1f),
-                        value = value,
-                        onValueChange = {
-                            val enteredCount = it.toLongOrNull() ?: 0
-                            if (enteredCount <= availableCount) count = enteredCount
-                        },
-                        label = {
-                            Text(
-                                stringResource(Res.string.quantity),
-                                fontSize = unitTS * 11,
-                            )
-                        },
-                        contentPadding = contentPadding(
-                            top = unitDp * 4,
-                            bottom = unitDp * 4,
-                        ),
-                    )
-                }
+                DesignTextField(
+                    value = value,
+                    onValueChange = { input ->
+                        val enteredCount = input.filter(Char::isDigit).toLongOrNull() ?: 0
+                        if (enteredCount <= availableCount) count = enteredCount
+                    },
+                    modifier = Modifier.weight(1f),
+                    placeholder = stringResource(Res.string.quantity),
+                    fieldHeight = unitDp * 34,
+                    textStyle = TextStyle(
+                        fontSize = unitTS * 9,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    contentPadding = PaddingValues(
+                        horizontal = unitDp * 4,
+                        vertical = unitDp * 4,
+                    ),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                )
                 EButton(
                     kind = DesignButtonKind.Filled,
                     onClick = { vm.buyShares(card, count) },
@@ -568,7 +543,7 @@ private fun BoxWithConstraintsScope.SharesCardFront(
                     unitDp = unitDp,
                 )
             }
-            if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
+            if (state.currentPlayerIsActive) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = {
@@ -580,8 +555,7 @@ private fun BoxWithConstraintsScope.SharesCardFront(
                             ),
                             card.price,
                         )
-                        if (designV2Enabled.value) auctionPanelToggle(auction)
-                        else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                        auctionPanelToggle(auction)
                     },
                     title = stringResource(Res.string.auction),
                     unitTS = unitTS,

@@ -2,12 +2,12 @@ package ua.vald_zx.game.rat.race.card.screen.second
 
 import ua.vald_zx.game.rat.race.card.AppRoute
 import ua.vald_zx.game.rat.race.card.RoutedScreen
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,7 +29,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import ua.vald_zx.game.rat.race.card.beans.Business
 import ua.vald_zx.game.rat.race.card.components.*
+import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.DesignIconButton
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
+import ua.vald_zx.game.rat.race.card.design.DesignShapes
+import ua.vald_zx.game.rat.race.card.design.plinth
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardAction
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardAction.ExtendBusiness
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardSideEffect
@@ -63,38 +67,41 @@ class RaceRate2Screen : Screen, RoutedScreen {
         val navigator = LocalNavigator.current
         BottomSheetNavigator {
             val bottomSheetNavigator = LocalBottomSheetNavigator.current
+            val colors = Design.colors
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(colors.scaffold.background)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(16.dp),
             ) {
-                IconButton(
+                DesignIconButton(
+                    icon = Images.Menu,
+                    contentDescription = "Menu",
+                    size = 40.dp,
                     modifier = Modifier.align(Alignment.TopStart),
                     onClick = { bottomSheetNavigator.show(AllActionsScreen()) },
-                    content = { Icon(Images.Menu, contentDescription = null) }
                 )
-                Icon(
-                    imageVector = Images.Settings,
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .combinedClickable(onClick = { navigator?.push(SettingsScreen()) })
-                        .padding(8.dp),
+                DesignIconButton(
+                    icon = Images.Settings,
+                    contentDescription = "Settings",
+                    size = 40.dp,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    onClick = { navigator?.push(SettingsScreen()) },
                 )
                 Column(
-                    modifier = Modifier.padding(top = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = state.status(),
                             maxLines = 2,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = Design.type.title,
+                            color = colors.scaffold.onSurface,
                             overflow = TextOverflow.Ellipsis,
                         )
                         IconButton(
@@ -103,43 +110,46 @@ class RaceRate2Screen : Screen, RoutedScreen {
                                 Icon(
                                     Images.Rat,
                                     contentDescription = null,
-                                    tint = if (state.room.isNotEmpty()) AppTheme.colors.cash else MaterialTheme.colorScheme.error
+                                    tint = if (state.room.isNotEmpty()) colors.semantic.cash.edge else colors.semantic.negative.edge,
                                 )
-                            }
+                            },
                         )
                     }
                     Row(
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SmoothRainbowText(
-                            state.total().formatAmount(),
-                            rainbow = GoldRainbow,
-                            style = LocalTextStyle.current.copy(fontSize = 30.sp),
-                            modifier = Modifier.clickable {
+                        modifier = Modifier
+                            .padding(vertical = 8.dp)
+                            .plinth(colors.scaffold.outlineStrong, 3.dp, DesignShapes.md)
+                            .clip(DesignShapes.md)
+                            .background(colors.scaffold.surface2)
+                            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
+                            .clickable {
                                 if (raceRate2store.statistics != null) {
                                     bottomSheetNavigator.show(StatisticsScreen())
                                 }
-                            },
-                            duration = 4000
+                            }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = state.total().formatAmount(),
+                            style = Design.type.amountLg,
+                            color = colors.scaffold.brass,
                         )
-                        Column(modifier = Modifier.padding(start = 16.dp)) {
-                            state.lastTotals.forEach { totalDiff ->
-                                val total = if (totalDiff > 0) {
-                                    "+${totalDiff}"
-                                } else {
-                                    totalDiff.toString()
+                        if (state.lastTotals.isNotEmpty()) {
+                            Column(modifier = Modifier.padding(start = 14.dp)) {
+                                state.lastTotals.forEach { totalDiff ->
+                                    val total = if (totalDiff > 0) "+$totalDiff" else totalDiff.toString()
+                                    Text(
+                                        text = total,
+                                        style = Design.type.monoMeta,
+                                        color = if (totalDiff > 0) {
+                                            colors.semantic.cash.edge
+                                        } else {
+                                            colors.semantic.negative.edge
+                                        },
+                                        lineHeight = 12.sp,
+                                    )
                                 }
-                                Text(
-                                    text = total,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (totalDiff > 0) {
-                                        AppTheme.colors.cash
-                                    } else {
-                                        MaterialTheme.colorScheme.error
-                                    },
-                                    lineHeight = 11.sp
-                                )
                             }
                         }
                     }

@@ -1,7 +1,7 @@
 package ua.vald_zx.game.rat.race.card.logic
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.autoTakeCardEnabled

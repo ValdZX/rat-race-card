@@ -26,7 +26,6 @@ import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.components.Button
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.screen.design.DesignInitPlayerContent
 import ua.vald_zx.game.rat.race.card.screen.design.DesignBoardGenerationContent
 import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
@@ -99,34 +98,26 @@ class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
             )
             return
         }
-        if (designV2Enabled.value) {
-            DesignInitPlayerContent(
-                colorState = colorState,
-                playerName = designName,
-                onNameChange = { designName = it },
-                gender = designGender,
-                onGenderChange = { designGender = it },
-                onBack = { navigator.pop() },
-                onNext = {
-                    coroutineScope.launch {
-                        val card = professionFor(currentBoard, designGender, locale)
-                        navigator.push(
-                            ProfessionScreen(
-                                board = currentBoard,
-                                card = card,
-                                playerName = designName,
-                                color = colorState.value,
-                            )
+        DesignInitPlayerContent(
+            colorState = colorState,
+            playerName = designName,
+            onNameChange = { designName = it },
+            gender = designGender,
+            onGenderChange = { designGender = it },
+            onBack = { navigator.pop() },
+            onNext = {
+                coroutineScope.launch {
+                    val card = professionFor(currentBoard, designGender, locale)
+                    navigator.push(
+                        ProfessionScreen(
+                            board = currentBoard,
+                            card = card,
+                            playerName = designName,
+                            color = colorState.value,
                         )
-                    }
-                },
-            )
-        } else {
-            LegacyInitPlayerContent(
-                board = currentBoard,
-                colorState = colorState,
-                onBack = { navigator.pop() },
-            )
-        }
+                    )
+                }
+            },
+        )
     }
 }

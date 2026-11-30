@@ -1,6 +1,7 @@
 [versions]
 
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 android-minSdk = "26"
 android-targetSdk = "37"
 appdirs = "1.5.0"
@@ -111,6 +112,7 @@ androidx-ui-android = { group = "androidx.compose.ui", name = "ui-android", vers
 constraintlayout = { module = "tech.annexflow.compose:constraintlayout-compose-multiplatform", version = "0.8.3" }
 composables-core = { module = "com.composables:core", version = "1.49.9" }
 materialKolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose" }
 jsontree = { module = "com.sebastianneubauer.jsontree:jsontree", version.ref = "jsontree" }
 
 

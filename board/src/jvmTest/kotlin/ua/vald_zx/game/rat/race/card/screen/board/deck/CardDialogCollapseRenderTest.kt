@@ -6,29 +6,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import kotlinx.datetime.LocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreview
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import ua.vald_zx.game.rat.race.card.shared.Player
 import ua.vald_zx.game.rat.race.card.shared.PlayerAttributes
-import kotlin.test.AfterTest
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
 class CardDialogCollapseRenderTest {
-
-    @AfterTest
-    fun reset() {
-        designV2Enabled.value = false
-    }
 
     private fun board() = Board(
         id = "board",
@@ -47,7 +40,6 @@ class CardDialogCollapseRenderTest {
 
     @Test
     fun cardCanBeCollapsedAndReopened() = runComposeUiTest {
-        designV2Enabled.value = true
         setContent {
             InitPreview {
                 val vm: BoardViewModel = koinViewModel(

@@ -11,14 +11,13 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.screen.board.deck.front.BoardCardFront
 import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.BoardCard
@@ -26,7 +25,6 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import java.io.File
 import javax.imageio.ImageIO
-import kotlin.test.AfterTest
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
@@ -65,14 +63,8 @@ class ShareCardCaptionTest {
         ),
     )
 
-    @AfterTest
-    fun reset() {
-        designV2Enabled.value = false
-    }
-
     @Test
     fun aCompanyNameNeverHidesThatTheCardIsAboutShares() = runComposeUiTest {
-        designV2Enabled.value = true
         setContent {
             InitPreviewWithVm(board = namedShareBoard) { vm ->
                 BottomSheetNavigator {

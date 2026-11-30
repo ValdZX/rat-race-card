@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package ua.vald_zx.game.rat.race.card
 
 import kotlinx.browser.window

@@ -33,7 +33,6 @@ import ua.vald_zx.game.rat.race.card.components.Rotation
 import ua.vald_zx.game.rat.race.card.components.optionalModifier
 import ua.vald_zx.game.rat.race.card.components.rotateLayout
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.isVertical
 import ua.vald_zx.game.rat.race.card.logic.BoardState
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -117,11 +116,7 @@ fun BoardCardBack(
     isVertical: Boolean,
     modifier: Modifier = Modifier
 ) {
-    if (designV2Enabled.value) {
-        DesignCardBack(card, size, isVertical, modifier)
-    } else {
-        LegacyCardBack(card, size, isVertical, modifier)
-    }
+    DesignCardBack(card, size, isVertical, modifier)
 }
 
 @Composable

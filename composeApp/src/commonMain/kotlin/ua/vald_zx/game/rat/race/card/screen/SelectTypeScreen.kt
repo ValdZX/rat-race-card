@@ -34,10 +34,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import ua.vald_zx.game.rat.race.card.AppDataStorageBean
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.applyAppLanguage
-import ua.vald_zx.game.rat.race.card.components.GoldRainbow
-import ua.vald_zx.game.rat.race.card.components.SmoothRainbowText
+import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
 import ua.vald_zx.game.rat.race.card.currentAppLanguage
 import ua.vald_zx.game.rat.race.card.design.*
@@ -47,9 +47,12 @@ import ua.vald_zx.game.rat.race.card.raceRate2KStore
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.Deposit
 import ua.vald_zx.game.rat.race.card.resource.images.Dice
+import ua.vald_zx.game.rat.race.card.resource.images.IcDarkMode
+import ua.vald_zx.game.rat.race.card.resource.images.IcLightMode
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.second.PersonCard2Screen
 import ua.vald_zx.game.rat.race.card.screen.second.RaceRate2Screen
+import ua.vald_zx.game.rat.race.card.theme.LocalThemeIsDark
 
 class SelectTypeScreen : Screen {
     @Composable
@@ -85,16 +88,35 @@ class SelectTypeScreen : Screen {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                var isDark by LocalThemeIsDark.current
                 val language = currentAppLanguage
-                DesignLanguagePicker(
-                    selected = language,
-                    modifier = Modifier.align(Alignment.End),
-                    onSelect = { selected ->
-                        if (selected != language) {
-                            coroutineScope.launch { applyAppLanguage(selected) }
-                        }
-                    },
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DesignIconButton(
+                        icon = if (isDark) Images.IcLightMode else Images.IcDarkMode,
+                        contentDescription = stringResource(Res.string.dark_theme),
+                        size = 40.dp,
+                        onClick = {
+                            isDark = !isDark
+                            coroutineScope.launch {
+                                appKStore.update { stored ->
+                                    (stored ?: AppDataStorageBean("", null)).copy(theme = isDark)
+                                }
+                            }
+                        },
+                    )
+                    DesignLanguagePicker(
+                        selected = language,
+                        onSelect = { selected ->
+                            if (selected != language) {
+                                coroutineScope.launch { applyAppLanguage(selected) }
+                            }
+                        },
+                    )
+                }
                 AppHeader()
                 ModeCard(
                     icon = Images.Deposit,
@@ -126,6 +148,14 @@ class SelectTypeScreen : Screen {
                     loading = false
                 ) {
                     navigator.push(LoadOnlineScreen())
+                }
+                if (clientVersion.version != "unknown" && clientVersion.details.isNotBlank()) {
+                    Text(
+                        text = clientVersion.details,
+                        style = Design.type.monoMeta,
+                        color = Design.colors.scaffold.onSurfaceMuted,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 }
             }
         }
@@ -168,15 +198,11 @@ private fun AppHeader() {
                 )
             }
         }
-        SmoothRainbowText(
+        Text(
             text = stringResource(Res.string.app_name),
-            rainbow = GoldRainbow,
-            style = LocalTextStyle.current.copy(
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            ),
-            horizontalArrangement = Arrangement.Center
+            style = Design.type.display,
+            color = colors.scaffold.onSurface,
+            textAlign = TextAlign.Center,
         )
         Text(
             text = stringResource(Res.string.select_mode_title),

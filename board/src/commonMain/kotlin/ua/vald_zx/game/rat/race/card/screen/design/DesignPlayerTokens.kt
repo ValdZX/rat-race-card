@@ -202,7 +202,7 @@ internal fun tokenTarget(
     } else {
         calculatePointerOffset(layout.cellSize.width, layout.cellSize.height, place, index, count)
     }
-    return TokenTarget(offset, stepsAside && focused?.second == position)
+    return TokenTarget(offset, stepsAside && focused.second == position)
 }
 
 @Composable

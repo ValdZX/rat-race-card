@@ -17,7 +17,6 @@ import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.AppDataStorageBean
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.clientVersion
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
 import ua.vald_zx.game.rat.race.card.screen.design.DesignProfessionContent
@@ -90,21 +89,12 @@ class ProfessionScreen(
                 }
             }
         }
-        if (designV2Enabled.value) {
-            DesignProfessionContent(
-                card = card,
-                isLoading = isJoining,
-                onBack = { navigator.pop() },
-                onNext = join,
-            )
-        } else {
-            LegacyProfessionContent(
-                card = card,
-                isLoading = isJoining,
-                onBack = { navigator.pop() },
-                onNext = join,
-            )
-        }
+        DesignProfessionContent(
+            card = card,
+            isLoading = isJoining,
+            onBack = { navigator.pop() },
+            onNext = join,
+        )
         if (joinFailed) {
             DesignMessageDialog(
                 onDismissRequest = { joinFailed = false },

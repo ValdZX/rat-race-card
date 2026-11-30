@@ -82,7 +82,6 @@ private fun WaitForAppSettings(content: @Composable () -> Unit) {
             Napier.base(DebugAntilog())
             val storage = runCatching { appKStore.get() }.getOrNull()
             forceDark = storage?.theme
-            designV2Enabled.value = storage?.designV2 ?: false
             vividPaletteEnabled.value = storage?.vividPalette ?: false
             autoTakeCardEnabled.value = storage?.autoTakeCard ?: false
             soundEnabled.value = storage?.sound ?: true

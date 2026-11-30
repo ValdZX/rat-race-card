@@ -13,14 +13,13 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +87,7 @@ class BoardBubbleLayerTest {
         }.firstOrNull()
         assertTrue(point != null, "бабл $bubble не перекриває жодної колоди — перевірка нічого не доводить")
         assertTrue(
-            before.getRGB(point!!.first, point.second) != after.getRGB(point.first, point.second),
+            before.getRGB(point.first, point.second) != after.getRGB(point.first, point.second),
             "колода намальована поверх бабла у точці $point",
         )
     }
@@ -113,24 +112,23 @@ class BoardBubbleLayerTest {
      */
     private fun ComposeUiTest.showBoard() {
         mainClock.autoAdvance = false
-        designV2Enabled.value = true
         players.value = listOf(player)
         setContent {
             CompositionLocalProvider(LocalBoardPlayers provides players) {
-            BottomSheetNavigator {
-                AppTheme(forceDark = true) {
-                    Box(
-                        Modifier.size(screen)
-                            .background(Design.scaffold.background)
-                            .testTag("screen")
-                    ) {
-                        BoardFragment(BoardViewModel(board, player, { error("офлайн-тест") }))
+                BottomSheetNavigator {
+                    AppTheme(forceDark = true) {
+                        Box(
+                            Modifier.size(screen)
+                                .background(Design.scaffold.background)
+                                .testTag("screen")
+                        ) {
+                            BoardFragment(BoardViewModel(board, player, { error("офлайн-тест") }))
+                        }
                     }
                 }
             }
         }
         settle()
-            }
     }
 
     private fun ComposeUiTest.settle() {

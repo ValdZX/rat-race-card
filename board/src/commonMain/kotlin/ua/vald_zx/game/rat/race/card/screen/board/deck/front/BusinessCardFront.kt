@@ -30,7 +30,6 @@ import ua.vald_zx.game.rat.race.card.components.EButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.formatAmount
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.board.cards.cardOf
 import ua.vald_zx.game.rat.race.card.screen.board.AuctionScreen
@@ -141,7 +140,7 @@ fun BoxWithConstraintsScope.SmallBusinessCardFront(
                         unitDp = unitDp,
                     )
                 }
-                if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
+                if (state.currentPlayerIsActive) {
                     EButton(
                         enabled = !state.isProgress,
                         onClick = {
@@ -154,8 +153,7 @@ fun BoxWithConstraintsScope.SmallBusinessCardFront(
                                 ),
                                 card.price,
                             )
-                            if (designV2Enabled.value) auctionPanelToggle(auction)
-                            else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                            auctionPanelToggle(auction)
                         },
                         title = stringResource(Res.string.auction),
                         unitTS = unitTS,
@@ -266,7 +264,7 @@ fun BoxWithConstraintsScope.MediumBusinessCardFront(
                         unitDp = unitDp,
                     )
                 }
-                if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
+                if (state.currentPlayerIsActive) {
                     EButton(
                         enabled = !state.isProgress,
                         onClick = {
@@ -279,8 +277,7 @@ fun BoxWithConstraintsScope.MediumBusinessCardFront(
                                 ),
                                 card.price,
                             )
-                            if (designV2Enabled.value) auctionPanelToggle(auction)
-                            else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                            auctionPanelToggle(auction)
                         },
                         title = stringResource(Res.string.auction),
                         unitTS = unitTS,
@@ -392,7 +389,7 @@ fun BoxWithConstraintsScope.BigBusinessCardFront(
                         unitDp = unitDp,
                     )
                 }
-                if (state.currentPlayerIsActive || !designV2Enabled.value && state.board.auction != null) {
+                if (state.currentPlayerIsActive) {
                     EButton(
                         modifier = Modifier,
                         onClick = {
@@ -405,8 +402,7 @@ fun BoxWithConstraintsScope.BigBusinessCardFront(
                                 ),
                                 card.price,
                             )
-                            if (designV2Enabled.value) auctionPanelToggle(auction)
-                            else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                            auctionPanelToggle(auction)
                         },
                         title = stringResource(Res.string.auction),
                         unitTS = unitTS,

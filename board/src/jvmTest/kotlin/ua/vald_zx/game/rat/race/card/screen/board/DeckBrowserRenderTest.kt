@@ -12,28 +12,20 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.CurrentScreen
 import cafe.adriel.voyager.navigator.Navigator
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import java.io.File
 import javax.imageio.ImageIO
-import kotlin.test.AfterTest
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class DeckBrowserRenderTest {
 
-    @AfterTest
-    fun reset() {
-        designV2Enabled.value = false
-    }
-
     @Test
     fun everyDeckGetsATabAndListsItsCards() = runComposeUiTest {
-        designV2Enabled.value = true
         setContent {
             InitPreviewWithVm { vm ->
                 Box(Modifier.size(420.dp, 760.dp).testTag("decks")) {

@@ -16,7 +16,6 @@ import ua.vald_zx.game.rat.race.card.RoutedScreen
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
 import ua.vald_zx.game.rat.race.card.screen.design.DesignBoardList
 import ua.vald_zx.game.rat.race.card.screen.design.DesignNewBoardDialog
@@ -114,26 +113,14 @@ class BoardListScreen : Screen, RoutedScreen {
                     }
                 }
             }
-        val designV2 = designV2Enabled.value
-        if (designV2) {
-            DesignBoardList(
-                boards = boardList,
-                isLoading = isProgressVisible,
-                onBack = { navigator.pop() },
-                onCreate = { newBoardDialog = true },
-                onOpen = openBoard,
-                onDelete = { boardToDelete = it },
-            )
-        } else {
-            LegacyBoardList(
-                boards = boardList,
-                isLoading = isProgressVisible,
-                onBack = { navigator.pop() },
-                onCreate = { newBoardDialog = true },
-                onOpen = openBoard,
-                onDelete = { boardToDelete = it },
-            )
-        }
+        DesignBoardList(
+            boards = boardList,
+            isLoading = isProgressVisible,
+            onBack = { navigator.pop() },
+            onCreate = { newBoardDialog = true },
+            onOpen = openBoard,
+            onDelete = { boardToDelete = it },
+        )
         boardToDelete?.let { board ->
             val dismissDelete = { boardToDelete = null }
             val confirmDelete: () -> Unit = {
@@ -145,59 +132,18 @@ class BoardListScreen : Screen, RoutedScreen {
                     isProgressVisible = false
                 }
             }
-            if (designV2) {
-                DesignMessageDialog(
-                    title = stringResource(Res.string.delete_table),
-                    message = stringResource(Res.string.delete_table_confirmation, board.name),
-                    confirmLabel = stringResource(Res.string.delete),
-                    onConfirm = confirmDelete,
-                    dismissLabel = stringResource(Res.string.cancel),
-                    onDismissAction = dismissDelete,
-                    onDismissRequest = dismissDelete,
-                )
-            } else {
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = dismissDelete,
-                    title = { androidx.compose.material3.Text(stringResource(Res.string.delete_table)) },
-                    text = {
-                        androidx.compose.material3.Text(
-                            stringResource(Res.string.delete_table_confirmation, board.name)
-                        )
-                    },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = confirmDelete) {
-                            androidx.compose.material3.Text(stringResource(Res.string.delete))
-                        }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = dismissDelete) {
-                            androidx.compose.material3.Text(stringResource(Res.string.cancel))
-                        }
-                    },
-                )
-            }
+            DesignMessageDialog(
+                title = stringResource(Res.string.delete_table),
+                message = stringResource(Res.string.delete_table_confirmation, board.name),
+                confirmLabel = stringResource(Res.string.delete),
+                onConfirm = confirmDelete,
+                dismissLabel = stringResource(Res.string.cancel),
+                onDismissAction = dismissDelete,
+                onDismissRequest = dismissDelete,
+            )
         }
         if (newBoardDialog) {
-            if (designV2) {
-                DesignNewBoardDialog(onDismiss = { newBoardDialog = false }, onCreate = createBoard)
-            } else {
-                LegacyNewBoardDialog(
-                    onDismiss = { newBoardDialog = false },
-                    onCreate = { name, loanLimit, businessLimit, transportBonus, outerCircle, victory, generation, inflation ->
-                        createBoard(
-                            name,
-                            loanLimit,
-                            businessLimit,
-                            transportBonus,
-                            outerCircle,
-                            victory,
-                            generation,
-                            inflation,
-                            GameDifficulty.STANDARD,
-                        )
-                    },
-                )
-            }
+            DesignNewBoardDialog(onDismiss = { newBoardDialog = false }, onCreate = createBoard)
         }
     }
 }

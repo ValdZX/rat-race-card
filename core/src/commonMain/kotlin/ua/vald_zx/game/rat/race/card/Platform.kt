@@ -19,14 +19,12 @@ var lottieDiceAnimations: Map<Int, LottieComposition> = emptyMap()
 data class AppDataStorageBean(
     val clientUuid: String,
     val theme: Boolean?,
-    val designV2: Boolean = false,
+    val designV2: Boolean = true,
     val sound: Boolean = true,
     val language: String? = null,
     val vividPalette: Boolean = false,
     val autoTakeCard: Boolean = false,
 )
-
-val designV2Enabled = mutableStateOf(true)
 
 val vividPaletteEnabled = mutableStateOf(false)
 

@@ -4,7 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import ua.vald_zx.game.rat.race.card.CurrencyEffect
 import ua.vald_zx.game.rat.race.card.currentCurrency
 import ua.vald_zx.game.rat.race.card.shared.DEFAULT_CURRENCY

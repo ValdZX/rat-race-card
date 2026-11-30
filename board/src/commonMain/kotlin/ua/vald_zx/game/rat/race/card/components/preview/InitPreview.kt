@@ -164,7 +164,7 @@ fun InitPreview(
                         override suspend fun debugUpdatePlayer(values: DebugPlayerValues) {
                         }
 
-                        override suspend fun buyEstate(card: Estate) {
+                        override suspend fun buyEstate(estate: Estate) {
                         }
 
                         override suspend fun buyLand(land: Land) {

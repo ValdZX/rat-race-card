@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.Dp
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.design.DesignCardFrame
 import ua.vald_zx.game.rat.race.card.screen.board.visualize.color
@@ -76,11 +75,7 @@ private fun CardFrame(
     modifier: Modifier,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
-    if (designV2Enabled.value) {
-        DesignCardFrame(type = type, modifier = modifier) {
-            BoxWithConstraints(content = content)
-        }
-    } else {
-        LegacyCardFrame(type = type, rounding = rounding, modifier = modifier, content = content)
+    DesignCardFrame(type = type, modifier = modifier) {
+        BoxWithConstraints(content = content)
     }
 }

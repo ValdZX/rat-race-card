@@ -9,7 +9,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.seconds
 import org.koin.compose.koinInject
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.AppRoute
 import ua.vald_zx.game.rat.race.card.RoutedScreen
 import ua.vald_zx.game.rat.race.card.appKStore
@@ -57,18 +56,10 @@ class LoadOnlineScreen(private val boardId: String? = null) : Screen, RoutedScre
             invalidServerState.value = false
             retryKey += 1
         }
-        if (designV2Enabled.value) {
-            DesignLoadOnline(
-                failed = invalidServerState.value,
-                onBack = { navigator.pop() },
-                onRetry = retry,
-            )
-        } else {
-            LegacyLoadOnline(
-                failed = invalidServerState.value,
-                onBack = { navigator.pop() },
-                onRetry = retry,
-            )
-        }
+        DesignLoadOnline(
+            failed = invalidServerState.value,
+            onBack = { navigator.pop() },
+            onRetry = retry,
+        )
     }
 }

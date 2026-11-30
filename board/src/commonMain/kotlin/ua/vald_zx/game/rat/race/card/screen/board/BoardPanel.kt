@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.runtime.collectAsState
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.design.DesignBoardRoutes
 import ua.vald_zx.game.rat.race.card.screen.design.CellFocus
@@ -74,46 +73,19 @@ fun BoxWithConstraintsScope.BoardPanel(
         isDark = isDark,
         radius = with(density) { min(maxWidth, maxHeight).toPx() },
     )
-    val background = if (designV2Enabled.value) {
-        Modifier.background(Design.scaffold.surface4)
-    } else {
-        Modifier.background(boardBrush)
-    }
-
     Box(
         modifier = Modifier.fillMaxSize()
             .shadow(30.dp, shape = RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
-            .then(background)
+            .background(Design.scaffold.surface4)
     ) {
-        if (designV2Enabled.value) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(layout.routes.first().size)
-                    .background(boardBrush)
-            )
-        }
-        BoardRoutes(
-            layout = layout,
-            vm = vm,
-            focus = focus,
-            bubble = bubble,
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(layout.routes.first().size)
+                .background(boardBrush)
         )
-    }
-}
-
-@Composable
-private fun BoxScope.BoardRoutes(
-    layout: BoardLayout,
-    vm: BoardViewModel,
-    focus: CellFocus,
-    bubble: TokenBubbleState,
-) {
-    if (designV2Enabled.value) {
         DesignBoardRoutes(layout = layout, vm = vm, focus = focus, bubble = bubble)
-    } else {
-        LegacyBoardRoutes(layout = layout, vm = vm)
     }
 }
 

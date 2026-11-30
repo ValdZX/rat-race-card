@@ -8,19 +8,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.screen.board.deck.front.BoardCardFront
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import java.io.File
 import javax.imageio.ImageIO
-import kotlin.test.AfterTest
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class, androidx.compose.material.ExperimentalMaterialApi::class)
@@ -28,16 +26,8 @@ class ShoppingIconRenderTest {
 
     private val shopCards = listOf(1, 2, 6, 7, 19).map { CardLink(BoardCardType.Shopping, it) }
 
-
-
-    @AfterTest
-    fun reset() {
-        designV2Enabled.value = false
-    }
-
     @Test
     fun everyShopTypeShowsItsBadge() = runComposeUiTest {
-        designV2Enabled.value = true
         setContent {
             InitPreviewWithVm { vm ->
                 BottomSheetNavigator {

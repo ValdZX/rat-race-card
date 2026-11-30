@@ -33,7 +33,6 @@ import ua.vald_zx.game.rat.race.card.components.GoldBackground
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.formatInlineAmounts
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -173,8 +172,7 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
                                 firstBid = card.price,
                                 petSpecies = card.petSpecies,
                             )
-                            if (designV2Enabled.value) auctionPanelToggle(auction)
-                            else bottomSheetNavigator.show(AuctionScreen(vm, auction))
+                            auctionPanelToggle(auction)
                         },
                         title = stringResource(Res.string.auction),
                         unitTS = unitTS,
@@ -193,28 +191,18 @@ private fun ShopBadge(shopType: ShopType, species: PetSpecies?, unitDp: Dp) {
         modifier = Modifier.size(unitDp * 44),
         contentAlignment = Alignment.Center,
     ) {
-        if (designV2Enabled.value) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .matchParentSize()
-                    .background(Design.scaffold.brass),
-            )
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = Design.scaffold.brassInk,
-                modifier = Modifier.size(unitDp * 26),
-            )
-        } else {
-            GoldBackground(modifier = Modifier.clip(CircleShape).matchParentSize())
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = Color(0xFF33240A),
-                modifier = Modifier.size(unitDp * 26),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .matchParentSize()
+                .background(Design.scaffold.brass),
+        )
+        Icon(
+            painter = icon,
+            contentDescription = null,
+            tint = Design.scaffold.brassInk,
+            modifier = Modifier.size(unitDp * 26),
+        )
     }
 }
 

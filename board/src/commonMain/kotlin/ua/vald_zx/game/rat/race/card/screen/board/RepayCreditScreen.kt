@@ -16,7 +16,6 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.designV2Enabled
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.resources.*
@@ -26,7 +25,6 @@ import ua.vald_zx.game.rat.race.card.shared.DebtKind
 import ua.vald_zx.game.rat.race.card.shared.avalancheOrder
 import ua.vald_zx.game.rat.race.card.shared.balance
 import ua.vald_zx.game.rat.race.card.shared.resolvedDebts
-import ua.vald_zx.game.rat.race.card.splitDecimal
 import kotlin.math.min
 
 class RepayCreditScreen(private val vm: BoardViewModel) : Screen {
@@ -34,10 +32,6 @@ class RepayCreditScreen(private val vm: BoardViewModel) : Screen {
     override fun Content() {
         val state by vm.uiState.collectAsState()
         val debts = state.player.resolvedDebts()
-        if (!designV2Enabled.value) {
-            LegacyRepayCreditScreen(vm, state.player, min(state.player.loan, state.player.balance()))
-            return
-        }
         var selected by remember(debts.size) { mutableStateOf(debts.singleOrNull()?.id) }
         val target = debts.firstOrNull { it.id == selected }
         if (target == null) {

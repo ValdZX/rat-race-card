@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.theme.AppTheme
 import java.awt.image.BufferedImage
@@ -38,6 +38,7 @@ class DesignIconDriftTest {
                 }
             }
         }
+        mainClock.advanceTimeByFrame()
         waitForIdle()
         val start = capture("build/design-icon-drift.png")
 

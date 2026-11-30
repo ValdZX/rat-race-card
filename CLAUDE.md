@@ -6,7 +6,7 @@ Guidance for working in this repository.
 
 **Rat-race-card** — a Kotlin Multiplatform (KMP) + Compose Multiplatform companion app for a "Cashflow / Rat Race" style board game. It tracks each player's finances (cash, deposit, loan, business, land, shares, funds, expenses) and supports two distinct game modes plus an online multiplayer backend.
 
-Targets: **Android, iOS, Desktop (JVM), Web (Wasm/JS)**. App version is set in `composeApp/build.gradle.kts` (`version = "3.4"`).
+Targets: **Android, iOS, Desktop (JVM), Web (Wasm/JS)**. App version is set in `composeApp/build.gradle.kts` (`version = "3.5"`).
 
 ## Modules
 
@@ -22,7 +22,7 @@ Targets: **Android, iOS, Desktop (JVM), Web (Wasm/JS)**. App version is set in `
 
 `card` and `board` do not depend on each other — both go through `core`. Compose resources live only in `core` and are generated into the package `ua.vald_zx.game.rat.race.card.resources` (`publicResClass = true`), so every module imports `Res` from there.
 
-The web build is **not** committed: `.github/workflows/deploy-pages.yml` builds the Wasm bundle on every push to `main` and deploys it straight to GitHub Pages (Pages source must be set to "GitHub Actions", not a branch). `proto/` is empty/scratch. `temp.txt` is scratch.
+The web build is **not** committed: `.github/workflows/deploy-pages.yml` builds the Wasm bundle on every push to `main` and deploys it straight to GitHub Pages (Pages source must be set to "GitHub Actions", not a branch). `proto/` is empty/scratch.
 
 ## Run mode switch (compile-time)
 
@@ -141,4 +141,4 @@ The only CI is `.github/workflows/deploy-pages.yml` (Wasm bundle → GitHub Page
 
 ## Tech stack
 
-Kotlin 2.4.10 · Compose Multiplatform 1.11.1 · AGP 9.3.1 · Koin · Voyager · kotlinx-rpc 0.10.3 · Ktor 3.5.1 · kotlinx-coroutines/serialization/datetime · KStore · MongoDB driver + Google Cloud Firestore/Storage · Napier (logging) · Firebase Analytics/Crashlytics (Android) · MaterialKolor · Compottie (Lottie) · lexilabs sound/haptic · TTS. Versions are centralized in `gradle/libs.versions.toml` (use the `libs.*` accessors).
+Kotlin 2.4.21 · Compose Multiplatform 1.12.2 · AGP 9.5.3 · Koin · Voyager · kotlinx-rpc 0.10.4 · Ktor 3.6.2 · kotlinx-coroutines/serialization/datetime · KStore · MongoDB driver + Google Cloud Firestore/Storage · Napier (logging) · Firebase Analytics/Crashlytics (Android) · MaterialKolor · Compottie (Lottie) · lexilabs sound/haptic · TTS. Versions are centralized in `gradle/libs.versions.toml` (use the `libs.*` accessors).
