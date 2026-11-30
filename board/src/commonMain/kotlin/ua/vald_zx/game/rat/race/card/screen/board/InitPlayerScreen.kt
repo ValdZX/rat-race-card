@@ -50,6 +50,7 @@ class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
         val connection = koinInject<RaceRatConnection>()
         var currentBoard by remember { mutableStateOf(board) }
         var generationProgress by remember { mutableStateOf(board.generationProgress) }
+        var unlocked by remember { mutableStateOf(board.generationProgress.isPlayable) }
         val colorState = remember { mutableStateOf(0L) }
         var designName by remember { mutableStateOf("") }
         var designGender by remember { mutableStateOf(Gender.MALE) }
@@ -60,10 +61,11 @@ class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
             try {
                 connection.service().observeGeneration().collect { progress ->
                     generationProgress = progress
-                    if (progress.isReady) {
+                    if (progress.isPlayable && !unlocked) {
                         val service = connection.service()
                         val readyBoard = service.getBoard()
                         currentBoard = readyBoard
+                        unlocked = true
                         val clientUuid = appKStore.get()?.clientUuid.orEmpty()
                         if (clientUuid.isNotBlank()) {
                             val instance = service.hello(clientUuid, readyBoard.id, clientVersion.label)
@@ -79,7 +81,7 @@ class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
                 Napier.e("Observing board generation failed", error)
             }
         }
-        if (currentBoard.generation.enabled && !generationProgress.isReady) {
+        if (currentBoard.generation.enabled && !unlocked) {
             DesignBoardGenerationContent(
                 progress = generationProgress,
                 onBack = { navigator.pop() },

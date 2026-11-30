@@ -39,7 +39,8 @@ class TaxInspectionTest {
             landList = listOf(Land("Corrupt land", area = 200, price = 400_000, corrupt = true)),
         )
 
-        assertEquals(20_000, player.taxInspectionBribe(board))
+        assertEquals(500_000, player.total())
+        assertEquals(100_000, player.taxInspectionBribe(board))
     }
 
     private fun player(cash: Long) = Player(

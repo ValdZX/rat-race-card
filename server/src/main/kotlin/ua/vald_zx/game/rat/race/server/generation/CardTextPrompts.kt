@@ -22,9 +22,9 @@ internal fun professionBrief(card: ProfessionCard): String =
     "${card.id}. ${if (card.gender == Gender.FEMALE) "woman" else "man"}, salary ${card.salary}"
 
 internal fun systemPrompt() = buildString {
-    append("Write card text for an economic board game. Return only a JSON array of objects: ")
-    append("{\"id\":number,\"uk\":{\"name\":string,\"description\":string},")
-    append("\"en\":{\"name\":string,\"description\":string}}. ")
+    append("Write card text for an economic board game. Return only JSON: ")
+    append("{\"items\":[{\"id\":number,\"uk\":{\"name\":string,\"description\":string},")
+    append("\"en\":{\"name\":string,\"description\":string}}]}. ")
     append("No explanations or markdown. For every ID, return natural Ukrainian and English text.")
 }
 
@@ -34,9 +34,10 @@ internal fun deckPrompt(
     briefs: String,
     acceptedNames: List<String>,
     attempt: Int,
-    rejected: Map<Int, List<Map<String, CardText>>>,
+    rejected: Map<Int, List<RejectedText>>,
+    worldBible: List<String> = emptyList(),
 ) = buildString {
-    append(worldPrompt(world))
+    append(worldPrompt(world, worldBible))
     append("Create a unique name and description (max 140 characters) for each ${deckName(type)} card. ")
     append("Use light, clever humor tied to the world and card situation. ")
     append("The name is the main visible title: it must specifically identify an object, character, or event, not merely the deck type. ")
@@ -90,9 +91,10 @@ internal fun professionPrompt(
     briefs: String,
     acceptedNames: List<String>,
     attempt: Int,
-    rejected: Map<Int, List<Map<String, CardText>>>,
+    rejected: Map<Int, List<RejectedText>>,
+    worldBible: List<String> = emptyList(),
 ) = buildString {
-    append(worldPrompt(world))
+    append(worldPrompt(world, worldBible))
     append("Create a unique profession name and description for each row. ")
     append("Use light, clever humor tied to the profession and world. ")
     append("The name is the card title and must identify a specific profession or position, not the category 'Profession'. ")
@@ -111,9 +113,10 @@ internal fun dreamPrompt(
     briefs: String,
     acceptedNames: List<String>,
     attempt: Int,
-    rejected: Map<Int, List<Map<String, CardText>>>,
+    rejected: Map<Int, List<RejectedText>>,
+    worldBible: List<String> = emptyList(),
 ) = buildString {
-    append(worldPrompt(world))
+    append(worldPrompt(world, worldBible))
     append("Create a unique grand-dream name and description for each row. ")
     append("A dream is not an asset or business, but why a player escapes the rat race: a deed, place, or life's work suited to this world. ")
     append("The name is the title and must identify a specific goal, not the category 'Dream'. ")
@@ -135,7 +138,7 @@ internal fun StringBuilder.appendAcceptedNames(names: List<String>) {
 
 internal fun StringBuilder.appendRetryInstructions(
     attempt: Int,
-    rejected: Map<Int, List<Map<String, CardText>>>,
+    rejected: Map<Int, List<RejectedText>>,
 ) {
     if (attempt == 0) return
     append("Retry: the prior response failed validation or omitted IDs. Create new variants for every ID below. ")
@@ -143,18 +146,21 @@ internal fun StringBuilder.appendRetryInstructions(
     if (rejected.isEmpty()) return
     append("Do not repeat these rejected names or descriptions:\n")
     rejected.forEach { (id, attempts) ->
-        attempts.takeLast(MAX_REJECTED_TEXTS_IN_PROMPT).forEach { localized ->
+        attempts.takeLast(MAX_REJECTED_TEXTS_IN_PROMPT).forEach { entry ->
             append("$id: ")
             append(generatedLocales.joinToString("; ") { locale ->
-                val text = localized.getValue(locale)
+                val text = entry.localized.getValue(locale)
                 "$locale «${text.name}» — «${text.description}»"
             })
+            entry.reason?.takeIf { it.isNotBlank() }?.let { reason ->
+                append(" [reason: $reason]")
+            }
             append('\n')
         }
     }
 }
 
-internal fun worldPrompt(world: BoardGeneration) = buildString {
+internal fun worldPrompt(world: BoardGeneration, worldBible: List<String> = emptyList()) = buildString {
     append("Game world: ")
     append(listOfNotNull(
         world.theme.ifBlank { null }?.let { "theme: $it" },
@@ -162,6 +168,12 @@ internal fun worldPrompt(world: BoardGeneration) = buildString {
         world.epoch.ifBlank { null }?.let { "era: $it" },
     ).joinToString(", ").ifBlank { "an ordinary modern city" })
     append(".\n")
+    val details = worldBible.map(String::trim).filter(String::isNotBlank)
+    if (details.isNotEmpty()) {
+        append("World details to weave naturally across cards: ")
+        append(details.joinToString("; "))
+        append(".\n")
+    }
 }
 
 

@@ -62,9 +62,13 @@ data class BoardGenerationProgress(
     val quotaLimit: Long = 0,
     val quotaUsed: Long = 0,
     val quotaResetAtEpochMs: Long? = null,
+    val playable: Boolean = false,
 ) {
     val isReady: Boolean
         get() = stage == BoardGenerationStage.READY
+
+    val isPlayable: Boolean
+        get() = isReady || playable
 
     val isFailed: Boolean
         get() = stage == BoardGenerationStage.FAILED
@@ -145,6 +149,7 @@ data class GeneratedAnchor(
     val currency: String,
     val shares: List<GeneratedShare>,
     val dials: EconomyDials,
+    val worldBible: List<String> = emptyList(),
 )
 
 @Serializable

@@ -75,6 +75,8 @@ data class PaymentPolicy(
     val useFunds: Boolean = true,
     val loanLimit: Long? = null,
     val creditRatePercent: Long = 0,
+    val debtId: String = CREDIT_DEBT_ID,
+    val debtKind: DebtKind = DebtKind.CREDIT_LINE,
 )
 
 sealed interface PaymentEvent {
@@ -118,8 +120,8 @@ class MoneyService {
         }
 
         val borrowed = account.debts.borrow(
-            id = CREDIT_DEBT_ID,
-            kind = DebtKind.CREDIT_LINE,
+            id = policy.debtId,
+            kind = policy.debtKind,
             amount = remaining,
             ratePercent = policy.creditRatePercent,
         )

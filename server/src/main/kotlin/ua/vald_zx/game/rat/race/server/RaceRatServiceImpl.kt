@@ -156,7 +156,7 @@ class RaceRatServiceImpl(
         connectionIdentified(helloUuid)
         val storedPlayer = Storage.getPlayerOrNull(playerId)
         val belongsToBoard = storedPlayer?.boardId == board.id
-        val boardIsPlayable = !board.generation.enabled || board.generationProgress.isReady
+        val boardIsPlayable = !board.generation.enabled || board.generationProgress.isPlayable
         if (boardIsPlayable && storedPlayer != null && (board.playerIds.contains(playerId) || belongsToBoard)) {
             if (!board.playerIds.contains(playerId)) {
                 LOGGER.warn("Restoring missing player ${storedPlayer.id} in persisted board ${board.id}")
@@ -305,7 +305,7 @@ class RaceRatServiceImpl(
         card: PlayerCard,
     ): Player {
         val board = board()
-        check(board.generationProgress.isReady) { "Board generation is not complete" }
+        check(board.generationProgress.isPlayable) { "Board generation is not ready to play" }
         if (board.generation.enabled) {
             check(board.generatedProfessions.any { profession -> board.matches(profession, card) }) {
                 "Unknown generated profession"
@@ -801,7 +801,8 @@ class RaceRatServiceImpl(
 
     private suspend fun Player.minusCash(
         value: Long,
-        isFundBuy: Boolean = false
+        isFundBuy: Boolean = false,
+        debtKind: DebtKind = DebtKind.CREDIT_LINE,
     ): Player {
         val board = board()
         if (value == 0L) return this
@@ -812,7 +813,9 @@ class RaceRatServiceImpl(
             policy = PaymentPolicy(
                 useFunds = !isFundBuy && config.hasFunds,
                 loanLimit = board.loanLimit,
-                creditRatePercent = config.loadRate,
+                creditRatePercent = debtRateFor(debtKind, config.loadRate),
+                debtId = debtIdFor(debtKind),
+                debtKind = debtKind,
             ),
         )
         val usedFunds = result.events.any { it is PaymentEvent.FundsWithdrawn }
@@ -862,7 +865,11 @@ class RaceRatServiceImpl(
                 ShopType.FLY -> copy(flight = flight + 1)
                 ShopType.ANIMAL -> withPet(species ?: PetSpecies.CAT)
             }
-            updated.minusCash(price)
+            val debtKind = when (shopType) {
+                ShopType.HOUSE, ShopType.APARTMENT -> DebtKind.MORTGAGE
+                else -> DebtKind.CONSUMER
+            }
+            updated.minusCash(price, debtKind = debtKind)
         }
     }
 
@@ -888,7 +895,7 @@ class RaceRatServiceImpl(
 
     private suspend fun buyEstate(estate: Estate, doNext: suspend () -> Unit = {}) {
         updatePlayer {
-            copy(estateList = estateList + estate).minusCash(estate.price)
+            copy(estateList = estateList + estate).minusCash(estate.price, debtKind = DebtKind.MORTGAGE)
         }
         doNext()
     }
@@ -903,7 +910,7 @@ class RaceRatServiceImpl(
 
     private suspend fun buyLand(land: Land, doNext: suspend () -> Unit = {}) {
         updatePlayer {
-            copy(landList = landList + land).minusCash(land.price)
+            copy(landList = landList + land).minusCash(land.price, debtKind = DebtKind.MORTGAGE)
         }
         doNext()
     }
@@ -1706,6 +1713,7 @@ private fun String.sanitizedWorldField(): String =
 internal fun Board.differsOnlyByGenerationProgress(previous: Board): Boolean =
     previous.copy(generationProgress = generationProgress) == this &&
             previous.generationProgress.isReady == generationProgress.isReady &&
+            previous.generationProgress.isPlayable == generationProgress.isPlayable &&
             previous.generationProgress.isFailed == generationProgress.isFailed
 
 private fun Board.generatedShareEventOrNull(): BoardCard.EventStore.Shares? {

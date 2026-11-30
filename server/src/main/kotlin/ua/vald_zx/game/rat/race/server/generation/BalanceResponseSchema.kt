@@ -19,6 +19,24 @@ internal val anchorResponseFormat: JsonObject by lazy {
     responseFormat("economy_anchor", anchorDescriptor.objectSchema(anchorDescriptor.elementNames.toList()))
 }
 
+internal val textBatchResponseFormat: JsonObject by lazy {
+    responseFormat(
+        "card_texts",
+        objectOf(listOf("items")) {
+            buildJsonObject {
+                put("type", "array")
+                put(
+                    "items",
+                    objectOf(listOf("id") + generatedLocales) { field ->
+                        if (field == "id") typeOf("integer")
+                        else objectOf(listOf("name", "description")) { typeOf("string") }
+                    },
+                )
+            }
+        },
+    )
+}
+
 private val anchorDescriptor: SerialDescriptor get() = serializer<GeneratedAnchor>().descriptor
 
 private fun responseFormat(name: String, schema: JsonObject) = buildJsonObject {

@@ -98,17 +98,19 @@ class LlmTextGeneratorTest {
         val reviewer = TextReviewer { _, candidates ->
             candidates.filterValues { localized ->
                 localized.getValue("uk").name.startsWith("Название")
-            }.keys
+            }.mapValues { "Russian text" }
         }
 
         val generated = LlmTextGenerator(chat = chat, reviewer = reviewer)
-            .generateComplete(world, cards, emptyList())
+            .generateComplete(world, cards, emptyList(), worldBible = listOf("Neon Harbor district"))
 
         assertEquals(
             "Назва 1",
             generated.getValue("uk").cards.getValue(BoardCardType.SmallBusiness).getValue(1).name,
         )
         assertTrue(chat.prompts.size >= 2)
+        assertTrue(chat.prompts.first().contains("Neon Harbor district"))
+        assertTrue(chat.prompts[1].contains("Russian text"))
     }
 
     @Test
@@ -201,15 +203,15 @@ class LlmTextGeneratorTest {
         val cardChat = FakeChat(::answerFor)
         LlmTextGenerator(cardChat, batchSize = 2).generateComplete(world, cards, emptyList())
 
-        assertTrue(cardChat.prompts[1].contains("uk «Назва 1» / en «Name 1»"))
-        assertTrue(cardChat.prompts[1].contains("uk «Назва 2» / en «Name 2»"))
+        assertTrue(cardChat.prompts[1].contains("- Name 1"))
+        assertTrue(cardChat.prompts[1].contains("- Name 2"))
         assertTrue(!cardChat.prompts[1].contains("Опис 1"))
 
         val professionChat = FakeChat(::answerFor)
         LlmTextGenerator(professionChat, batchSize = 2).generateComplete(world, emptyMap(), professions)
 
-        assertTrue(professionChat.prompts[1].contains("uk «Назва 1» / en «Name 1»"))
-        assertTrue(professionChat.prompts[1].contains("uk «Назва 2» / en «Name 2»"))
+        assertTrue(professionChat.prompts[1].contains("- Name 1"))
+        assertTrue(professionChat.prompts[1].contains("- Name 2"))
         assertTrue(!professionChat.prompts[1].contains("Опис 1"))
     }
 

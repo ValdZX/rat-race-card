@@ -54,6 +54,14 @@ class GenerationProgressBroadcastTest {
     }
 
     @Test
+    fun becomingPlayableIsBroadcastEvenWhenNothingElseChanged() {
+        val previous = board(progress = running(3))
+        val next = board(progress = running(3).copy(playable = true))
+
+        assertFalse(next.differsOnlyByGenerationProgress(previous))
+    }
+
+    @Test
     fun becomingReadyIsBroadcastEvenWhenNothingElseChanged() {
         val previous = board(progress = running(9))
         val next = board(progress = BoardGenerationProgress(stage = BoardGenerationStage.READY))

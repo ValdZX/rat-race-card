@@ -12,15 +12,25 @@ import kotlinx.serialization.json.put
 import ua.vald_zx.game.rat.race.card.shared.CardText
 import ua.vald_zx.game.rat.race.card.shared.generatedLocales
 
+internal data class RejectedText(
+    val localized: Map<String, CardText>,
+    val reason: String? = null,
+)
+
 internal fun interface TextReviewer {
-    suspend fun rejectedIds(kind: String, candidates: Map<Int, Map<String, CardText>>): Set<Int>
+    suspend fun review(kind: String, candidates: Map<Int, Map<String, CardText>>): Map<Int, String>
 }
 
+internal suspend fun TextReviewer.rejectedIds(
+    kind: String,
+    candidates: Map<Int, Map<String, CardText>>,
+): Set<Int> = review(kind, candidates).keys
+
 internal object AcceptAllTextReviewer : TextReviewer {
-    override suspend fun rejectedIds(
+    override suspend fun review(
         kind: String,
         candidates: Map<Int, Map<String, CardText>>,
-    ): Set<Int> = emptySet()
+    ): Map<Int, String> = emptyMap()
 }
 
 internal class LlmTextReviewer(
@@ -29,11 +39,11 @@ internal class LlmTextReviewer(
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun rejectedIds(
+    override suspend fun review(
         kind: String,
         candidates: Map<Int, Map<String, CardText>>,
-    ): Set<Int> {
-        if (candidates.isEmpty()) return emptySet()
+    ): Map<Int, String> {
+        if (candidates.isEmpty()) return emptyMap()
         val answer = runCatching {
             chat.complete(
                 system = REVIEW_SYSTEM_PROMPT,
@@ -41,7 +51,7 @@ internal class LlmTextReviewer(
             )
         }.onFailure { failure ->
             llmLogger.warn("LLM text review failed open: ${failure.message}")
-        }.getOrNull() ?: return emptySet()
+        }.getOrNull() ?: return emptyMap()
         val review = runCatching {
             val start = answer.indexOf('{')
             val end = answer.lastIndexOf('}')
@@ -49,7 +59,7 @@ internal class LlmTextReviewer(
             json.parseToJsonElement(answer.substring(start, end + 1)).jsonObject
         }.onFailure { failure ->
             llmLogger.warn("LLM text review returned invalid JSON and failed open: ${failure.message}")
-        }.getOrNull() ?: return emptySet()
+        }.getOrNull() ?: return emptyMap()
         val invalidIds = runCatching {
             val values = checkNotNull(review["invalidIds"]) { "invalidIds is missing" }.jsonArray
             values.mapNotNull { value ->
@@ -57,10 +67,17 @@ internal class LlmTextReviewer(
             }.toSet()
         }.onFailure { failure ->
             llmLogger.warn("LLM text review omitted invalidIds and failed open: ${failure.message}")
-        }.getOrNull() ?: return emptySet()
-        val rejected = invalidIds.intersect(candidates.keys)
+        }.getOrNull() ?: return emptyMap()
+        val reasons = runCatching {
+            review["reasons"]?.jsonObject?.entries?.mapNotNull { (key, value) ->
+                val id = key.toIntOrNull() ?: return@mapNotNull null
+                val reason = value.jsonPrimitive.contentOrNull?.trim().orEmpty()
+                id to reason
+            }?.toMap().orEmpty()
+        }.getOrDefault(emptyMap())
+        val rejected = invalidIds.intersect(candidates.keys).associateWith { id -> reasons[id].orEmpty() }
         if (rejected.isNotEmpty()) {
-            llmLogger.warn("LLM text reviewer rejected $kind IDs: ${rejected.sorted()}")
+            llmLogger.warn("LLM text reviewer rejected $kind IDs: ${rejected.keys.sorted()}")
         }
         return rejected
     }

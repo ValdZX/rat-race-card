@@ -34,16 +34,16 @@ class LlmSettingsTest {
             listOf(
                 "gpt-oss-120b",
                 "openai/gpt-oss-120b",
-                "meta/llama-3.3-70b-instruct",
-                "nvidia/nemotron-3-super-120b-a12b:free",
+                "mistralai/mistral-medium-3.5-128b",
+                "nvidia/nemotron-3-ultra-550b-a55b:free",
             ),
             providers.map { it.balanceModel },
         )
         assertEquals(
             listOf(
-                "gpt-oss-120b",
-                "qwen/qwen3.6-27b",
-                "meta/llama-3.3-70b-instruct",
+                "qwen-3.8-27b",
+                "openai/gpt-oss-20b",
+                "mistralai/mistral-small-24b-instruct-2501",
                 "google/gemma-4-31b-it:free",
             ),
             providers.map { it.textModel },
@@ -62,7 +62,7 @@ class LlmSettingsTest {
 
         assertEquals("mistral-reviewer", reviewer?.name)
         assertEquals("https://api.mistral.ai/v1/chat/completions", reviewer?.url)
-        assertEquals("mistral-small-2603", reviewer?.textModel)
+        assertEquals("mistral-small-latest", reviewer?.textModel)
     }
 
     @Test
@@ -85,8 +85,8 @@ class LlmSettingsTest {
             List(3) { "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" },
             providers.take(3).map { it.url },
         )
-        assertEquals(List(3) { "gemini-3.6-flash" }, providers.take(3).map { it.balanceModel })
-        assertEquals(List(3) { "gemini-3.5-flash-lite" }, providers.take(3).map { it.textModel })
+        assertEquals(List(3) { "gemini-4-hydrogen" }, providers.take(3).map { it.balanceModel })
+        assertEquals(List(3) { "gemini-4-hydrogen" }, providers.take(3).map { it.textModel })
     }
 
     @Test

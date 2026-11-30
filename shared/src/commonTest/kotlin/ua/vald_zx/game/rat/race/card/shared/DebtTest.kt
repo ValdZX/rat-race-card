@@ -141,6 +141,54 @@ class DebtTest {
         assertEquals(900, borrowed.loan)
     }
 
+    @Test
+    fun distinctDebtKindsStaySeparateWithTheirOwnRates() {
+        val mortgage = service.pay(
+            account(cash = 0),
+            10_000,
+            PaymentPolicy(
+                loanLimit = 50_000,
+                creditRatePercent = debtRateFor(DebtKind.MORTGAGE, 10),
+                debtId = debtIdFor(DebtKind.MORTGAGE),
+                debtKind = DebtKind.MORTGAGE,
+            ),
+        ).account
+        val combined = service.pay(
+            mortgage,
+            2_000,
+            PaymentPolicy(
+                loanLimit = 50_000,
+                creditRatePercent = debtRateFor(DebtKind.CONSUMER, 10),
+                debtId = debtIdFor(DebtKind.CONSUMER),
+                debtKind = DebtKind.CONSUMER,
+            ),
+        ).account
+        val player = Player(id = "p", boardId = "b", attrs = PlayerAttributes(color = 0))
+            .withFinancialAccount(combined)
+
+        val debts = player.resolvedDebts()
+        assertEquals(2, debts.size)
+        assertEquals(DebtKind.CONSUMER, debts.avalancheOrder().first().kind)
+        assertEquals(15, debts.avalancheOrder().first().ratePercent)
+        assertEquals(DebtKind.MORTGAGE, debts.avalancheOrder().last().kind)
+        assertEquals(5, debts.avalancheOrder().last().ratePercent)
+        assertEquals(800, player.creditExpenses())
+    }
+
+    @Test
+    fun landAndEstateCountTowardPlayerNetWorth() {
+        val player = Player(
+            id = "p",
+            boardId = "b",
+            attrs = PlayerAttributes(color = 0),
+            cash = 1_000,
+            landList = listOf(Land("Field", area = 10, price = 5_000)),
+            estateList = listOf(Estate("Loft", price = 12_000)),
+        )
+
+        assertEquals(18_000, player.total())
+    }
+
     private fun account(
         cash: Long = 0,
         deposit: Long = 0,

@@ -41,6 +41,8 @@ internal class LlmTextGenerator(
         dreams: List<Dream> = emptyList(),
         existingTexts: Map<String, GeneratedText> = emptyMap(),
         shareNames: Map<String, String> = emptyMap(),
+        worldBible: List<String> = emptyList(),
+        onProfessionsReady: suspend (texts: Map<String, GeneratedText>) -> Unit = {},
         onCheckpoint: suspend (
             texts: Map<String, GeneratedText>,
             completed: Int,
@@ -70,17 +72,24 @@ internal class LlmTextGenerator(
         val progress = Progress(total, done, store, onCheckpoint)
         progress.report("")
 
+        professionBatches.forEach { generateProfessionBatch(world, worldBible, it, store, progress) }
+        onProfessionsReady(store.snapshot())
+
+        val innerRingBatches = cardBatches.filterKeys { it in INNER_RING_DECK_PRIORITY }.values
+        val outerRingBatches = cardBatches.filterKeys { it !in INNER_RING_DECK_PRIORITY }.values
         coroutineScope {
-            val deckJobs = cardBatches.values.map { batchesOfDeck ->
-                async { batchesOfDeck.forEach { generateCardBatch(world, it, shareNames, store, progress) } }
-            }
-            val professionJob = async {
-                professionBatches.forEach { generateProfessionBatch(world, it, store, progress) }
+            innerRingBatches.map { batchesOfDeck ->
+                async { batchesOfDeck.forEach { generateCardBatch(world, worldBible, it, shareNames, store, progress) } }
+            }.awaitAll()
+        }
+        coroutineScope {
+            val deckJobs = outerRingBatches.map { batchesOfDeck ->
+                async { batchesOfDeck.forEach { generateCardBatch(world, worldBible, it, shareNames, store, progress) } }
             }
             val dreamJob = async {
-                dreamBatches.forEach { generateDreamBatch(world, it, store, progress) }
+                dreamBatches.forEach { generateDreamBatch(world, worldBible, it, store, progress) }
             }
-            (deckJobs + professionJob + dreamJob).awaitAll()
+            (deckJobs + dreamJob).awaitAll()
         }
 
         val generated = store.snapshot()
@@ -93,6 +102,7 @@ internal class LlmTextGenerator(
 
     private suspend fun generateCardBatch(
         world: BoardGeneration,
+        worldBible: List<String>,
         batch: CardBatch,
         shareNames: Map<String, String>,
         store: Texts,
@@ -101,7 +111,7 @@ internal class LlmTextGenerator(
         val ids = batch.items.map { it.key }
         if (store.snapshot().hasCards(batch.type, batch.items)) return
         val detail = "${batch.type.name} ${batch.index + 1}/${batch.count}"
-        val rejected = mutableMapOf<Int, MutableList<Map<String, CardText>>>()
+        val rejected = mutableMapOf<Int, MutableList<RejectedText>>()
 
         repeat(MAX_TEXT_BATCH_ATTEMPTS) { attempt ->
             val current = store.snapshot()
@@ -117,6 +127,7 @@ internal class LlmTextGenerator(
                     acceptedNames = current.cardNameContext(batch.type, batch.nameBearingIds),
                     attempt = attempt,
                     rejected = rejected.filterKeys { it in expectedIds },
+                    worldBible = worldBible,
                 ),
             ) ?: return@repeat
             val candidates = answer.parseLocalizedItems().reviewed("${batch.type} cards", rejected)
@@ -128,7 +139,7 @@ internal class LlmTextGenerator(
                 batch.nameBearingIds,
             )
             missing.filterNot { updated.hasCard(batch.type, it.key, it.value) }.forEach { (id) ->
-                candidates[id]?.let { candidate -> rejected.getOrPut(id, ::mutableListOf) += candidate }
+                candidates[id]?.let { candidate -> rejected.getOrPut(id, ::mutableListOf) += RejectedText(candidate) }
             }
             if (!updated.hasCards(batch.type, batch.items)) progress.report(detail)
         }
@@ -149,6 +160,7 @@ internal class LlmTextGenerator(
                         acceptedNames = store.snapshot().cardNameContext(batch.type, batch.nameBearingIds),
                         attempt = MAX_TEXT_BATCH_ATTEMPTS + repairAttempt,
                         rejected = rejected.filterKeys { it in expectedIds },
+                        worldBible = worldBible,
                     ),
                 ) ?: return@repairBatchLoop
                 val candidates = answer.parseLocalizedItems(expectedSingleId = expectedIds.singleOrNull())
@@ -161,7 +173,7 @@ internal class LlmTextGenerator(
                     batch.nameBearingIds,
                 )
                 repairBatch.filterNot { updated.hasCard(batch.type, it.key, it.value) }.forEach { (id) ->
-                    candidates[id]?.let { candidate -> rejected.getOrPut(id, ::mutableListOf) += candidate }
+                    candidates[id]?.let { candidate -> rejected.getOrPut(id, ::mutableListOf) += RejectedText(candidate) }
                 }
                 progress.report(detail)
             }
@@ -183,6 +195,7 @@ internal class LlmTextGenerator(
                         acceptedNames = store.snapshot().cardNameContext(batch.type, batch.nameBearingIds),
                         attempt = MAX_TEXT_BATCH_ATTEMPTS + repairAttempt,
                         rejected = rejected.filterKeys { it == id },
+                        worldBible = worldBible,
                     ),
                 ) ?: return@repeat
                 val candidates = answer.parseLocalizedItems(expectedSingleId = id)
@@ -196,7 +209,7 @@ internal class LlmTextGenerator(
                 )
                 if (!updated.hasCard(batch.type, id, missingCard.value)) {
                     candidates[id]?.let { candidate ->
-                        rejected.getOrPut(id, ::mutableListOf) += candidate
+                        rejected.getOrPut(id, ::mutableListOf) += RejectedText(candidate)
                         llmLogger.warn("Rejected duplicate localized card text for ${batch.type} $id")
                     } ?: llmLogger.warn(
                         "LLM repair response has no usable localized card text for ${batch.type} $id"
@@ -217,6 +230,7 @@ internal class LlmTextGenerator(
 
     private suspend fun generateProfessionBatch(
         world: BoardGeneration,
+        worldBible: List<String>,
         batch: ProfessionBatch,
         store: Texts,
         progress: Progress,
@@ -224,7 +238,7 @@ internal class LlmTextGenerator(
         val ids = batch.items.map { it.id }
         if (store.snapshot().hasProfessions(ids)) return
         val detail = "professions ${batch.index + 1}/${batch.count}"
-        val rejected = mutableMapOf<Int, MutableList<Map<String, CardText>>>()
+        val rejected = mutableMapOf<Int, MutableList<RejectedText>>()
 
         repeat(MAX_TEXT_BATCH_ATTEMPTS) { attempt ->
             val current = store.snapshot()
@@ -239,13 +253,14 @@ internal class LlmTextGenerator(
                     acceptedNames = current.professionNameContext(),
                     attempt = attempt,
                     rejected = rejected.filterKeys { it in expectedIds },
+                    worldBible = worldBible,
                 ),
             ) ?: return@repeat
             val candidates = answer.parseLocalizedItems().reviewed("professions", rejected)
             val updated = store.acceptProfessions(candidates, expectedIds)
             missing.filterNot { updated.hasProfession(it.id) }.forEach { profession ->
                 candidates[profession.id]?.let { candidate ->
-                    rejected.getOrPut(profession.id, ::mutableListOf) += candidate
+                    rejected.getOrPut(profession.id, ::mutableListOf) += RejectedText(candidate)
                 }
             }
             if (!updated.hasProfessions(ids)) progress.report(detail)
@@ -266,6 +281,7 @@ internal class LlmTextGenerator(
                         acceptedNames = store.snapshot().professionNameContext(),
                         attempt = MAX_TEXT_BATCH_ATTEMPTS + repairAttempt,
                         rejected = rejected.filterKeys { it in expectedIds },
+                        worldBible = worldBible,
                     ),
                 ) ?: return@repairBatchLoop
                 val candidates = answer.parseLocalizedItems(expectedSingleId = expectedIds.singleOrNull())
@@ -273,7 +289,7 @@ internal class LlmTextGenerator(
                 val updated = store.acceptProfessions(candidates, expectedIds)
                 repairBatch.filterNot { updated.hasProfession(it.id) }.forEach { profession ->
                     candidates[profession.id]?.let { candidate ->
-                        rejected.getOrPut(profession.id, ::mutableListOf) += candidate
+                        rejected.getOrPut(profession.id, ::mutableListOf) += RejectedText(candidate)
                     }
                 }
                 progress.report(detail)
@@ -295,6 +311,7 @@ internal class LlmTextGenerator(
                         acceptedNames = store.snapshot().professionNameContext(),
                         attempt = MAX_TEXT_BATCH_ATTEMPTS + repairAttempt,
                         rejected = rejected.filterKeys { it == id },
+                        worldBible = worldBible,
                     ),
                 ) ?: return@repeat
                 val candidates = answer.parseLocalizedItems(expectedSingleId = id)
@@ -302,7 +319,7 @@ internal class LlmTextGenerator(
                 val updated = store.acceptProfessions(candidates, setOf(id))
                 if (!updated.hasProfession(id)) {
                     candidates[id]?.let { candidate ->
-                        rejected.getOrPut(id, ::mutableListOf) += candidate
+                        rejected.getOrPut(id, ::mutableListOf) += RejectedText(candidate)
                         llmLogger.warn("Rejected duplicate localized profession $id")
                     } ?: llmLogger.warn("LLM repair response has no usable localized profession $id")
                 }
@@ -317,6 +334,7 @@ internal class LlmTextGenerator(
 
     private suspend fun generateDreamBatch(
         world: BoardGeneration,
+        worldBible: List<String>,
         batch: DreamBatch,
         store: Texts,
         progress: Progress,
@@ -325,7 +343,7 @@ internal class LlmTextGenerator(
         if (store.snapshot().hasDreams(ids)) return
         val detail = "dreams ${batch.index + 1}/${batch.count}"
         val slots = batch.items.associate { (index, dream) -> index + 1 to dream }
-        val rejected = mutableMapOf<Int, MutableList<Map<String, CardText>>>()
+        val rejected = mutableMapOf<Int, MutableList<RejectedText>>()
 
         repeat(MAX_TEXT_BATCH_ATTEMPTS + MAX_REPAIR_BATCH_ATTEMPTS) { attempt ->
             val current = store.snapshot()
@@ -341,13 +359,14 @@ internal class LlmTextGenerator(
                     acceptedNames = current.dreamNameContext(),
                     attempt = attempt,
                     rejected = rejected.filterKeys { it in missing.keys },
+                    worldBible = worldBible,
                 ),
             ) ?: return@repeat
             val candidates = answer.parseLocalizedItems(expectedSingleId = missing.keys.singleOrNull())
                 .reviewed("dreams", rejected)
             val updated = store.acceptDreams(candidates, slots)
             missing.filterValues { !updated.hasDream(it.id) }.forEach { (slot) ->
-                candidates[slot]?.let { candidate -> rejected.getOrPut(slot, ::mutableListOf) += candidate }
+                candidates[slot]?.let { candidate -> rejected.getOrPut(slot, ::mutableListOf) += RejectedText(candidate) }
             }
             progress.report(detail)
         }
@@ -477,13 +496,15 @@ internal class LlmTextGenerator(
 
     private suspend fun Map<Int, Map<String, CardText>>.reviewed(
         kind: String,
-        rejected: MutableMap<Int, MutableList<Map<String, CardText>>>,
+        rejected: MutableMap<Int, MutableList<RejectedText>>,
     ): Map<Int, Map<String, CardText>> {
-        val rejectedIds = reviewer.rejectedIds(kind, this)
-        rejectedIds.forEach { id ->
-            this[id]?.let { candidate -> rejected.getOrPut(id, ::mutableListOf) += candidate }
+        val rejectedWithReasons = reviewer.review(kind, this)
+        rejectedWithReasons.forEach { (id, reason) ->
+            this[id]?.let { candidate ->
+                rejected.getOrPut(id, ::mutableListOf) += RejectedText(candidate, reason.ifBlank { null })
+            }
         }
-        return filterKeys { it !in rejectedIds }
+        return filterKeys { it !in rejectedWithReasons }
     }
 
     private fun String.parseLocalizedItems(expectedSingleId: Int? = null): Map<Int, Map<String, CardText>> {
@@ -699,7 +720,7 @@ internal class LlmTextGenerator(
     private fun Map<String, GeneratedText>.dreamNameContext(): List<String> {
         val ids = generatedLocales.flatMap { locale -> this[locale]?.dreams?.keys.orEmpty() }.distinct().sorted()
         return ids.mapNotNull { id ->
-            localizedNameContext { locale -> this[locale]?.dreams?.get(id)?.name }
+            compactNameContext { locale -> this[locale]?.dreams?.get(id)?.name }
         }.takeLast(MAX_ACCEPTED_PROFESSION_NAMES_IN_PROMPT)
     }
 
@@ -711,7 +732,7 @@ internal class LlmTextGenerator(
             this[locale]?.cards?.get(type)?.keys.orEmpty()
         }.distinct().filter { it in nameBearingIds }.sorted()
         return ids.mapNotNull { id ->
-            localizedNameContext { locale -> this[locale]?.cards?.get(type)?.get(id)?.name }
+            compactNameContext { locale -> this[locale]?.cards?.get(type)?.get(id)?.name }
         }.takeLast(MAX_ACCEPTED_CARD_NAMES_IN_PROMPT)
     }
 
@@ -720,16 +741,13 @@ internal class LlmTextGenerator(
             .distinct()
             .sorted()
         return ids.mapNotNull { id ->
-            localizedNameContext { locale -> this[locale]?.professions?.get(id) }
-        }.take(MAX_ACCEPTED_PROFESSION_NAMES_IN_PROMPT)
+            compactNameContext { locale -> this[locale]?.professions?.get(id) }
+        }.takeLast(MAX_ACCEPTED_PROFESSION_NAMES_IN_PROMPT)
     }
 
-    private fun localizedNameContext(name: (String) -> String?): String? {
-        val localized = generatedLocales.mapNotNull { locale ->
-            name(locale)?.takeIf(String::isNotBlank)?.let { "$locale «$it»" }
-        }
-        return localized.takeIf { it.size == generatedLocales.size }?.joinToString(" / ")
-    }
+    private fun compactNameContext(name: (String) -> String?): String? =
+        name("en")?.takeIf(String::isNotBlank)
+            ?: generatedLocales.firstNotNullOfOrNull { locale -> name(locale)?.takeIf(String::isNotBlank) }
 
     private fun batches(size: Int): Int = if (size == 0) 0 else (size + batchSize - 1) / batchSize
 }
@@ -760,6 +778,13 @@ private const val MAX_REPAIR_BATCH_ATTEMPTS = 4
 private const val REPAIR_BATCH_SIZE = 4
 private const val MAX_SINGLE_ITEM_ATTEMPTS = 8
 internal const val MAX_REJECTED_TEXTS_IN_PROMPT = 2
-private const val MAX_ACCEPTED_CARD_NAMES_IN_PROMPT = 150
-private const val MAX_ACCEPTED_PROFESSION_NAMES_IN_PROMPT = 100
+private const val MAX_ACCEPTED_CARD_NAMES_IN_PROMPT = 60
+private const val MAX_ACCEPTED_PROFESSION_NAMES_IN_PROMPT = 60
 private const val MAX_ERROR_IDS = 8
+private val INNER_RING_DECK_PRIORITY = setOf(
+    BoardCardType.SmallBusiness,
+    BoardCardType.Expenses,
+    BoardCardType.Chance,
+    BoardCardType.Shopping,
+    BoardCardType.EventStore,
+)

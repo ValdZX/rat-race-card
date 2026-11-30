@@ -335,7 +335,10 @@ fun Player.financialSnapshot(): FinancialSnapshot = FinancialSnapshot(
         .map { it.profit + it.extentions.sum() },
     activeIncome = businesses.filterNot { it.type == BusinessType.WORK }
         .map { it.profit + it.extentions.sum() },
-    assetValues = sharesList.map { it.price } + businesses.map { it.price },
+    assetValues = sharesList.map { it.price } +
+            businesses.map { it.price } +
+            landList.map { it.price } +
+            estateList.map { it.price },
     baseExpenses = listOf(card.food, card.rent, card.cloth, card.phone, card.transport),
     recurringExpenses = listOf(
         childUpkeep(),

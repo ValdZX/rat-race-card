@@ -54,6 +54,7 @@ internal object LlmSettings {
     ): ChatCompletion = pool(
         model = { it.textModel },
         extraBody = { it.textExtra },
+        responseFormat = textBatchResponseFormat,
         maxOutputTokens = DEFAULT_TEXT_BATCH_SIZE * TEXT_COMPLETION_TOKENS_PER_ITEM,
         onUsage = onUsage,
         onQuota = onQuota,
@@ -150,7 +151,7 @@ internal fun configuredTextReviewer(
     if (key.isBlank()) return null
     val model = configuration("MISTRAL_REVIEW_MODEL")
         ?: configuration("MISTRAL_MODEL")
-        ?: "mistral-small-2603"
+        ?: "mistral-small-latest"
     return LlmProviderSettings(
         name = configuration("MISTRAL_REVIEW_PROVIDER_NAME") ?: "mistral-reviewer",
         url = configuration("MISTRAL_API_URL") ?: "https://api.mistral.ai/v1/chat/completions",
@@ -233,8 +234,8 @@ private val PRIMARY_LLM_PROVIDER = LlmProviderDefaults(
     apiKey = "LLM_API_KEY",
     name = "gemini",
     url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    balanceModel = "gemini-3.6-flash",
-    textModel = "gemini-3.5-flash-lite",
+    balanceModel = "gemini-4-hydrogen",
+    textModel = "gemini-4-hydrogen",
     textExtra = """{"reasoning_effort":"low"}""",
 )
 
@@ -245,7 +246,7 @@ private val FREE_LLM_PROVIDERS = listOf(
         name = "cerebras",
         url = "https://api.cerebras.ai/v1/chat/completions",
         balanceModel = "gpt-oss-120b",
-        textModel = "gpt-oss-120b",
+        textModel = "qwen-3.8-27b",
     ),
     LlmProviderDefaults(
         prefix = "GROQ_",
@@ -253,7 +254,7 @@ private val FREE_LLM_PROVIDERS = listOf(
         name = "groq",
         url = "https://api.groq.com/openai/v1/chat/completions",
         balanceModel = "openai/gpt-oss-120b",
-        textModel = "qwen/qwen3.6-27b",
+        textModel = "openai/gpt-oss-20b",
         textExtra = """{"reasoning_effort":"none"}""",
     ),
     LlmProviderDefaults(
@@ -261,15 +262,15 @@ private val FREE_LLM_PROVIDERS = listOf(
         apiKey = "NVIDIA_API_KEY",
         name = "nvidia",
         url = "https://integrate.api.nvidia.com/v1/chat/completions",
-        balanceModel = "meta/llama-3.3-70b-instruct",
-        textModel = "meta/llama-3.3-70b-instruct",
+        balanceModel = "mistralai/mistral-medium-3.5-128b",
+        textModel = "mistralai/mistral-small-24b-instruct-2501",
     ),
     LlmProviderDefaults(
         prefix = "OPENROUTER_",
         apiKey = "OPENROUTER_API_KEY",
         name = "openrouter",
         url = "https://openrouter.ai/api/v1/chat/completions",
-        balanceModel = "nvidia/nemotron-3-super-120b-a12b:free",
+        balanceModel = "nvidia/nemotron-3-ultra-550b-a55b:free",
         textModel = "google/gemma-4-31b-it:free",
         balanceExtra = """{"reasoning":{"enabled":false},"response_format":{"type":"json_object"}}""",
         textExtra = """{"reasoning":{"enabled":false}}""",

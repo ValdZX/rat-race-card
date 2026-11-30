@@ -142,9 +142,10 @@ Required constraints:
   - corruption: how frequent, how expensive and how rewarding corrupt deals are.
   - volatility: how violent market crashes are and how often fortunes swing.
   - costOfLiving: what share of a salary ordinary living eats.
+- worldBible: 4..6 short, vivid world-building anchors (districts, local landmarks, factions, recurring slang or cultural quirks) in English so every generated deck shares one cohesive world.
 Light contextual humor is welcome in company names.
 """.trimIndent() + "\n"
 
 private val ANCHOR_SCHEMA = """
-{"salaries":[...],"currency":"...","shares":[{"id":"ascii_id","ticker":"CODE","names":{"uk":"...","en":"..."},"sector":"core.energy"}],"dials":{"inequality":3,"creditAvailability":3,"corruption":3,"volatility":3,"costOfLiving":3}}
+{"salaries":[...],"currency":"...","shares":[{"id":"ascii_id","ticker":"CODE","names":{"uk":"...","en":"..."},"sector":"core.energy"}],"dials":{"inequality":3,"creditAvailability":3,"corruption":3,"volatility":3,"costOfLiving":3},"worldBible":["..."]}
 """.trimIndent()

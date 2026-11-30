@@ -22,6 +22,22 @@ data class Debt(
 }
 
 const val CREDIT_DEBT_ID = "credit-line"
+const val MORTGAGE_DEBT_ID = "mortgage"
+const val CONSUMER_DEBT_ID = "consumer"
+
+fun debtIdFor(kind: DebtKind): String = when (kind) {
+    DebtKind.MORTGAGE -> MORTGAGE_DEBT_ID
+    DebtKind.CONSUMER -> CONSUMER_DEBT_ID
+    DebtKind.PAYDAY -> "payday"
+    DebtKind.CREDIT_LINE -> CREDIT_DEBT_ID
+}
+
+fun debtRateFor(kind: DebtKind, baseRatePercent: Long): Long = when (kind) {
+    DebtKind.MORTGAGE -> (baseRatePercent / 2).coerceAtLeast(1)
+    DebtKind.CREDIT_LINE -> baseRatePercent
+    DebtKind.CONSUMER -> (baseRatePercent * 3 / 2).coerceAtLeast(baseRatePercent + 1)
+    DebtKind.PAYDAY -> (baseRatePercent * 2).coerceAtLeast(baseRatePercent + 2)
+}
 
 fun List<Debt>.totalPrincipal(): Long = sumOf { it.principal }
 
@@ -78,4 +94,4 @@ fun legacyCreditLine(loan: Long, ratePercent: Long): List<Debt> =
     if (loan <= 0) emptyList() else listOf(Debt(CREDIT_DEBT_ID, DebtKind.CREDIT_LINE, loan, ratePercent))
 
 fun List<Debt>.resolved(legacyLoan: Long, ratePercent: Long): List<Debt> =
-    ifEmpty { legacyCreditLine(legacyLoan, ratePercent) }.mergedIntoCredit(ratePercent)
+    ifEmpty { legacyCreditLine(legacyLoan, ratePercent) }.filter { it.principal > 0 }

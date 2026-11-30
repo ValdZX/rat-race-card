@@ -245,6 +245,7 @@ internal object BoardGenerationCoordinator {
         }
         progress(boardId, BoardGenerationStage.PLACES, textOffset + 1, totalUnits)
 
+        val pace = estimateGamePace(balance, dynamicTracks, generatedCards)
         val storedBeforeTexts = Storage.getBoard(boardId)
         val texts = textGenerator.generateComplete(
             world = initial.generation,
@@ -256,6 +257,30 @@ internal object BoardGenerationCoordinator {
                 val uk = share.names["uk"] ?: share.ticker
                 val en = share.names["en"] ?: share.ticker
                 share.id to "$uk / $en"
+            },
+            worldBible = balance.anchor?.worldBible.orEmpty(),
+            onProfessionsReady = { readyTexts ->
+                val currentProgress = Storage.getBoardOrNull(boardId)?.generationProgress
+                checkpoint(
+                    boardId = boardId,
+                    stage = BoardGenerationStage.TEXTS,
+                    completed = currentProgress?.completed ?: (textOffset + 1),
+                    total = totalUnits,
+                    detail = currentProgress?.detail.orEmpty(),
+                    playable = true,
+                ) {
+                    copy(
+                        paceEstimate = pace,
+                        generatedCards = generatedCards,
+                        generatedProfessions = professions,
+                        generatedPlaces = places,
+                        trackDefinitions = legacyTracks,
+                        tracks = dynamicTracks,
+                        generatedTexts = readyTexts,
+                        generatedBalance = balance,
+                        dreams = dreams,
+                    )
+                }
             },
         ) { checkpointedTexts, completed, _, detail ->
             checkpoint(
@@ -269,8 +294,7 @@ internal object BoardGenerationCoordinator {
             }
         }
 
-        val pace = estimateGamePace(balance, dynamicTracks, generatedCards)
-        checkpoint(boardId, BoardGenerationStage.READY, 1, 1) {
+        checkpoint(boardId, BoardGenerationStage.READY, 1, 1, playable = true) {
             copy(
                 paceEstimate = pace,
                 generatedCards = generatedCards,
@@ -401,6 +425,7 @@ internal object BoardGenerationCoordinator {
         total: Int,
         detail: String = "",
         error: String = "",
+        playable: Boolean? = null,
         transform: Board.() -> Board = { this },
     ) {
         boardMutex(boardId).withLock {
@@ -408,6 +433,7 @@ internal object BoardGenerationCoordinator {
             val previousProgress = board.generationProgress
             val now = Clock.System.now().toEpochMilliseconds()
             val isRunning = stage != BoardGenerationStage.READY && stage != BoardGenerationStage.FAILED
+            val isPlayable = playable ?: (previousProgress.playable || stage == BoardGenerationStage.READY)
             Storage.updateBoard(
                 board.transform().copy(
                     generationProgress = BoardGenerationProgress(
@@ -428,6 +454,7 @@ internal object BoardGenerationCoordinator {
                         quotaLimit = previousProgress.quotaLimit,
                         quotaUsed = previousProgress.quotaUsed,
                         quotaResetAtEpochMs = previousProgress.quotaResetAtEpochMs,
+                        playable = isPlayable,
                     )
                 )
             )
