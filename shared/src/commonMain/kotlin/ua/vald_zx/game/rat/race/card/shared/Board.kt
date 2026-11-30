@@ -165,7 +165,13 @@ fun Board.resolvedTracks(): List<TrackDefinition> {
     val activeTypes = features.runtime(resolvedContentPackVersions()).cellTypes
     return definitions.map { track ->
         track.copy(cells = track.cells.filter { it.type !in features.knownCellTypes || it.type in activeTypes })
+            .onARingThatSeatsIt()
     }
+}
+
+private fun TrackDefinition.onARingThatSeatsIt(): TrackDefinition {
+    val demand = cells.slotDemand()
+    return if (demand <= visual.slotCapacity) this else copy(visual = ringFor(demand))
 }
 
 fun Board.track(trackId: TrackId): TrackDefinition = resolvedTracks().firstOrNull { it.id == trackId }

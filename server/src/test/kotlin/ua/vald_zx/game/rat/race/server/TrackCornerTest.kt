@@ -40,11 +40,29 @@ class TrackCornerTest {
     }
 
     @Test
-    fun everyRingFitsTheSeatingItAsksFor() {
+    fun everyRingFillsItsSeatingExactly() {
         eachRing { name, track ->
             val demand = track.cells.slotDemand()
             val capacity = track.visual.slotCapacity
-            assertTrue(demand <= capacity, "$name: needs $demand slots, ring seats $capacity")
+            assertEquals(capacity, demand, "$name: $demand cells' worth of seats against a ring of $capacity")
+        }
+    }
+
+    @Test
+    fun noBigCellRunsIntoACorner() {
+        eachRing { name, track ->
+            val visual = track.visual
+            var slot = 0
+            track.cells.forEach { cell ->
+                val place = cell.toPlaceType()
+                if (place.slotCost > 1) {
+                    assertTrue(
+                        slot + 1 !in visual.cornerSlots && slot + 1 < visual.slotCapacity,
+                        "$name: ${place.name} at slot $slot runs into the corner at ${slot + 1}",
+                    )
+                }
+                slot += place.slotCost
+            }
         }
     }
 

@@ -57,13 +57,9 @@ data class TrackVisualHint(
     val horizontalCells: Int,
     val verticalCells: Int,
 ) {
-    /**
-     * How many slots the ring can seat. The renderer walks the loop as top → left → bottom → right;
-     * the three shared corners are counted once, and the fourth seat of the right side is the Start
-     * corner itself, so a ring that claims it would draw two cells in one place.
-     */
+
     val slotCapacity: Int
-        get() = 2 * horizontalCells + 2 * verticalCells - 7
+        get() = 2 * horizontalCells + 2 * verticalCells - 8
 
     /** The slots the renderer turns into corners, in walking order; each seats one big cell. */
     val cornerSlots: List<Int>
@@ -93,8 +89,8 @@ fun ringFor(slots: Int, aspect: Double = DEFAULT_TRACK_ASPECT): TrackVisualHint 
     val required = slots.coerceAtLeast(MIN_RING_SLOTS)
     var vertical = MIN_RING_SIDE
     while (true) {
-        // Seating [required] slots needs 2h + 2v - 7 >= required, so the width follows from the height.
-        val horizontal = ((required + 7 - 2 * vertical) / 2.0).let { kotlin.math.ceil(it).toInt() }
+        // Seating [required] cells needs 2h + 2v - 8 >= required, so the width follows from the height.
+        val horizontal = ((required + 8 - 2 * vertical) / 2.0).let { kotlin.math.ceil(it).toInt() }
             .coerceAtLeast(MIN_RING_SIDE)
         val hint = TrackVisualHint(horizontal, vertical)
         if (hint.slotCapacity >= required && horizontal <= vertical * aspect) return hint

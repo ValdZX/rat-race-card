@@ -120,19 +120,16 @@ private fun seat(salaries: Int, filler: List<PlaceType>, visual: TrackVisualHint
             queue = queue,
             // Players enter the ring on Start, so it takes the first seat after the opening corner.
             lead = PlaceType.Start.takeIf { index == 0 },
-            mayEndShort = index == budgets.lastIndex,
         )
     }
     return places.takeIf { queue.isEmpty() }
 }
 
-/** One side of the ring: its paydays split the run of filler between the corners into even stretches. */
 private fun side(
     budget: Int,
     salaries: Int,
     queue: ArrayDeque<PlaceType>,
     lead: PlaceType?,
-    mayEndShort: Boolean,
 ): List<PlaceType> {
     val fillerSlots = budget - salaries * CORNER_SLOTS
     val places = mutableListOf<PlaceType>()
@@ -144,7 +141,6 @@ private fun side(
         }
         while (free > 0) {
             val next = queue.removeFitting(free)
-            if (next == null && mayEndShort && queue.isEmpty()) break
             places += next ?: PlaceType.Chance
             free -= next?.slotCost ?: 1
         }

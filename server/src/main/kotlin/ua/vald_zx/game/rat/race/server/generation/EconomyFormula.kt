@@ -26,7 +26,7 @@ private class EconomyFormula(
     fun build(): GeneratedBalance {
         val small = tier(SMALL_FLOOR, SMALL_CEILING, TIER_STEPS)
         val medium = tier(MEDIUM_FLOOR, MEDIUM_CEILING, TIER_STEPS)
-        val big = tier(outerBalanceUnits * BIG_FLOOR_PER_EXIT, outerBalanceUnits * BIG_CEILING_PER_EXIT, TIER_STEPS)
+        val big = tier(victoryBalanceUnits * BIG_FLOOR_PER_GOAL, victoryBalanceUnits * BIG_CEILING_PER_GOAL, TIER_STEPS)
         val bigReturns = returnBand(BIG_PAYBACK)
         val corruptLandUnits = flatLadder(CORRUPT_LAND_UNIT_FLOOR, CORRUPT_LAND_UNIT_CEILING, 4)
         val shareFloor = units(SHARE_PRICE_FLOOR).coerceAtLeast(MIN_SHARE_PRICE)
@@ -161,6 +161,10 @@ private class EconomyFormula(
     private val outerBalanceUnits: Double
         get() = OUTER_BALANCE_UNITS * difficulty.goals
 
+    /** The outer ring's engine is sized by what it has to reach, not by the door it came through. */
+    private val victoryBalanceUnits: Double
+        get() = VICTORY_BALANCE_UNITS * difficulty.goals
+
     private val inequalityFactor: Double
         get() = 1 + INEQUALITY_STRETCH * (dials.inequality - EconomyDials.NEUTRAL)
 
@@ -286,12 +290,12 @@ private const val SMALL_FLOOR = 2.0
 private const val SMALL_CEILING = 6.0
 private const val MEDIUM_FLOOR = 10.0
 private const val MEDIUM_CEILING = 16.0
-private const val BIG_FLOOR_PER_EXIT = 1.8
-private const val BIG_CEILING_PER_EXIT = 6.7
+private const val BIG_FLOOR_PER_GOAL = 0.5
+private const val BIG_CEILING_PER_GOAL = 2.5
 
-private const val SMALL_PAYBACK = 4L
-private const val MEDIUM_PAYBACK = 6L
-private const val BIG_PAYBACK = 9L
+private const val SMALL_PAYBACK = 3L
+private const val MEDIUM_PAYBACK = 4L
+private const val BIG_PAYBACK = 6L
 private const val RETURN_TILT = 0.2
 
 private const val LIVING_TOTAL_PERCENT = 40.0
@@ -310,12 +314,12 @@ private const val PHONE_SHARE = 0.07
  * to its balance of $OUTER_BALANCE_UNITS salaries.
  */
 private val SHOP_CENTRES = mapOf(
-    ShopType.ANIMAL to 0.4,
+    ShopType.ANIMAL to 0.3,
     ShopType.AUTO to 3.0,
-    ShopType.APARTMENT to 6.0,
-    ShopType.HOUSE to 10.0,
-    ShopType.YACHT to 15.0,
-    ShopType.FLY to 22.0,
+    ShopType.APARTMENT to 12.0,
+    ShopType.HOUSE to 25.0,
+    ShopType.YACHT to 45.0,
+    ShopType.FLY to 70.0,
 )
 private const val SHOP_SPREAD = 0.3
 
@@ -400,13 +404,13 @@ private const val CAR_MOVEMENT_BONUS = 1
 private const val PLANE_MOVEMENT_BONUS = 2
 private const val BUSINESS_LIMIT = 10L
 
-private const val DREAM_FLOOR = 5.0
-private const val DREAM_CEILING = 30.0
+private const val DREAM_FLOOR = 15.0
+private const val DREAM_CEILING = 70.0
 
 private const val LOAN_LIMIT_UNITS = 18.0
-private const val OUTER_CASH_FLOW_UNITS = 3.0
+private const val OUTER_CASH_FLOW_UNITS = 4.0
 private const val OUTER_BALANCE_UNITS = 12.0
-private const val VICTORY_BALANCE_UNITS = 20.0
+private const val VICTORY_BALANCE_UNITS = 50.0
 
 private const val INEQUALITY_STRETCH = 0.25
 private const val CREDIT_STRETCH = 0.25

@@ -113,11 +113,11 @@ class EconomyPaceTest {
         "внутрішнє ${pace.innerTurns} + зовнішнє ${pace.outerTurns} = ${pace.totalTurns} ходів"
 
     private companion object {
-        val INNER_WINDOW = 30..80
-        val OUTER_WINDOW = 25..75
-        val TOTAL_WINDOW = 70..135
-        val FAST_WINDOW = 40..85
-        val HARDCORE_WINDOW = 105..230
-        val WIDE_WINDOW = 40..300
+        val INNER_WINDOW = 30..90
+        val OUTER_WINDOW = 30..110
+        val TOTAL_WINDOW = 80..160
+        val FAST_WINDOW = 60..130
+        val HARDCORE_WINDOW = 100..220
+        val WIDE_WINDOW = 50..350
     }
 }
