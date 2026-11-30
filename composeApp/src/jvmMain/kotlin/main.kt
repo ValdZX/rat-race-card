@@ -3,11 +3,16 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import ua.vald_zx.game.rat.race.card.App
+import ua.vald_zx.game.rat.race.card.BuildConfig
+import ua.vald_zx.game.rat.race.card.di.LOCALHOST_API
+import ua.vald_zx.game.rat.race.card.di.apiUrl
 import ua.vald_zx.game.rat.race.card.storageKeyPrefix
 import java.awt.Dimension
 
 fun main() {
-    storageKeyPrefix = System.getenv("storage")
+    storageKeyPrefix = System.getenv("storage").orEmpty()
+    apiUrl = System.getenv("API_URL")?.takeIf { it.isNotBlank() }
+        ?: BuildConfig.LOCAL_API_URL.ifBlank { LOCALHOST_API }
     application {
         Window(
             title = "Cashflow: Rat Race Edition",

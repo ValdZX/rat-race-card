@@ -147,12 +147,14 @@ buildConfig {
     // https://github.com/gmazzo/gradle-buildconfig-plugin#usage-in-kts
     packageName("ua.vald_zx.game.rat.race.card")
     val cardOnly = (project.findProperty("cardOnly") as String?)?.toBoolean() ?: false
+    val localApiUrl = (project.findProperty("localApiUrl") as String?).orEmpty()
     sourceSets.maybeCreate("commonMain").apply {
         className("BuildConfig")
         buildConfigField("Boolean", "CARD_ONLY_MODE", cardOnly.toString())
         buildConfigField("String", "APP_VERSION", "\"${project.version}\"")
         buildConfigField("String", "BUILD_COMMIT", gitOutput("rev-parse", "--short", "HEAD"))
         buildConfigField("String", "BUILD_TIME", gitOutput("show", "-s", "--format=%cI", "HEAD"))
+        buildConfigField("String", "LOCAL_API_URL", "\"$localApiUrl\"")
     }
 }
 
