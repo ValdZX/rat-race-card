@@ -8,13 +8,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.skia.FilterBlurMode
 import org.jetbrains.skia.MaskFilter
+import org.jetbrains.skia.Paint as SkiaPaint
 
 internal actual fun createBlurPaint(
     density: Density,
     blurRadius: Dp,
     color: Color,
 ): Paint {
-    return Paint().asFrameworkPaint().apply {
+    return SkiaPaint().apply {
         if (blurRadius.value > 0f) {
             val mode = FilterBlurMode.NORMAL
             val sigma = with(density) { blurRadius.toPx() / 2 }
