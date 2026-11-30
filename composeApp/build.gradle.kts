@@ -2,6 +2,7 @@ import org.gradle.api.provider.Provider
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -161,3 +162,15 @@ buildConfig {
 kotlin.sourceSets.commonMain {
     kotlin.srcDir(tasks.named("generateCommonMainBuildConfigClasses"))
 }
+
+val exportDesktopRuntimeClasspath by tasks.registering {
+    val jvmMain = kotlin.jvm().compilations.getByName("main")
+    val runtimeClasspath = jvmMain.output.allOutputs + jvmMain.runtimeDependencyFiles
+    val classpathFile = layout.buildDirectory.file("desktop-runtime-classpath.txt")
+    dependsOn(runtimeClasspath)
+    outputs.file(classpathFile)
+    doLast {
+        classpathFile.get().asFile.writeText(runtimeClasspath.files.joinToString(File.pathSeparator))
+    }
+}
+

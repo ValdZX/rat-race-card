@@ -34,6 +34,9 @@ val soundEnabled = mutableStateOf(false)
 
 var storageKeyPrefix = ""
 
+val storageFilePrefix: String
+    get() = if (storageKeyPrefix.isEmpty()) "" else "${storageKeyPrefix}_"
+
 val appKStore: KStore<AppDataStorageBean>
     get() = getStore("${storageKeyPrefix}_appData.json", AppDataStorageBean("", null))
 

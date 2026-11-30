@@ -16,10 +16,10 @@ fun main() {
     application {
         Window(
             title = "Cashflow: Rat Race Edition",
-            state = rememberWindowState(width = 800.dp, height = 600.dp),
+            state = rememberWindowState(width = 1000.dp, height = 800.dp),
             onCloseRequest = ::exitApplication,
         ) {
-            window.minimumSize = Dimension(800, 600)
+            window.minimumSize = Dimension(1000, 800)
             App()
         }
     }
