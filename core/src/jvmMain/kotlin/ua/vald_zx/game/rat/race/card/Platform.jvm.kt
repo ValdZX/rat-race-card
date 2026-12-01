@@ -13,7 +13,11 @@ import nl.marc_apps.tts.TextToSpeechInstance
 import nl.marc_apps.tts.experimental.ExperimentalDesktopTarget
 import nl.marc_apps.tts.experimental.ExperimentalVoiceApi
 import java.awt.Desktop
+import java.io.BufferedInputStream
 import java.net.URI
+import javax.sound.sampled.AudioSystem
+import javax.sound.sampled.Clip
+import javax.sound.sampled.FloatControl
 
 actual val platformContext: Any
     get() = Unit
@@ -55,4 +59,33 @@ actual inline fun <reified T : @Serializable Any> getStore(name: String, default
 
 actual val noIme: Boolean = false
 actual fun vibrateClick() {
+}
+
+private var ambientClip: Clip? = null
+
+actual fun setBackgroundMusicPlaying(playing: Boolean) {
+    runCatching {
+        if (!playing) {
+            ambientClip?.stop()
+            return
+        }
+        val existing = ambientClip
+        if (existing != null && existing.isOpen) {
+            if (!existing.isRunning) existing.loop(Clip.LOOP_CONTINUOUSLY)
+            return
+        }
+        val path = "composeResources/ua.vald_zx.game.rat.race.card.resources/$AMBIENT_MUSIC_RESOURCE"
+        val stream = Thread.currentThread().contextClassLoader.getResourceAsStream(path) ?: return
+        val audioInput = AudioSystem.getAudioInputStream(BufferedInputStream(stream))
+        val clip = AudioSystem.getClip()
+        clip.open(audioInput)
+        if (clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            val gain = clip.getControl(FloatControl.Type.MASTER_GAIN) as FloatControl
+            gain.value = (-12f).coerceIn(gain.minimum, gain.maximum)
+        }
+        clip.loop(Clip.LOOP_CONTINUOUSLY)
+        ambientClip = clip
+    }.onFailure { error ->
+        Napier.w("Background music unavailable on JVM: ${error.message}")
+    }
 }

@@ -526,4 +526,5 @@
     <string name="sector_realty">Real estate</string>
     <string name="sector_agro">Agriculture</string>
     <string name="sector_tech">Technology</string>
+    <string name="music_background">Background music</string>
 </resources>

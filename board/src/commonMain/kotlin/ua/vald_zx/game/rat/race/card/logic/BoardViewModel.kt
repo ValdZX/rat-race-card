@@ -288,7 +288,7 @@ class BoardViewModel(
             eventsObserve().collect { event ->
                 when (event) {
                     is Event.MoneyIncome -> {
-                        play(GameSound.Coin)
+                        play(GameSound.TradeOffer)
                         _actions.send(ReceivedCash(event.playerId, event.amount))
                     }
 
@@ -309,7 +309,11 @@ class BoardViewModel(
                     }
 
                     is Event.BoardChanged -> {
-                        cardTakenSound(_uiState.value.board, event.board)?.let(::play)
+                        val previousBoard = _uiState.value.board
+                        val myId = _uiState.value.player.id
+                        cardTakenSound(previousBoard, event.board)?.let(::play)
+                        turnStartedSound(previousBoard, event.board, myId)?.let(::play)
+                        incomingTradeSound(previousBoard, event.board, myId)?.let(::play)
                         _uiState.update { it.copy(board = event.board) }
                         invalidatePlayers(event.board.playerIds)
                     }
@@ -448,7 +452,7 @@ class BoardViewModel(
                     }
 
                     is Event.PlayerWon -> {
-                        play(GameSound.PlaceLife)
+                        play(GameSound.Victory)
                         _actions.send(
                             PlayerWon(
                                 playerName = event.playerName,
@@ -458,14 +462,17 @@ class BoardViewModel(
                     }
 
                     is Event.EconomyPeriodAdvanced -> {
+                        play(GameSound.EconomyShift)
                         _actions.send(InflationRaised(event.index))
                     }
 
                     is Event.ScamResolved -> {
+                        play(if (event.received > 0) GameSound.Victory else GameSound.MarketCrash)
                         _actions.send(ScamResolved(event.paid, event.received))
                     }
 
                     is Event.MarketCrashed -> {
+                        play(GameSound.MarketCrash)
                         _actions.send(MarketCrashed(event.sector, event.lostValue))
                     }
                 }

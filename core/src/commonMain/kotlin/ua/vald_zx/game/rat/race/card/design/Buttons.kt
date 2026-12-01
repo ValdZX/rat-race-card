@@ -64,9 +64,14 @@ fun DesignButton(
         label = "PressShift",
     )
 
+    val onButtonClick: () -> Unit = {
+        ua.vald_zx.game.rat.race.card.playUiTap()
+        onClick()
+    }
+
     if (!enabled && disabledReason != null) {
         Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            ButtonSurface(Modifier.fillMaxWidth(), text, kind, colors, type, enabled, depth, shift, shape, height, fontSize, padding, onClick)
+            ButtonSurface(Modifier.fillMaxWidth(), text, kind, colors, type, enabled, depth, shift, shape, height, fontSize, padding, onButtonClick)
             Text(
                 text = disabledReason,
                 style = type.micro,
@@ -76,7 +81,7 @@ fun DesignButton(
             )
         }
     } else {
-        ButtonSurface(modifier, text, kind, colors, type, enabled, depth, shift, shape, height, fontSize, padding, onClick)
+        ButtonSurface(modifier, text, kind, colors, type, enabled, depth, shift, shape, height, fontSize, padding, onButtonClick)
     }
 }
 

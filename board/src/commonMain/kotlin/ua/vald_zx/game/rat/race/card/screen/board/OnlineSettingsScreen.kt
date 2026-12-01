@@ -33,7 +33,9 @@ import ua.vald_zx.game.rat.race.card.AppDataStorageBean
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.autoTakeCardEnabled
 import ua.vald_zx.game.rat.race.card.clientVersion
+import ua.vald_zx.game.rat.race.card.musicEnabled
 import ua.vald_zx.game.rat.race.card.soundEnabled
+import ua.vald_zx.game.rat.race.card.updateMusicEnabled
 import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.design.Design
@@ -53,6 +55,7 @@ import ua.vald_zx.game.rat.race.card.resources.bot_add_conservative
 import ua.vald_zx.game.rat.race.card.resources.bot_add_speculator
 import ua.vald_zx.game.rat.race.card.resources.bot_remove
 import ua.vald_zx.game.rat.race.card.resources.bots_section
+import ua.vald_zx.game.rat.race.card.resources.music_background
 import ua.vald_zx.game.rat.race.card.resources.sound
 import ua.vald_zx.game.rat.race.card.resources.vivid_palette
 import ua.vald_zx.game.rat.race.card.shared.BotProfile
@@ -102,6 +105,19 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                     coroutineScope.launch {
                         appKStore.update { stored ->
                             (stored ?: AppDataStorageBean("", null)).copy(sound = enabled)
+                        }
+                    }
+                },
+            )
+
+            DesignToggleRow(
+                label = stringResource(Res.string.music_background),
+                checked = musicEnabled.value,
+                onCheckedChange = { enabled ->
+                    updateMusicEnabled(enabled)
+                    coroutineScope.launch {
+                        appKStore.update { stored ->
+                            (stored ?: AppDataStorageBean("", null)).copy(music = enabled)
                         }
                     }
                 },

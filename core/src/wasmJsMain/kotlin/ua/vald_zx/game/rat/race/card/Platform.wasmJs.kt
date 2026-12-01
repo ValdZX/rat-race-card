@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import nl.marc_apps.tts.TextToSpeechFactory
 import nl.marc_apps.tts.TextToSpeechInstance
 import nl.marc_apps.tts.experimental.ExperimentalVoiceApi
+import ua.vald_zx.game.rat.race.card.resources.Res
 
 actual val platformContext: Any
     get() = Unit
@@ -42,4 +43,42 @@ actual suspend fun getTts(): TextToSpeechInstance? {
 
 actual val noIme: Boolean = true
 actual fun vibrateClick() {
+}
+
+@OptIn(ExperimentalWasmJsInterop::class)
+@JsFun(
+    """
+    (url, playing) => {
+        if (!window.__ratRaceAmbient) {
+            const audio = new Audio(url);
+            audio.loop = true;
+            audio.volume = 0.24;
+            window.__ratRaceAmbient = audio;
+            window.__ratRaceAmbientDesired = false;
+            const resumeOnGesture = () => {
+                if (window.__ratRaceAmbientDesired && window.__ratRaceAmbient.paused) {
+                    window.__ratRaceAmbient.play().catch(() => {});
+                }
+            };
+            window.addEventListener('pointerdown', resumeOnGesture, { passive: true });
+            window.addEventListener('keydown', resumeOnGesture, { passive: true });
+        }
+        window.__ratRaceAmbientDesired = playing;
+        if (playing) {
+            window.__ratRaceAmbient.play().catch(() => {});
+        } else {
+            window.__ratRaceAmbient.pause();
+        }
+    }
+    """
+)
+private external fun setWebAmbientPlaying(url: String, playing: Boolean)
+
+@OptIn(ExperimentalWasmJsInterop::class)
+actual fun setBackgroundMusicPlaying(playing: Boolean) {
+    runCatching {
+        setWebAmbientPlaying(Res.getUri(AMBIENT_MUSIC_RESOURCE), playing)
+    }.onFailure { error ->
+        Napier.w("Background music unavailable on WasmJS: ${error.message}")
+    }
 }

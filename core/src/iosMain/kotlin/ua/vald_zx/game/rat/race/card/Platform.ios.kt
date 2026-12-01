@@ -12,12 +12,14 @@ import kotlinx.serialization.json.Json
 import nl.marc_apps.tts.TextToSpeechFactory
 import nl.marc_apps.tts.TextToSpeechInstance
 import nl.marc_apps.tts.experimental.ExperimentalVoiceApi
+import platform.AVFAudio.AVAudioPlayer
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import ua.vald_zx.game.rat.race.card.resources.Res
 
 actual val platformContext: Any
     get() = Unit
@@ -81,4 +83,30 @@ val haptic by lazy {
 actual fun vibrateClick() {
     @OptIn(DependsOnAndroidVibratePermission::class)
     haptic.vibrate(Haptic.DEFAULTS.CLICK)
+}
+
+private var ambientAudioPlayer: AVAudioPlayer? = null
+
+@OptIn(ExperimentalForeignApi::class)
+actual fun setBackgroundMusicPlaying(playing: Boolean) {
+    runCatching {
+        if (!playing) {
+            ambientAudioPlayer?.pause()
+            return
+        }
+        val existing = ambientAudioPlayer
+        if (existing != null) {
+            if (!existing.playing) existing.play()
+            return
+        }
+        val url = NSURL.URLWithString(Res.getUri(AMBIENT_MUSIC_RESOURCE)) ?: return
+        val player = AVAudioPlayer(contentsOfURL = url, error = null)
+        player.numberOfLoops = -1
+        player.volume = 0.24f
+        player.prepareToPlay()
+        player.play()
+        ambientAudioPlayer = player
+    }.onFailure { error ->
+        Napier.w("Background music unavailable on iOS: ${error.message}")
+    }
 }

@@ -37,7 +37,9 @@ import ua.vald_zx.game.rat.race.card.resource.images.IcDarkMode
 import ua.vald_zx.game.rat.race.card.resource.images.IcLightMode
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.ExportScreen
+import ua.vald_zx.game.rat.race.card.musicEnabled
 import ua.vald_zx.game.rat.race.card.soundEnabled
+import ua.vald_zx.game.rat.race.card.updateMusicEnabled
 import ua.vald_zx.game.rat.race.card.theme.LocalThemeIsDark
 import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
 
@@ -198,6 +200,18 @@ class SettingsScreen : Screen {
                             coroutineScope.launch {
                                 appKStore.update { stored ->
                                     (stored ?: AppDataStorageBean("", null)).copy(sound = enabled)
+                                }
+                            }
+                        },
+                    )
+                    DesignToggleRow(
+                        label = stringResource(Res.string.music_background),
+                        checked = musicEnabled.value,
+                        onCheckedChange = { enabled ->
+                            updateMusicEnabled(enabled)
+                            coroutineScope.launch {
+                                appKStore.update { stored ->
+                                    (stored ?: AppDataStorageBean("", null)).copy(music = enabled)
                                 }
                             }
                         },

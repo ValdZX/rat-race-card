@@ -5,6 +5,7 @@ package ua.vald_zx.game.rat.race.card
 import android.app.Application
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+import android.media.MediaPlayer
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
 import app.lexilabs.basic.haptic.DependsOnAndroidVibratePermission
@@ -80,4 +81,33 @@ val haptic by lazy {
 actual fun vibrateClick() {
     @OptIn(DependsOnAndroidVibratePermission::class)
     haptic.vibrate(Haptic.DEFAULTS.CLICK)
+}
+
+private var ambientPlayer: MediaPlayer? = null
+
+actual fun setBackgroundMusicPlaying(playing: Boolean) {
+    runCatching {
+        if (!playing) {
+            ambientPlayer?.takeIf { it.isPlaying }?.pause()
+            return
+        }
+        val existing = ambientPlayer
+        if (existing != null) {
+            if (!existing.isPlaying) existing.start()
+            return
+        }
+        val assetPath = "composeResources/ua.vald_zx.game.rat.race.card.resources/$AMBIENT_MUSIC_RESOURCE"
+        val afd = AndroidPlatform.application.assets.openFd(assetPath)
+        val player = MediaPlayer().apply {
+            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            isLooping = true
+            setVolume(0.24f, 0.24f)
+            prepare()
+            start()
+        }
+        ambientPlayer = player
+    }.onFailure { error ->
+        Napier.w("Background music unavailable on Android: ${error.message}")
+    }
 }

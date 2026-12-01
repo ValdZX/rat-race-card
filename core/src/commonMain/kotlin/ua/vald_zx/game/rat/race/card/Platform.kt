@@ -21,6 +21,7 @@ data class AppDataStorageBean(
     val theme: Boolean?,
     val designV2: Boolean = true,
     val sound: Boolean = true,
+    val music: Boolean = true,
     val language: String? = null,
     val vividPalette: Boolean = false,
     val autoTakeCard: Boolean = false,
@@ -31,6 +32,15 @@ val vividPaletteEnabled = mutableStateOf(false)
 val autoTakeCardEnabled = mutableStateOf(false)
 
 val soundEnabled = mutableStateOf(false)
+
+val musicEnabled = mutableStateOf(false)
+
+const val AMBIENT_MUSIC_RESOURCE = "files/ambient_lounge.wav"
+
+fun updateMusicEnabled(enabled: Boolean) {
+    musicEnabled.value = enabled
+    setBackgroundMusicPlaying(enabled)
+}
 
 var storageKeyPrefix = ""
 
@@ -49,6 +59,12 @@ enum class GameSound(internal val file: String) {
     PlaceLife("place_life.mp3"),
     TokenStep("token_step.mp3"),
     DiceRoll("dice_roll.wav"),
+    UiTap("ui_tap.wav"),
+    TurnStart("turn_start.wav"),
+    TradeOffer("trade_offer.wav"),
+    Victory("victory.wav"),
+    MarketCrash("market_crash.wav"),
+    EconomyShift("economy_shift.wav"),
 }
 
 @OptIn(ExperimentalBasicSound::class)
@@ -74,6 +90,10 @@ fun play(sound: GameSound) {
 }
 
 fun playCoin() = play(GameSound.Coin)
+
+fun playUiTap() = play(GameSound.UiTap)
+
+expect fun setBackgroundMusicPlaying(playing: Boolean)
 
 expect val noIme: Boolean
 expect val platformContext: Any

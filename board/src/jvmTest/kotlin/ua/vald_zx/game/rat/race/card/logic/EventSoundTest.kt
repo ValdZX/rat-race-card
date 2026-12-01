@@ -5,9 +5,12 @@ import ua.vald_zx.game.rat.race.card.GameSound
 import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
+import ua.vald_zx.game.rat.race.card.shared.Estate
 import ua.vald_zx.game.rat.race.card.shared.Player
 import ua.vald_zx.game.rat.race.card.shared.PlayerAttributes
 import ua.vald_zx.game.rat.race.card.shared.PlayerLocation
+import ua.vald_zx.game.rat.race.card.shared.TradeAsset
+import ua.vald_zx.game.rat.race.card.shared.TradeOffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -63,5 +66,26 @@ class EventSoundTest {
         assertEquals(GameSound.PlaceCard, cardTakenSound(empty, taken))
         assertNull(cardTakenSound(taken, taken), "звук колоди повторився без нової карти")
         assertNull(cardTakenSound(taken, empty), "карта пішла у відбій — це не взяття")
+    }
+
+    @Test
+    fun turnStartChimesOnlyWhenTurnSwitchesToCurrentPlayer() {
+        val rivalTurn = board().copy(activePlayerId = "rival")
+        val myTurn = board().copy(activePlayerId = "me")
+
+        assertEquals(GameSound.TurnStart, turnStartedSound(rivalTurn, myTurn, "me"))
+        assertNull(turnStartedSound(myTurn, myTurn, "me"))
+        assertNull(turnStartedSound(myTurn, rivalTurn, "me"))
+    }
+
+    @Test
+    fun incomingTradeChimesOncePerNewOfferForCurrentPlayer() {
+        val offer = TradeOffer("t1", "rival", "me", TradeAsset.EstateAsset(Estate("Flat", 10_000)), 9_000)
+        val withoutOffer = board()
+        val withOffer = board().copy(tradeOffers = listOf(offer))
+
+        assertEquals(GameSound.TradeOffer, incomingTradeSound(withoutOffer, withOffer, "me"))
+        assertNull(incomingTradeSound(withOffer, withOffer, "me"))
+        assertNull(incomingTradeSound(withoutOffer, withOffer, "rival"))
     }
 }

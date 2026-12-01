@@ -12,3 +12,16 @@ internal fun moveSound(old: Player?, changed: Player): GameSound? {
 internal fun cardTakenSound(previous: Board, next: Board): GameSound? {
     return GameSound.PlaceCard.takeIf { previous.takenCard == null && next.takenCard != null }
 }
+
+internal fun turnStartedSound(previous: Board, next: Board, currentPlayerId: String): GameSound? {
+    if (currentPlayerId.isBlank()) return null
+    val becameMyTurn = previous.activePlayerId != currentPlayerId && next.activePlayerId == currentPlayerId
+    return GameSound.TurnStart.takeIf { becameMyTurn }
+}
+
+internal fun incomingTradeSound(previous: Board, next: Board, currentPlayerId: String): GameSound? {
+    if (currentPlayerId.isBlank()) return null
+    val previousIds = previous.tradeOffers.filter { it.buyerId == currentPlayerId }.map { it.id }.toSet()
+    val hasNewOffer = next.tradeOffers.any { it.buyerId == currentPlayerId && it.id !in previousIds }
+    return GameSound.TradeOffer.takeIf { hasNewOffer }
+}
