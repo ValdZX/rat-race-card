@@ -145,6 +145,7 @@ sealed class BoardCard(@SerialName("cardType") val type: BoardCardType) {
             val promisedProfit: Long,
             val successPercentage: Int,
             val name: String = "",
+            val venture: Boolean = false,
         ) : Chance() {
             val promisedReturnPercentage: Long
                 get() = if (price <= 0) 0 else promisedProfit * 100 / price
@@ -235,33 +236,36 @@ enum class PayerType {
 }
 
 fun BoardCard.withPriceIndex(index: EconomyIndex): BoardCard {
-    if (index.priceIndexPercent == NEUTRAL_INDEX_PERCENT) return this
+    if (index.priceIndexPercent == NEUTRAL_INDEX_PERCENT && index.macroCycle == MacroCyclePhase.STAGNATION) {
+        return this
+    }
     fun Long.indexed(): Long = index.indexPrice(this)
+    fun Long.assetIndexed(): Long = index.indexAssetPrice(this)
     return when (this) {
-        is BoardCard.SmallBusiness -> copy(price = price.indexed())
-        is BoardCard.MediumBusiness -> copy(price = price.indexed())
-        is BoardCard.BigBusiness -> copy(price = price.indexed())
+        is BoardCard.SmallBusiness -> copy(price = price.assetIndexed())
+        is BoardCard.MediumBusiness -> copy(price = price.assetIndexed())
+        is BoardCard.BigBusiness -> copy(price = price.assetIndexed())
         is BoardCard.Shopping -> copy(price = price.indexed())
         is BoardCard.Expenses -> copy(price = price.indexed())
-        is BoardCard.EventStore.Shares -> copy(price = price.indexed())
-        is BoardCard.EventStore.Land -> copy(price = price.indexed())
-        is BoardCard.EventStore.Estate -> copy(price = price.indexed())
-        is BoardCard.EventStore.CorruptLand -> copy(price = price.indexed())
+        is BoardCard.EventStore.Shares -> copy(price = price.assetIndexed())
+        is BoardCard.EventStore.Land -> copy(price = price.assetIndexed())
+        is BoardCard.EventStore.Estate -> copy(price = price.assetIndexed())
+        is BoardCard.EventStore.CorruptLand -> copy(price = price.assetIndexed())
         is BoardCard.Chance.RandomJob -> copy(profit = profit.indexed())
         is BoardCard.Chance.Scam -> copy(
             price = price.indexed(),
             promisedProfit = promisedProfit.indexed(),
         )
 
-        is BoardCard.Chance.Land -> copy(price = price.indexed())
-        is BoardCard.Chance.Estate -> copy(price = price.indexed())
-        is BoardCard.Chance.Shares -> copy(price = price.indexed())
+        is BoardCard.Chance.Land -> copy(price = price.assetIndexed())
+        is BoardCard.Chance.Estate -> copy(price = price.assetIndexed())
+        is BoardCard.Chance.Shares -> copy(price = price.assetIndexed())
         is BoardCard.Chance.CorruptBusiness -> copy(
-            price = price.indexed(),
+            price = price.assetIndexed(),
             oneTimeProfit = oneTimeProfit.indexed(),
         )
 
-        is BoardCard.Chance.CorruptLand -> copy(price = price.indexed())
+        is BoardCard.Chance.CorruptLand -> copy(price = price.assetIndexed())
         is BoardCard.Deputy,
         is BoardCard.EventStore.BusinessExtending,
         is BoardCard.EventStore.MarketCrash,

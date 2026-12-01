@@ -281,12 +281,26 @@ internal class BoardGenerator(
 
                 ChanceKind.SCAM -> {
                     val price = scamPrices[slot]
-                    BoardCard.Chance.Scam(
-                        description = "",
-                        price = price,
-                        promisedProfit = (price * scamReturns[slot] / 100).coerceAtLeast(price + 1),
-                        successPercentage = balance.scamSuccessPercentage,
-                    )
+                    val isVenture = scamCount >= 2 && slot % 3 == 0
+                    if (isVenture) {
+                        val tier = (slot / 3) % 3
+                        val returnPercent = 300L + tier * 30L
+                        val successPercent = 35 + tier * 5
+                        BoardCard.Chance.Scam(
+                            description = "",
+                            price = price,
+                            promisedProfit = (price * returnPercent / 100).coerceAtLeast(price * 3),
+                            successPercentage = successPercent,
+                            venture = true,
+                        )
+                    } else {
+                        BoardCard.Chance.Scam(
+                            description = "",
+                            price = price,
+                            promisedProfit = (price * scamReturns[slot] / 100).coerceAtLeast(price + 1),
+                            successPercentage = balance.scamSuccessPercentage,
+                        )
+                    }
                 }
             }
         }

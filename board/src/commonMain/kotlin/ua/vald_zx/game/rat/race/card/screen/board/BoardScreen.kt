@@ -397,14 +397,59 @@ class BoardScreen(
                 )
             }
             inflationRaisedDialog?.let { index ->
+                val parts = buildList {
+                    if (index.cumulativeInflationPercent != 0L) {
+                        add(
+                            stringResource(
+                                Res.string.inflation_raised_message,
+                                index.cumulativeInflationPercent.toString(),
+                                (index.salaryIndexPercent - NEUTRAL_INDEX_PERCENT).toString(),
+                            )
+                        )
+                    }
+                    if (state.board.inflation.macroCyclesEnabled) {
+                        add(
+                            when (index.macroCycle) {
+                                MacroCyclePhase.BOOM -> stringResource(Res.string.macro_cycle_boom)
+                                MacroCyclePhase.STAGNATION -> stringResource(Res.string.macro_cycle_stagnation)
+                                MacroCyclePhase.RECESSION -> stringResource(Res.string.macro_cycle_recession)
+                            }
+                        )
+                    }
+                    index.activeEpochEvent?.let { epoch ->
+                        val boost = (epoch.boostPercent - NEUTRAL_INDEX_PERCENT).coerceAtLeast(0)
+                        val dip = (NEUTRAL_INDEX_PERCENT - epoch.dipPercent).coerceAtLeast(0)
+                        val sectorLine = stringResource(
+                            Res.string.epoch_event_sectors,
+                            epoch.boostedSector,
+                            boost.toInt(),
+                            epoch.depressedSector,
+                            dip.toInt(),
+                        )
+                        add(
+                            if (epoch.headline.isNotBlank()) {
+                                "${stringResource(Res.string.epoch_event_title)}: ${epoch.headline}\n$sectorLine"
+                            } else {
+                                "${stringResource(Res.string.epoch_event_title)}: $sectorLine"
+                            }
+                        )
+                    }
+                }
+                val title = if (state.board.inflation.macroCyclesEnabled || index.activeEpochEvent != null) {
+                    stringResource(Res.string.economy_update_title)
+                } else {
+                    stringResource(Res.string.inflation_raised_title)
+                }
                 DesignMessageDialog(
                     onDismissRequest = { inflationRaisedDialog = null },
-                    title = stringResource(Res.string.inflation_raised_title),
-                    message = stringResource(
-                        Res.string.inflation_raised_message,
-                        index.cumulativeInflationPercent.toString(),
-                        (index.salaryIndexPercent - NEUTRAL_INDEX_PERCENT).toString(),
-                    ),
+                    title = title,
+                    message = parts.joinToString("\n\n").ifBlank {
+                        stringResource(
+                            Res.string.inflation_raised_message,
+                            index.cumulativeInflationPercent.toString(),
+                            (index.salaryIndexPercent - NEUTRAL_INDEX_PERCENT).toString(),
+                        )
+                    },
                     confirmLabel = stringResource(Res.string.ok),
                     onConfirm = { inflationRaisedDialog = null },
                 )

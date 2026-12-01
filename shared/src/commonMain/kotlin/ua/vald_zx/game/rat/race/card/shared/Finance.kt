@@ -42,12 +42,13 @@ data class FinancialSnapshot(
     val salaryIncome: List<Long> = emptyList(),
     val priceIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
     val salaryIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
+    val businessProfitIndexPercent: Long = priceIndexPercent,
 ) {
     fun balance(): Long = account.cash + account.deposit + account.funds.sumOf { it.amount }
 
     fun salaryProfit(): Long = applyIndex(salaryIncome.sum(), salaryIndexPercent)
 
-    fun businessProfit(): Long = applyIndex(activeIncome.sum(), priceIndexPercent)
+    fun businessProfit(): Long = applyIndex(activeIncome.sum(), businessProfitIndexPercent)
 
     fun activeProfit(): Long = salaryProfit() + businessProfit()
 

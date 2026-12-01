@@ -18,32 +18,44 @@ class ScamAndCrashGenerationTest {
     private fun world() = BoardGeneration(enabled = true, theme = "Марс", locality = "колонія", seed = 42)
 
     @Test
-    fun chanceDeckContainsScamOffers() {
+    fun chanceDeckContainsScamAndVentureOffers() {
         val generated = BoardGenerator(world(), testBalance()).generate(decks)
-        val scams = generated.getValue(BoardCardType.Chance).values.filterIsInstance<BoardCard.Chance.Scam>()
+        val offers = generated.getValue(BoardCardType.Chance).values.filterIsInstance<BoardCard.Chance.Scam>()
+        val scams = offers.filterNot { it.venture }
+        val ventures = offers.filter { it.venture }
 
         assertTrue(scams.isNotEmpty(), "колода шансу має містити шахрайські пропозиції")
-        scams.forEach { scam ->
+        assertTrue(ventures.isNotEmpty(), "колода шансу має містити справжні венчурні угоди поруч із шахрайством")
+        offers.forEach { offer ->
             val band = testBalance().scamPrices
-            assertTrue(scam.price in band.min()..band.max(), "внесок ${scam.price} поза смугою балансу")
+            assertTrue(offer.price in band.min()..band.max(), "внесок ${offer.price} поза смугою балансу")
             assertTrue(
-                scam.promisedProfit > scam.price,
-                "обіцянка ${scam.promisedProfit} має перевищувати внесок ${scam.price}, інакше пастка не спокуслива",
+                offer.promisedProfit > offer.price,
+                "обіцянка ${offer.promisedProfit} має перевищувати внесок ${offer.price}, інакше пропозиція не спокуслива",
             )
+        }
+        scams.forEach { scam ->
             assertEquals(testBalance().scamSuccessPercentage, scam.successPercentage)
         }
     }
 
     @Test
-    fun scamsAreALosingBetOnAverage() {
+    fun scamsAreALosingBetWhileVenturesHavePositiveExpectedReturn() {
         val generated = BoardGenerator(world(), testBalance()).generate(decks)
-        val scams = generated.getValue(BoardCardType.Chance).values.filterIsInstance<BoardCard.Chance.Scam>()
+        val offers = generated.getValue(BoardCardType.Chance).values.filterIsInstance<BoardCard.Chance.Scam>()
 
-        scams.forEach { scam ->
+        offers.filterNot { it.venture }.forEach { scam ->
             val expectedReturn = scam.promisedProfit * scam.successPercentage / 100
             assertTrue(
                 expectedReturn < scam.price,
                 "очікувана віддача $expectedReturn не має перевищувати внесок ${scam.price}",
+            )
+        }
+        offers.filter { it.venture }.forEach { venture ->
+            val expectedReturn = venture.promisedProfit * venture.successPercentage / 100
+            assertTrue(
+                expectedReturn >= venture.price,
+                "венчурна угода має мати невід'ємне очікування: $expectedReturn проти ${venture.price}",
             )
         }
     }

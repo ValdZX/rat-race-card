@@ -510,4 +510,10 @@
     <string name="p2p_accept">Buy</string>
     <string name="p2p_decline">Decline</string>
     <string name="p2p_no_assets">You have no assets to trade</string>
+    <string name="economy_update_title">Economy update</string>
+    <string name="macro_cycle_boom">Boom: business +20%, assets +10%</string>
+    <string name="macro_cycle_stagnation">Stagnation: neutral market</string>
+    <string name="macro_cycle_recession">Recession: business -15%, assets -20%, loans +3%</string>
+    <string name="epoch_event_title">Epoch event</string>
+    <string name="epoch_event_sectors">%1$s +%2$d%% · %3$s -%4$d%%</string>
 </resources>

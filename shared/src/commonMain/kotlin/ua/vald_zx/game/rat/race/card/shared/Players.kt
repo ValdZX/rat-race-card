@@ -268,6 +268,7 @@ data class Config(
     val tts: Boolean = false,
     val priceIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
     val salaryIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
+    val businessProfitIndexPercent: Long? = null,
 )
 
 fun Player.total(): Long {
@@ -353,6 +354,7 @@ fun Player.financialSnapshot(): FinancialSnapshot = FinancialSnapshot(
     loanRate = config.loadRate,
     priceIndexPercent = config.priceIndexPercent,
     salaryIndexPercent = config.salaryIndexPercent,
+    businessProfitIndexPercent = config.businessProfitIndexPercent ?: config.priceIndexPercent,
 )
 
 fun Player.canEnterOuterCircle(canRoll: Boolean, conditions: OuterCircleConditions): Boolean {

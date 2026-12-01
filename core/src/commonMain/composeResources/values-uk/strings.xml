@@ -515,4 +515,10 @@
     <string name="p2p_accept">Купити</string>
     <string name="p2p_decline">Відхилити</string>
     <string name="p2p_no_assets">У вас немає активів для продажу</string>
+    <string name="economy_update_title">Оновлення економіки</string>
+    <string name="macro_cycle_boom">Бум: бізнес +20%, активи +10%</string>
+    <string name="macro_cycle_stagnation">Стагнація: нейтральний ринок</string>
+    <string name="macro_cycle_recession">Рецесія: бізнес −15%, активи −20%, кредити +3%</string>
+    <string name="epoch_event_title">Подія епохи</string>
+    <string name="epoch_event_sectors">%1$s +%2$d%% · %3$s −%4$d%%</string>
 </resources>

@@ -246,6 +246,11 @@ class RaceRatServiceImpl(
         )
         // A generated deck is sized by the board it serves, not by how many cards were once authored.
         val deckSizes = if (world.enabled) planDeckSizes(planTracks(world, difficulty), difficulty) else decks
+        val resolvedInflation = if (world.enabled) {
+            inflation.copy(macroCyclesEnabled = true, epochEventsEnabled = true)
+        } else {
+            inflation
+        }
         val board = Board(
             name = name,
             loanLimit = loanLimit,
@@ -257,7 +262,7 @@ class RaceRatServiceImpl(
             outerCircleConditions = outerCircleConditions,
             victoryConditions = victoryConditions,
             transportMovementBonusEnabled = transportMovementBonusEnabled,
-            inflation = inflation,
+            inflation = resolvedInflation,
             difficulty = difficulty,
             generation = world,
             contentPackVersions = contentPackVersions,
@@ -828,7 +833,8 @@ class RaceRatServiceImpl(
             policy = PaymentPolicy(
                 useFunds = !isFundBuy && config.hasFunds,
                 loanLimit = board.loanLimit,
-                creditRatePercent = debtRateFor(debtKind, config.loadRate),
+                creditRatePercent = (debtRateFor(debtKind, config.loadRate) + board.economy.macroCycle.loanRateDeltaPercent)
+                    .coerceAtLeast(1),
                 debtId = debtIdFor(debtKind),
                 debtKind = debtKind,
             ),
@@ -950,10 +956,11 @@ class RaceRatServiceImpl(
         if (!currentBoard.isResolvingCard(BoardCardType.Chance)) return
         if (!currentBoard.canMakeVoluntaryPurchase(currentPlayer, card.price)) return
 
+        val reason = if (card.venture) LedgerReason.RISK_INVESTMENT else LedgerReason.SCAM
         val paidOff = random.nextInt(0, 100) < card.successPercentage
         minusCash(card.price)
         if (paidOff) {
-            updatePlayer(LedgerReason.SCAM) { plusCash(card.promisedProfit) }
+            updatePlayer(reason) { plusCash(card.promisedProfit) }
         }
         eventBus.emit(Event.ScamResolved(card.price, if (paidOff) card.promisedProfit else 0))
         nextPlayer()

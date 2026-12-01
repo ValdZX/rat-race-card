@@ -167,6 +167,65 @@ class InflationTest {
         }
     }
 
+    @Test
+    fun macroCyclesRotateAndScaleAssetPricesAndBusinessProfit() {
+        val macroSettings = InflationSettings(macroCyclesEnabled = true)
+        val initial = snapshot(macroSettings, listOf("only"))
+        val businessCard = BoardCard.SmallBusiness("Shop", "", price = 10_000, profit = 1_000)
+
+        val recessionBoard = initial.board.registerStartLap("only", setOf("only")).board
+        assertEquals(MacroCyclePhase.RECESSION, recessionBoard.economy.macroCycle)
+        val recessionCard = businessCard.withPriceIndex(recessionBoard.economy) as BoardCard.SmallBusiness
+        assertEquals(8_000, recessionCard.price)
+
+        val boomBoard = recessionBoard.registerStartLap("only", setOf("only")).board
+        assertEquals(MacroCyclePhase.BOOM, boomBoard.economy.macroCycle)
+        val boomCard = businessCard.withPriceIndex(boomBoard.economy) as BoardCard.SmallBusiness
+        assertEquals(11_000, boomCard.price)
+
+        val owner = player("only").copy(
+            businesses = listOf(Business(BusinessType.SMALL, "Shop", 10_000, 1_000)),
+            config = Config().withEconomyIndex(boomBoard.economy),
+        )
+        assertEquals(1_200, owner.financialSnapshot().businessProfit())
+
+        val backToStagnation = boomBoard.registerStartLap("only", setOf("only")).board
+        assertEquals(MacroCyclePhase.STAGNATION, backToStagnation.economy.macroCycle)
+    }
+
+    @Test
+    fun epochEventsTriggerEveryTwoLapsAndModifySectorSharePrices() {
+        val epochSettings = InflationSettings(epochEventsEnabled = true)
+        val board = snapshot(epochSettings, listOf("only")).board.copy(
+            generation = BoardGeneration(enabled = true, theme = "Cyberpunk", seed = 7L),
+            generatedCards = mapOf(
+                BoardCardType.Chance to mapOf(
+                    1 to BoardCard.Chance.Shares("IT", price = 100, maxCount = 5, sharesType = SharesType.IT),
+                    2 to BoardCard.Chance.Shares("AGRO", price = 100, maxCount = 5, sharesType = SharesType.AGRO),
+                    3 to BoardCard.Chance.Shares("GC", price = 100, maxCount = 5, sharesType = SharesType.GC),
+                ),
+            ),
+        )
+
+        val lap1 = board.registerStartLap("only", setOf("only")).board
+        assertEquals(null, lap1.economy.activeEpochEvent)
+
+        val lap2 = lap1.registerStartLap("only", setOf("only")).board
+        val epoch = lap2.economy.activeEpochEvent
+        assertTrue(epoch != null)
+        assertEquals(DEFAULT_EPOCH_EVENT_LAPS, epoch.remainingLaps)
+        assertEquals(epoch.boostPercent, lap2.economy.sectorPricePercent(epoch.boostedSector))
+        assertEquals(epoch.dipPercent, lap2.economy.sectorPricePercent(epoch.depressedSector))
+
+        val lap3 = lap2.registerStartLap("only", setOf("only")).board
+        assertEquals(1, lap3.economy.activeEpochEvent?.remainingLaps)
+
+        val lap4 = lap3.registerStartLap("only", setOf("only")).board
+        val secondEpoch = lap4.economy.activeEpochEvent
+        assertTrue(secondEpoch != null)
+        assertEquals(DEFAULT_EPOCH_EVENT_LAPS, secondEpoch.remainingLaps)
+    }
+
     private fun advance(engine: GameEngine, snapshot: GameSnapshot, commandId: String): GameSnapshot {
         val execution = engine.execute(
             snapshot,
