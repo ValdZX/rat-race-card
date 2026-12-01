@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -34,29 +35,39 @@ import ua.vald_zx.game.rat.race.card.shared.activeDeckTypes
 fun BoxWithConstraintsScope.rememberBoardLayout(vm: BoardViewModel, isVertical: Boolean): BoardLayout? {
     val maxWidth = maxWidth
     val maxHeight = maxHeight
-    val board = vm.uiState.collectAsState().value.board
+    val state = vm.uiState.collectAsState().value
+    val board = state.board
+    val liveTrackId = state.player.location.trackId
     val layers = remember(board.tracks, board.trackDefinitions, board.generatedPlaces) { boardLayersOf(board) }
     val deckTypes = remember(board.contentPackVersions) { board.activeDeckTypes() }
-    return remember(isVertical, maxWidth, maxHeight, layers, deckTypes) {
+    return remember(isVertical, maxWidth, maxHeight, layers, deckTypes, liveTrackId) {
         val contentSize = DpSize(maxWidth, maxHeight).boardContentSize()
         calculateBoardLayout(
             boardSize = contentSize,
             isVertical = isVertical,
             layers = layers,
             deckTypes = deckTypes,
+            liveTrackId = liveTrackId,
         )
     }
 }
 
 internal fun DpSize.boardContentSize(): DpSize {
     if (width <= 0.dp || height <= 0.dp) return DpSize.Zero
-    val availableWidth = (width - boardContentPadding * 2).coerceAtLeast(0.dp)
-    val availableHeight = (height - boardContentPadding * 2).coerceAtLeast(0.dp)
+    val padding = boardContentPadding(this)
+    val availableWidth = (width - padding * 2).coerceAtLeast(0.dp)
+    val availableHeight = (height - padding * 2).coerceAtLeast(0.dp)
     val scale = minOf(availableWidth / width, availableHeight / height).coerceIn(0f, 1f)
     return DpSize(width * scale, height * scale)
 }
 
-private val boardContentPadding = 12.dp
+internal fun isCompactBoard(size: DpSize): Boolean = minOf(size.width, size.height) < COMPACT_BOARD_EDGE
+
+internal fun boardFramePadding(size: DpSize): Dp = if (isCompactBoard(size)) 8.dp else 32.dp
+
+private fun boardContentPadding(size: DpSize): Dp = if (isCompactBoard(size)) 4.dp else 12.dp
+
+private val COMPACT_BOARD_EDGE = 480.dp
 
 @Composable
 fun BoxWithConstraintsScope.BoardPanel(

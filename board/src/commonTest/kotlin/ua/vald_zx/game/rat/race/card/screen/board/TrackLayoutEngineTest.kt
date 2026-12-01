@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.TrackDefinition
+import ua.vald_zx.game.rat.race.card.shared.CoreTrackIds
 import ua.vald_zx.game.rat.race.card.shared.TrackId
 import ua.vald_zx.game.rat.race.card.shared.TrackVisualHint
 import ua.vald_zx.game.rat.race.card.shared.toCellInstance
@@ -60,6 +61,51 @@ class TrackLayoutEngineTest {
         assertTrackGap(landscape.outerRoute, landscape.innerRoute)
         assertTrackGap(portrait.outerRoute, portrait.innerRoute)
     }
+
+    @Test
+    fun theTrackUnderTheTokenTakesOverTheBoard() {
+        val shared = calculateBoardLayout(DpSize(760.dp, 520.dp), isVertical = false)!!
+        val focused = calculateBoardLayout(
+            DpSize(760.dp, 520.dp),
+            isVertical = false,
+            liveTrackId = CoreTrackIds.Inner,
+        )!!
+
+        val sharedShare = shared.innerRoute.areaShare(DpSize(760.dp, 520.dp))
+        val focusedShare = focused.innerRoute.areaShare(DpSize(760.dp, 520.dp))
+
+        assertTrue(
+            focusedShare > sharedShare * 1.25f,
+            "живий трек має відчутно вирости: було $sharedShare, стало $focusedShare",
+        )
+        assertTrue(focusedShare > 0.75f, "живий трек займає лише $focusedShare площі дошки")
+    }
+
+    @Test
+    fun onlyTheTrackUnderTheTokenKeepsItsCells() {
+        val focused = calculateBoardLayout(
+            DpSize(760.dp, 520.dp),
+            isVertical = false,
+            liveTrackId = CoreTrackIds.Inner,
+        )!!
+
+        assertEquals(false, focused.innerRoute.isRail)
+        assertEquals(true, focused.outerRoute.isRail)
+        assertTrue(
+            focused.outerRoute.depthCells < focused.innerRoute.depthCells,
+            "рейковий трек має віддати глибину живому",
+        )
+    }
+
+    @Test
+    fun withoutAFocusEveryTrackStaysLive() {
+        val shared = calculateBoardLayout(DpSize(760.dp, 520.dp), isVertical = false)!!
+
+        assertTrue(shared.routes.none { it.isRail }, "без фокуса жоден трек не згортається")
+    }
+
+    private fun RouteLayout.areaShare(board: DpSize): Float =
+        (size.width.value * size.height.value) / (board.width.value * board.height.value)
 
     @Test
     fun rendererUsesDeckDefinitionsProvidedByFeatureRuntime() {

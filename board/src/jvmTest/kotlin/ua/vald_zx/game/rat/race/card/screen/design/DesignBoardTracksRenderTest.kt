@@ -21,6 +21,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.screen.board.BoardLayout
 import ua.vald_zx.game.rat.race.card.screen.board.RouteLayout
 import ua.vald_zx.game.rat.race.card.screen.board.calculateBoardLayout
 import ua.vald_zx.game.rat.race.card.shared.BoardLayer
@@ -92,7 +93,11 @@ class DesignBoardTracksRenderTest {
     }
 
     private fun render(name: String, dark: Boolean, playerTrack: TrackId) = runComposeUiTest {
-        val layout = calculateBoardLayout(DpSize(760.dp, 520.dp), isVertical = false)!!
+        val layout = calculateBoardLayout(
+            DpSize(760.dp, 520.dp),
+            isVertical = false,
+            liveTrackId = playerTrack,
+        )!!
         setContent {
             AppTheme(forceDark = dark) {
                 Box(
@@ -101,7 +106,7 @@ class DesignBoardTracksRenderTest {
                         .background(if (dark) Design.scaffold.background else Color(0xFFFFB370))
                         .testTag("board")
                 ) {
-                    StaticTracks(layout.outerRoute, layout.innerRoute, playerTrack)
+                    StaticTracks(layout)
                 }
             }
         }
@@ -118,15 +123,20 @@ class DesignBoardTracksRenderTest {
     }
 
     @Composable
-    private fun BoxScope.StaticTracks(outer: RouteLayout, inner: RouteLayout, playerTrack: TrackId) {
-        DesignTrackForTest(outer, if (playerTrack == outer.trackId) CellSurface.Tile else CellSurface.Engraved)
-        DesignTrackForTest(inner, if (playerTrack == inner.trackId) CellSurface.Tile else CellSurface.Engraved)
+    private fun BoxScope.StaticTracks(layout: BoardLayout) {
+        layout.routes.forEach { route ->
+            if (route.isRail) {
+                DesignTrackRail(route) {}
+            } else {
+                DesignTrackForTest(route, CellSurface.Tile)
+            }
+        }
     }
 
     @Test
     fun phoneSizedCellsKeepAReadableLabel() = runComposeUiTest {
         val size = DpSize(360.dp, 420.dp)
-        val layout = calculateBoardLayout(size, isVertical = true)!!
+        val layout = calculateBoardLayout(size, isVertical = true, liveTrackId = CoreTrackIds.Inner)!!
         assertTrue(
             layout.outerRoute.cellSize.width < 30.dp,
             "тест має сенс лише поки клітинка на телефоні справді дрібна",
@@ -134,7 +144,7 @@ class DesignBoardTracksRenderTest {
         setContent {
             AppTheme(forceDark = false) {
                 Box(Modifier.size(size).testTag("phone")) {
-                    StaticTracks(layout.outerRoute, layout.innerRoute, CoreTrackIds.Inner)
+                    StaticTracks(layout)
                 }
             }
         }

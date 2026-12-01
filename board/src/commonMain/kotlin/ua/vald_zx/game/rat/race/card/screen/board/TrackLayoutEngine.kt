@@ -4,7 +4,9 @@ import ua.vald_zx.game.rat.race.card.shared.TrackDefinition
 import ua.vald_zx.game.rat.race.card.shared.TrackId
 import ua.vald_zx.game.rat.race.card.shared.TrackTopology
 
-private const val TRACK_DEPTH_CELLS = 2f
+const val LIVE_TRACK_DEPTH_CELLS = 2f
+const val RAIL_TRACK_DEPTH_CELLS = 0.6f
+
 private const val TRACK_GAP_CELLS = 1f / 3f
 
 data class TrackViewport(
@@ -32,6 +34,7 @@ class TrackLayoutEngine {
         tracks: List<TrackDefinition>,
         viewport: TrackViewport,
         portrait: Boolean,
+        depthCellsOf: (TrackId) -> Float = { LIVE_TRACK_DEPTH_CELLS },
     ): List<TrackFrame> {
         require(viewport.width > 0 && viewport.height > 0) { "Viewport must be positive" }
         require(tracks.isNotEmpty()) { "At least one track is required" }
@@ -58,8 +61,9 @@ class TrackLayoutEngine {
                 cells = loopPoints(track.cells.size, left, top, size.width, size.height),
             )
             if (index < ordered.lastIndex) {
-                val horizontalInset = size.width / horizontalCells * (TRACK_DEPTH_CELLS + TRACK_GAP_CELLS)
-                val verticalInset = size.height / verticalCells * (TRACK_DEPTH_CELLS + TRACK_GAP_CELLS)
+                val depth = depthCellsOf(track.id) + TRACK_GAP_CELLS
+                val horizontalInset = size.width / horizontalCells * depth
+                val verticalInset = size.height / verticalCells * depth
                 available = TrackBounds(
                     left = left + horizontalInset,
                     top = top + verticalInset,

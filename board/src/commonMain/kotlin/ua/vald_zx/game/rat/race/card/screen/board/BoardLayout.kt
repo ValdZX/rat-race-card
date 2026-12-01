@@ -32,6 +32,8 @@ data class RouteLayout(
     val trackId: TrackId,
     val order: Int,
     val isOutermost: Boolean,
+    val isRail: Boolean,
+    val depthCells: Float,
     val route: BoardRoute,
     val size: DpSize,
     val cellSize: DpSize,
@@ -62,7 +64,6 @@ enum class CardDeckSlotKind {
     DRAW, DISCARD
 }
 
-private const val INNER_CARD_AREA_MARGIN_CELLS = 4
 private const val CARD_AREA_PADDING_CELLS = 1
 private const val CARD_AREA_DIVIDER = 5
 private const val CARD_ASPECT_RATIO = 3f / 2f
@@ -77,6 +78,7 @@ fun calculateBoardLayout(
     isVertical: Boolean,
     layers: BoardLayers = boardLayers,
     deckTypes: List<BoardCardType> = defaultDeckTypes,
+    liveTrackId: TrackId? = null,
 ): BoardLayout? {
     val ordered = layers.layers.entries.sortedByDescending { layers.order[it.key] ?: 0 }
     if (ordered.isEmpty()) return null
@@ -88,10 +90,14 @@ fun calculateBoardLayout(
             visual = TrackVisualHint(route.horizontalCells, route.verticalCells),
         )
     }
+    val depthOf = { id: TrackId ->
+        if (liveTrackId == null || id == liveTrackId) LIVE_TRACK_DEPTH_CELLS else RAIL_TRACK_DEPTH_CELLS
+    }
     val frames = TrackLayoutEngine().layout(
         tracks = definitions,
         viewport = TrackViewport(boardSize.width.value, boardSize.height.value),
         portrait = isVertical,
+        depthCellsOf = depthOf,
     )
     val routes = frames.mapIndexed { index, frame ->
         val trackId = frame.trackId
@@ -103,13 +109,19 @@ fun calculateBoardLayout(
             trackId = trackId,
             order = layers.order[trackId] ?: 0,
             isOutermost = index == 0,
+            isRail = liveTrackId != null && trackId != liveTrackId,
+            depthCells = depthOf(trackId),
             route = actualRoute,
             size = size,
             cellSize = cell,
         )
     }
     val innermost = routes.last()
-    val cardAreaSize = cardAreaSize(innermost.size, innermost.cellSize.width)
+    val cardAreaSize = cardAreaSize(
+        innerBoardSize = innermost.size,
+        innerCellSize = innermost.cellSize.width,
+        depthCells = depthOf(innermost.trackId),
+    )
 
     return BoardLayout(
         routes = routes,
@@ -156,9 +168,10 @@ private fun DpSize.cellSize(route: BoardRoute): DpSize {
 private fun cardAreaSize(
     innerBoardSize: DpSize,
     innerCellSize: Dp,
+    depthCells: Float,
 ): DpSize {
     val cardsPadding = innerCellSize * CARD_AREA_PADDING_CELLS
-    val margin = innerCellSize * INNER_CARD_AREA_MARGIN_CELLS
+    val margin = innerCellSize * depthCells * 2f
     return DpSize(
         width = innerBoardSize.width - margin - cardsPadding * 2,
         height = innerBoardSize.height - margin - cardsPadding * 2,
@@ -169,6 +182,8 @@ private fun routeLayout(
     trackId: TrackId,
     order: Int,
     isOutermost: Boolean,
+    isRail: Boolean,
+    depthCells: Float,
     route: BoardRoute,
     size: DpSize,
     cellSize: DpSize,
@@ -192,6 +207,8 @@ private fun routeLayout(
         trackId = trackId,
         order = order,
         isOutermost = isOutermost,
+        isRail = isRail,
+        depthCells = depthCells,
         route = route,
         size = size,
         cellSize = cellSize,

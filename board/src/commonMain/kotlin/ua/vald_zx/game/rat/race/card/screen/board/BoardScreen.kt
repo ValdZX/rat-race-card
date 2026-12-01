@@ -813,7 +813,7 @@ fun BoardFragment(vm: BoardViewModel) {
         val scale by animateFloatAsState(targetScale)
         BoxWithConstraints(
             modifier = Modifier
-                .padding(32.dp)
+                .padding(boardFramePadding(DpSize(maxWidth, maxHeight)))
                 .align(Alignment.Center)
                 .fitBoardFrame(maxWidth, maxHeight, isVertical, layers)
                 .graphicsLayer {

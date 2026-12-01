@@ -17,7 +17,7 @@ fun BoxScope.DesignBoardRoutes(
     focus: CellFocus,
     bubble: TokenBubbleState,
 ) {
-    val routes = remember(layout) { layout.routes }
+    val routes = remember(layout) { layout.routes.filterNot { it.isRail } }
     Box(Modifier.matchParentSize().cellFocusTracking(routes, focus)) {
         DesignBoardTracks(vm = vm, layout = layout, focus = focus, bubble = bubble)
         DesignCardDecks(layout = layout.cardDecks, vm = vm)

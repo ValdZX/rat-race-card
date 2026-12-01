@@ -135,17 +135,25 @@ fun BoxScope.DesignBoardTracks(
     }
 
     layout.routes.forEach { route ->
-        DesignTrack(
-            layout = route,
-            surface = if (playerTrackId == route.trackId) CellSurface.Tile else CellSurface.Engraved,
-            player = state.player,
-            focus = focus,
-            onSalaryClick = onSalary,
-            onStartClick = onStart,
-            dreams = dreams,
-            inflationPercent = state.board.economy.cumulativeInflationPercent
-                .takeIf { state.board.inflation.enabled },
-        ) { DesignPlayerTokens(vm = vm, layout = route, focus = focus, bubble = bubble) }
+        val tokens: @Composable BoxScope.() -> Unit = {
+            DesignPlayerTokens(vm = vm, layout = route, focus = focus, bubble = bubble)
+        }
+        if (route.isRail) {
+            DesignTrackRail(layout = route, tokenContent = tokens)
+        } else {
+            DesignTrack(
+                layout = route,
+                surface = if (playerTrackId == route.trackId) CellSurface.Tile else CellSurface.Engraved,
+                player = state.player,
+                focus = focus,
+                onSalaryClick = onSalary,
+                onStartClick = onStart,
+                dreams = dreams,
+                inflationPercent = state.board.economy.cumulativeInflationPercent
+                    .takeIf { state.board.inflation.enabled },
+                tokenContent = tokens,
+            )
+        }
     }
 }
 
