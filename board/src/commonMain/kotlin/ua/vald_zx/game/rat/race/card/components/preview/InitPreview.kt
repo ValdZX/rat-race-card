@@ -270,6 +270,12 @@ fun InitPreview(
                         override suspend fun makeBid(price: Long, count: Long) {
                         }
 
+                        override suspend fun proposeTrade(buyerId: String, asset: TradeAsset, price: Long) = Unit
+
+                        override suspend fun acceptTrade(offerId: String) = Unit
+
+                        override suspend fun declineTrade(offerId: String) = Unit
+
                         override suspend fun enterOuterCircle() = Unit
 
                         override suspend fun buyDream() = Unit

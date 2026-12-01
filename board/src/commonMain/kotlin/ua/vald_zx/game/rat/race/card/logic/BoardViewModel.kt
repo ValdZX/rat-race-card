@@ -937,6 +937,24 @@ class BoardViewModel(
         }
     }
 
+    fun proposeTrade(buyerId: String, asset: TradeAsset, price: Long) {
+        safeLaunch {
+            proposeTrade(buyerId, asset, price)
+        }
+    }
+
+    fun acceptTrade(offerId: String) {
+        safeLaunch {
+            acceptTrade(offerId)
+        }
+    }
+
+    fun declineTrade(offerId: String) {
+        safeLaunch {
+            declineTrade(offerId)
+        }
+    }
+
     fun enterOuterCircle() {
         safeLaunch {
             enterOuterCircle()

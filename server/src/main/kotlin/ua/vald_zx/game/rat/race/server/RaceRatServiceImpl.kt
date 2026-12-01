@@ -1471,6 +1471,76 @@ class RaceRatServiceImpl(
         }
     }
 
+    override suspend fun proposeTrade(buyerId: String, asset: TradeAsset, price: Long) {
+        val boardId = boardIdState.value
+        boardMutex(boardId).withLock {
+            val currentBoard = Storage.getBoard(boardId)
+            val seller = Storage.getPlayer(playerId)
+            val validation = currentBoard.validateTradeProposal(seller, buyerId, asset, price)
+            require(validation is TradeValidation.Valid) {
+                (validation as TradeValidation.Invalid).reason
+            }
+            val offer = TradeOffer(
+                id = Uuid.random().toString(),
+                sellerId = seller.id,
+                buyerId = buyerId,
+                asset = asset,
+                price = price,
+                createdAtEpochMs = clock.nowEpochMilliseconds(),
+            )
+            Storage.updateBoard(
+                currentBoard.copy(
+                    tradeOffers = currentBoard.tradeOffers.filterNot {
+                        it.sellerId == seller.id && it.buyerId == buyerId && it.asset == asset
+                    } + offer,
+                )
+            )
+        }
+    }
+
+    override suspend fun acceptTrade(offerId: String) {
+        val boardId = boardIdState.value
+        boardMutex(boardId).withLock {
+            val currentBoard = Storage.getBoard(boardId)
+            val offer = currentBoard.tradeOffers.firstOrNull { it.id == offerId } ?: return
+            require(offer.buyerId == playerId) { "Only the buyer can accept this trade offer" }
+            val seller = Storage.getPlayer(offer.sellerId)
+            val buyer = Storage.getPlayer(offer.buyerId)
+            val settlement = currentBoard.settleTrade(seller, buyer, offer)
+            val updatedSeller = settlement.seller.withTrackedFinancialChanges(seller)
+            val updatedBuyer = settlement.buyer.withTrackedFinancialChanges(buyer)
+            publishPlayerChange(updatedSeller)
+            publishPlayerChange(updatedBuyer)
+            Storage.appendLedger(updatedSeller, LedgerReason.TRANSFER, currentBoard.economy)
+            Storage.appendLedger(updatedBuyer, LedgerReason.TRANSFER, currentBoard.economy)
+            checkVictory(boardId, updatedSeller)
+            checkVictory(boardId, updatedBuyer)
+            Storage.updateBoard(
+                currentBoard.copy(
+                    tradeOffers = currentBoard.tradeOffers.filterNot {
+                        it.id == offerId || (it.sellerId == offer.sellerId && !updatedSeller.ownsTradeAsset(it.asset))
+                    },
+                )
+            )
+        }
+    }
+
+    override suspend fun declineTrade(offerId: String) {
+        val boardId = boardIdState.value
+        boardMutex(boardId).withLock {
+            val currentBoard = Storage.getBoard(boardId)
+            val offer = currentBoard.tradeOffers.firstOrNull { it.id == offerId } ?: return
+            require(offer.buyerId == playerId || offer.sellerId == playerId) {
+                "Only trade participants can decline or cancel an offer"
+            }
+            Storage.updateBoard(
+                currentBoard.copy(
+                    tradeOffers = currentBoard.tradeOffers.filterNot { it.id == offerId },
+                )
+            )
+        }
+    }
+
     private suspend fun Board.players(): List<Player> {
         return playerIds.mapNotNull { playerId -> Storage.getPlayerOrNull(playerId) }
     }

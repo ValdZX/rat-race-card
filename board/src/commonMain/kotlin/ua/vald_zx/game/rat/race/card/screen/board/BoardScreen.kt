@@ -587,6 +587,34 @@ class BoardScreen(
                     onConfirm = { receivedCashDialog = null },
                 )
             }
+            val incomingTrade = state.board.tradeOffers.firstOrNull { it.buyerId == state.player.id }
+            if (incomingTrade != null) {
+                val boardPlayers = LocalBoardPlayers.current.collectAsState().value
+                val seller = boardPlayers.find { it.id == incomingTrade.sellerId }
+                val sellerName = seller?.card?.name ?: "Incognito"
+                val canAccept = seller != null &&
+                        state.board.validateTradeAcceptance(seller, state.player, incomingTrade) is TradeValidation.Valid
+                DesignMessageDialog(
+                    title = stringResource(Res.string.p2p_incoming_title),
+                    message = stringResource(
+                        Res.string.p2p_incoming_message,
+                        sellerName,
+                        incomingTrade.asset.displayLabel(state.board),
+                        incomingTrade.price.formatAmount(),
+                    ),
+                    onDismissRequest = { vm.declineTrade(incomingTrade.id) },
+                    confirmLabel = if (canAccept) stringResource(Res.string.p2p_accept) else stringResource(Res.string.ok),
+                    onConfirm = {
+                        if (canAccept) vm.acceptTrade(incomingTrade.id) else vm.declineTrade(incomingTrade.id)
+                    },
+                    dismissLabel = if (canAccept) stringResource(Res.string.p2p_decline) else null,
+                    onDismissAction = if (canAccept) {
+                        { vm.declineTrade(incomingTrade.id) }
+                    } else {
+                        null
+                    },
+                )
+            }
             bankruptBusinessDialog?.let { business ->
                 DesignMessageDialog(
                     message = stringResource(

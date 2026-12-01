@@ -500,4 +500,14 @@
     <string name="debrief_wealth_trajectory">Wealth trajectory</string>
     <string name="debrief_best_decision">Best decision</string>
     <string name="debrief_worst_decision">Worst decision</string>
+    <string name="p2p_trade">Trade</string>
+    <string name="p2p_trade_with">Offer asset to %1$s</string>
+    <string name="p2p_select_asset">Choose an asset to sell</string>
+    <string name="p2p_price">Asking price</string>
+    <string name="p2p_propose">Propose</string>
+    <string name="p2p_incoming_title">Trade offer</string>
+    <string name="p2p_incoming_message">%1$s offers %2$s for %3$s</string>
+    <string name="p2p_accept">Buy</string>
+    <string name="p2p_decline">Decline</string>
+    <string name="p2p_no_assets">You have no assets to trade</string>
 </resources>

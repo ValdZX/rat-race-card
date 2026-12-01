@@ -505,4 +505,14 @@
     <string name="debrief_wealth_trajectory">Динаміка статків</string>
     <string name="debrief_best_decision">Найкраще рішення</string>
     <string name="debrief_worst_decision">Найгірше рішення</string>
+    <string name="p2p_trade">Угода</string>
+    <string name="p2p_trade_with">Запропонувати актив %1$s</string>
+    <string name="p2p_select_asset">Оберіть актив для продажу</string>
+    <string name="p2p_price">Ціна угоди</string>
+    <string name="p2p_propose">Запропонувати</string>
+    <string name="p2p_incoming_title">Пропозиція угоди</string>
+    <string name="p2p_incoming_message">%1$s пропонує %2$s за %3$s</string>
+    <string name="p2p_accept">Купити</string>
+    <string name="p2p_decline">Відхилити</string>
+    <string name="p2p_no_assets">У вас немає активів для продажу</string>
 </resources>

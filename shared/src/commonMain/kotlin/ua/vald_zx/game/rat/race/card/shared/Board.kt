@@ -43,6 +43,7 @@ data class Board(
     val processedPlayerIds: Set<String> = emptySet(),
     val auction: Auction? = null,
     val bidList: List<Bid> = emptyList(),
+    val tradeOffers: List<TradeOffer> = emptyList(),
     val allInactiveSinceEpochMs: Long? = null,
     val outerCircleConditions: OuterCircleConditions = OuterCircleConditions(),
     val victoryConditions: VictoryConditions = VictoryConditions(),

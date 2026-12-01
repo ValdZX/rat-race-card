@@ -46,6 +46,7 @@ internal fun DesignTokenBubble(
     messages: List<PlayerMessage>,
     onSendMessage: () -> Unit,
     onSendMoney: (() -> Unit)?,
+    onTrade: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = Design.colors
@@ -76,6 +77,17 @@ internal fun DesignTokenBubble(
                     fontSize = Design.type.label.fontSize,
                     modifier = Modifier.weight(1f),
                     onClick = onSendMoney,
+                )
+            }
+            if (onTrade != null) {
+                DesignButton(
+                    text = stringResource(Res.string.p2p_trade),
+                    kind = DesignButtonKind.Tonal,
+                    height = 38.dp,
+                    padding = 10.dp,
+                    fontSize = Design.type.label.fontSize,
+                    modifier = Modifier.weight(1f),
+                    onClick = onTrade,
                 )
             }
             DesignButton(

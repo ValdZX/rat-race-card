@@ -27,7 +27,9 @@ import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.board.Place
 import ua.vald_zx.game.rat.race.card.screen.board.RouteLayout
 import ua.vald_zx.game.rat.race.card.screen.board.SendMessageDialog
+import ua.vald_zx.game.rat.race.card.screen.board.P2pTradeScreen
 import ua.vald_zx.game.rat.race.card.screen.board.SendMoneyScreen
+import ua.vald_zx.game.rat.race.card.shared.hasSellableAssets
 import ua.vald_zx.game.rat.race.card.screen.board.SpeechBubble
 import ua.vald_zx.game.rat.race.card.screen.board.calculatePointerOffset
 import ua.vald_zx.game.rat.race.card.screen.board.forEachPlayerPoint
@@ -139,6 +141,20 @@ fun BoxScope.DesignTokenBubbles(
                                     vm = vm,
                                     playerId = playerId,
                                     playerName = pointerState.player.card.name,
+                                )
+                            )
+                        }
+                    },
+                    onTrade = if (pointerState.isCurrentPlayer || !vm.uiState.value.player.hasSellableAssets()) {
+                        null
+                    } else {
+                        {
+                            bubble.close()
+                            bottomSheetNavigator.show(
+                                P2pTradeScreen(
+                                    vm = vm,
+                                    buyerId = playerId,
+                                    buyerName = pointerState.player.card.name,
                                 )
                             )
                         }
