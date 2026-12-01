@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,7 +65,7 @@ internal fun DebtPicker(debts: List<Debt>, onPick: (Debt) -> Unit) {
     ) {
         Text(
             text = stringResource(Res.string.debts),
-            style = MaterialTheme.typography.titleMedium,
+            style = Design.type.subtitle,
             fontWeight = FontWeight.Bold,
         )
         debts.forEach { debt ->
@@ -87,24 +86,24 @@ private fun DebtRow(debt: Debt, isCostliest: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(debt.kind.label(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(debt.kind.label(), style = Design.type.body, fontWeight = FontWeight.Bold)
             Text(
                 text = stringResource(Res.string.debt_rate, debt.ratePercent.toString()) +
                         " · −${debt.interestPerPeriod.formatAmount()}",
-                style = MaterialTheme.typography.labelSmall,
+                style = Design.type.label,
                 color = if (isCostliest) Design.semantic.negative.edge else Design.scaffold.onSurfaceMuted,
             )
             if (isCostliest && debt.ratePercent > 0) {
                 Text(
                     text = stringResource(Res.string.debt_costliest_first),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = Design.type.label,
                     color = Design.semantic.negative.edge,
                 )
             }
         }
         Text(
             text = debt.principal.formatAmount(),
-            style = MaterialTheme.typography.bodyMedium,
+            style = Design.type.body,
             fontWeight = FontWeight.Bold,
         )
     }

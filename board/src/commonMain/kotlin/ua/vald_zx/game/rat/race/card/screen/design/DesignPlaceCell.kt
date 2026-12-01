@@ -48,27 +48,37 @@ val PlaceType.family: CellFamily
         is PlaceType.Custom -> CellFamily.Life
     }
 
-@Composable
-fun PlaceType.tone(): SemanticTone = when (this) {
-    PlaceType.Salary -> Design.semantic.salary
-    PlaceType.Start -> Design.semantic.start
-    PlaceType.Rest -> Design.semantic.rest
-    PlaceType.TaxInspection -> Design.semantic.inspection
-    PlaceType.Chance -> Design.semantic.chance
-    PlaceType.Store -> Design.semantic.store
-    PlaceType.Shopping -> Design.semantic.shopping
-    PlaceType.Deputy -> Design.semantic.deputy
-    PlaceType.Expenses -> Design.semantic.expenses
-    PlaceType.Bankruptcy -> Design.semantic.bankruptcy
-    PlaceType.Divorce -> Design.semantic.divorce
-    PlaceType.Business -> Design.semantic.business
-    PlaceType.BigBusiness -> Design.semantic.bigBusiness
-    PlaceType.Child -> Design.semantic.family
-    PlaceType.Love -> Design.semantic.love
-    PlaceType.Resignation -> Design.semantic.exaltation
-    is PlaceType.Desire -> Design.semantic.dream
-    is PlaceType.Custom -> Design.semantic.dream
+val PlaceType.rank: BoardCellRank
+    get() = when (this) {
+        PlaceType.Salary, PlaceType.Start -> BoardCellRank.Anchor
+        PlaceType.BigBusiness -> BoardCellRank.Anchor
+        PlaceType.Chance -> BoardCellRank.Anchor
+        PlaceType.Bankruptcy -> BoardCellRank.Anchor
+        is PlaceType.Desire -> BoardCellRank.Anchor
+
+        PlaceType.TaxInspection -> BoardCellRank.Primary
+        PlaceType.Business -> BoardCellRank.Primary
+        PlaceType.Store, PlaceType.Shopping -> BoardCellRank.Primary
+        PlaceType.Expenses -> BoardCellRank.Primary
+        PlaceType.Child, PlaceType.Love -> BoardCellRank.Primary
+        is PlaceType.Custom -> BoardCellRank.Primary
+
+        PlaceType.Rest -> BoardCellRank.Minor
+        PlaceType.Deputy -> BoardCellRank.Minor
+        PlaceType.Divorce -> BoardCellRank.Minor
+        PlaceType.Resignation -> BoardCellRank.Minor
+    }
+
+fun BoardCellColors.of(family: CellFamily): BoardCellRamp = when (family) {
+    CellFamily.Service -> service
+    CellFamily.Card -> card
+    CellFamily.Loss -> loss
+    CellFamily.Asset -> asset
+    CellFamily.Life -> life
 }
+
+@Composable
+fun PlaceType.tone(): SemanticTone = Design.boardCells.of(family)[rank]
 
 @Composable
 fun DesignPlaceCell(

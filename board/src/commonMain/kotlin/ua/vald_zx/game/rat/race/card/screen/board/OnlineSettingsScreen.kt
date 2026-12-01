@@ -49,8 +49,14 @@ import ua.vald_zx.game.rat.race.card.resources.new_design
 import ua.vald_zx.game.rat.race.card.resources.online_settings
 import ua.vald_zx.game.rat.race.card.resources.player_token_color
 import ua.vald_zx.game.rat.race.card.resources.auto_take_card
+import ua.vald_zx.game.rat.race.card.resources.bot_add_conservative
+import ua.vald_zx.game.rat.race.card.resources.bot_add_speculator
+import ua.vald_zx.game.rat.race.card.resources.bot_remove
+import ua.vald_zx.game.rat.race.card.resources.bots_section
 import ua.vald_zx.game.rat.race.card.resources.sound
 import ua.vald_zx.game.rat.race.card.resources.vivid_palette
+import ua.vald_zx.game.rat.race.card.shared.BotProfile
+import ua.vald_zx.game.rat.race.card.shared.isBot
 import ua.vald_zx.game.rat.race.card.shared.pointerColors
 import ua.vald_zx.game.rat.race.card.theme.LocalThemeIsDark
 
@@ -173,6 +179,46 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                             disabledSelectedColor = Color(color).copy(alpha = 0.5f),
                             disabledUnselectedColor = Color(color).copy(alpha = 0.25f),
                         ),
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = Design.scaffold.outline,
+            )
+            Text(
+                text = stringResource(Res.string.bots_section),
+                style = Design.type.subtitle,
+                color = Design.scaffold.onSurface,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DesignButton(
+                    text = stringResource(Res.string.bot_add_conservative),
+                    kind = DesignButtonKind.Tonal,
+                    height = 40.dp,
+                    modifier = Modifier.weight(1f),
+                    onClick = { vm.addBot(BotProfile.CONSERVATIVE) },
+                )
+                DesignButton(
+                    text = stringResource(Res.string.bot_add_speculator),
+                    kind = DesignButtonKind.Tonal,
+                    height = 40.dp,
+                    modifier = Modifier.weight(1f),
+                    onClick = { vm.addBot(BotProfile.SPECULATOR) },
+                )
+            }
+            allPlayers.filter { it.isBot }.forEach { bot ->
+                SettingsRow(label = bot.card.name) {
+                    DesignButton(
+                        text = stringResource(Res.string.bot_remove),
+                        kind = DesignButtonKind.Text,
+                        height = 36.dp,
+                        onClick = { vm.removeBot(bot.id) },
                     )
                 }
             }

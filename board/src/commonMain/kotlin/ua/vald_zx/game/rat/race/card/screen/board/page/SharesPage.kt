@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import ua.vald_zx.game.rat.race.card.components.SDetailsField
 import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.Player
 import ua.vald_zx.game.rat.race.card.shared.shareName
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun SharesPage(state: Player, board: Board) {
@@ -27,7 +27,7 @@ fun SharesPage(state: Player, board: Board) {
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(state.sharesList) { shares ->
                 Column(modifier = Modifier.padding(top = 8.dp)) {
-                    Text(board.shareName(shares.type, locale), style = MaterialTheme.typography.titleSmall)
+                    Text(board.shareName(shares.type, locale), style = Design.type.subtitle)
                     Row {
                         SDetailsField(
                             name = "Кількість",

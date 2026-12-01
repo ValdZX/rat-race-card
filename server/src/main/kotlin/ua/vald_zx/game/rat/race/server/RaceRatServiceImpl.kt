@@ -77,9 +77,11 @@ class RaceRatServiceImpl(
     private val connectionIdentified: (String) -> Unit = {},
     private val random: GameRandom = DefaultGameRandom,
     private val clock: GameClock = SystemGameClock,
+    private val fixedPlayerId: String? = null,
+    initialBoardId: String = "",
 ) : RaceRatService, CoroutineScope by scope {
 
-    private var boardIdState = MutableStateFlow("")
+    private var boardIdState = MutableStateFlow(initialBoardId)
     private val eventBus = MutableSharedFlow<Event>(
         extraBufferCapacity = EVENT_BUS_CAPACITY,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -91,7 +93,7 @@ class RaceRatServiceImpl(
     private val gameApplicationService = createGameApplicationService(random, clock)
 
     private val playerId: String
-        get() = generateStableDbId(boardIdState.value, uuidStateProvider.value)
+        get() = fixedPlayerId ?: generateStableDbId(boardIdState.value, uuidStateProvider.value)
 
     private suspend fun player() = Storage.getPlayer(playerId)
     private suspend fun board() = Storage.getBoard(boardIdState.value).requireValidFeatures()
@@ -1545,6 +1547,102 @@ class RaceRatServiceImpl(
                     tradeOffers = currentBoard.tradeOffers.filterNot { it.id == offerId },
                 )
             )
+        }
+    }
+
+    override suspend fun addBot(profile: BotProfile): Player {
+        val currentBoard = board()
+        check(currentBoard.generationProgress.isPlayable) { "Board generation is not ready to play" }
+        val existingPlayers = currentBoard.players()
+        val usedColors = existingPlayers.map { it.attrs.color }.toSet()
+        val color = pointerColors.firstOrNull { it !in usedColors }
+            ?: pointerColors[existingPlayers.size % pointerColors.size]
+        val botIndex = existingPlayers.count { it.botProfile == profile } + 1
+        val label = when (profile) {
+            BotProfile.CONSERVATIVE -> "🤖 Консерватор"
+            BotProfile.SPECULATOR -> "🤖 Спекулянт"
+        }
+        val botName = if (botIndex == 1) label else "$label #$botIndex"
+        val profession = currentBoard.generatedProfessions.takeIf { it.isNotEmpty() }?.let { list ->
+            list[random.nextInt(0, list.size)]
+        }
+        val card = if (profession != null) {
+            val localizedName = currentBoard.professionsFor(profession.gender)
+                .firstOrNull { it.id == profession.id }?.name ?: profession.name
+            PlayerCard(
+                name = botName,
+                profession = localizedName,
+                salary = profession.salary,
+                rent = profession.rent,
+                food = profession.food,
+                cloth = profession.cloth,
+                transport = profession.transport,
+                phone = profession.phone,
+            )
+        } else {
+            PlayerCard(
+                name = botName,
+                profession = "Analyst",
+                salary = 1_000,
+                rent = 200,
+                food = 150,
+                cloth = 50,
+                transport = 50,
+                phone = 30,
+            )
+        }
+        val botId = "bot-${Uuid.random()}"
+        val baseBot = Player(
+            id = botId,
+            boardId = currentBoard.id,
+            attrs = PlayerAttributes(color = color),
+            card = card,
+            config = (currentBoard.generatedBalance?.playerConfig() ?: Config()).withEconomyIndex(currentBoard.economy),
+            businesses = listOf(
+                Business(
+                    type = BusinessType.WORK,
+                    name = card.profession,
+                    price = 0,
+                    profit = card.salary,
+                )
+            ),
+            selectedDreamId = currentBoard.dreams.firstOrNull()?.id,
+            botProfile = profile,
+        )
+        val initialCash = baseBot.cashFlow().coerceAtLeast(card.salary)
+        val bot = baseBot.copy(cash = initialCash)
+        Storage.newPlayer(bot)
+        getGlobalEventBus(currentBoard.id).emit(GlobalEvent.PlayerChanged(bot))
+        updateBoard { copy(playerIds = playerIds + botId) }
+        invalidateNextPlayer(currentBoard.activePlayerId)
+        return bot
+    }
+
+    override suspend fun removeBot(botId: String) {
+        val boardId = boardIdState.value
+        val needsTurnAdvance = boardMutex(boardId).withLock {
+            val currentBoard = Storage.getBoard(boardId)
+            val target = Storage.getPlayerOrNull(botId) ?: return
+            require(target.isBot && target.boardId == boardId) { "Target player is not a bot on this board" }
+            val wasActive = currentBoard.activePlayerId == botId
+            val remainingIds = currentBoard.playerIds - botId
+            Storage.updateBoard(
+                currentBoard.copy(
+                    playerIds = remainingIds,
+                    processedPlayerIds = currentBoard.processedPlayerIds - botId,
+                    economyLapPlayerIds = currentBoard.economyLapPlayerIds - botId,
+                    tradeOffers = currentBoard.tradeOffers.filterNot { it.sellerId == botId || it.buyerId == botId },
+                    activePlayerId = if (wasActive) "" else currentBoard.activePlayerId,
+                    canRoll = if (wasActive) true else currentBoard.canRoll,
+                    canTakeCard = if (wasActive) emptyList() else currentBoard.canTakeCard,
+                    takenCard = if (wasActive) null else currentBoard.takenCard,
+                    diceRolling = if (wasActive) false else currentBoard.diceRolling,
+                )
+            )
+            wasActive
+        }
+        if (needsTurnAdvance) {
+            invalidateNextPlayer("")
         }
     }
 

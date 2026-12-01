@@ -9,6 +9,8 @@ object Design {
         @Composable get() = LocalDesignColors.current.scaffold
     val semantic: SemanticColors
         @Composable get() = LocalDesignColors.current.semantic
+    val boardCells: BoardCellColors
+        @Composable get() = LocalDesignColors.current.boardCells
     val type: DesignTypography
         @Composable get() = LocalDesignTypography.current
 }

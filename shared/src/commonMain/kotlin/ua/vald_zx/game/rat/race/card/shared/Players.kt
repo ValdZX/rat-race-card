@@ -73,6 +73,7 @@ data class Player(
     val selectedDreamId: String? = null,
     val purchasedDreamIds: Set<String> = emptySet(),
     val deputies: Int = 0,
+    val botProfile: BotProfile? = null,
 )
 
 fun Player.isActiveOn(board: Board): Boolean {

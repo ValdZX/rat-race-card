@@ -3,7 +3,6 @@ package ua.vald_zx.game.rat.race.card.screen.board.deck.front
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,6 +37,7 @@ import ua.vald_zx.game.rat.race.card.shared.CardLink
 import ua.vald_zx.game.rat.race.card.splitDecimal
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.formatInlineAmounts
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun BoxWithConstraintsScope.ExpensesCardFront(
@@ -130,13 +130,13 @@ fun CardExpensesFrontPreview() {
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ExpensesCardFront(CardLink(BoardCardType.Expenses, 1), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ExpensesCardFront(CardLink(BoardCardType.Expenses, 2), vm)
             }

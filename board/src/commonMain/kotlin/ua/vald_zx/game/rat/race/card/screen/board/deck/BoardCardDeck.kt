@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +72,7 @@ fun CardDeck(
                     blurRadius = blurRadius,
                     spreadRadius = spreadRadius,
                     shape = RoundedCornerShape(rounding),
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = Design.scaffold.onSurface,
                 ).clickable {
                     vm.selectCard(cardType)
                 }
@@ -100,7 +99,7 @@ fun CardDeck(
                 OutlinedText(
                     "$count",
                     modifier = Modifier.padding(padding).align(Alignment.TopEnd),
-                    fillColor = MaterialTheme.colorScheme.onPrimary,
+                    fillColor = Design.scaffold.onFill,
                     outlineColor = Color(0xFF8A8A8A),
                     style = TextStyle.Default.copy(fontSize = (trueHeight / 6f).value.sp)
                 )
@@ -150,7 +149,7 @@ fun BoxScope.BoardCardText(
             .optionalModifier(isVertical) {
                 rotateLayout(Rotation.ROT_90)
             },
-        fillColor = if (outlineColor != null) Design.scaffold.onFill else MaterialTheme.colorScheme.onPrimary,
+        fillColor = if (outlineColor != null) Design.scaffold.onFill else Design.scaffold.onAccent,
         outlineColor = outlineColor ?: Color(0xFF8A8A8A),
         outlineDrawStyle = Stroke(min.value / 30f),
         maxLines = 1
@@ -204,7 +203,7 @@ fun DiscardPile(
                 OutlinedText(
                     "$count",
                     modifier = Modifier.padding(padding).align(Alignment.TopEnd),
-                    fillColor = MaterialTheme.colorScheme.onPrimary,
+                    fillColor = Design.scaffold.onFill,
                     outlineColor = Color(0xFF8A8A8A),
                     style = TextStyle.Default.copy(fontSize = (trueHeight / 6f).value.sp)
                 )

@@ -67,6 +67,7 @@ data class ScaffoldColors(
 data class DesignColors(
     val scaffold: ScaffoldColors,
     val semantic: SemanticColors,
+    val boardCells: BoardCellColors,
     val isDark: Boolean,
 )
 
@@ -222,9 +223,9 @@ private val VividLightSemantic = SemanticColors(
     rest = tone(0xFFB8C4CC, 0xFF5A6672),
 )
 
-val DarkDesignColors = DesignColors(DarkScaffold, DarkSemantic, isDark = true)
-val LightDesignColors = DesignColors(LightScaffold, LightSemantic, isDark = false)
-val VividDarkDesignColors = DesignColors(DarkScaffold, VividDarkSemantic, isDark = true)
-val VividLightDesignColors = DesignColors(LightScaffold, VividLightSemantic, isDark = false)
+val DarkDesignColors = DesignColors(DarkScaffold, DarkSemantic, DarkBoardCells, isDark = true)
+val LightDesignColors = DesignColors(LightScaffold, LightSemantic, LightBoardCells, isDark = false)
+val VividDarkDesignColors = DesignColors(DarkScaffold, VividDarkSemantic, VividDarkBoardCells, isDark = true)
+val VividLightDesignColors = DesignColors(LightScaffold, VividLightSemantic, VividLightBoardCells, isDark = false)
 
 val LocalDesignColors = staticCompositionLocalOf { DarkDesignColors }

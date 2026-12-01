@@ -50,10 +50,16 @@ fun DesignDialog(
                 )
             }
             content()
+            if (!confirmEnabled && confirmDisabledReason != null) {
+                DesignFormError(
+                    message = confirmDisabledReason,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (dismissLabel != null && onDismissAction != null) {
                     DesignButton(
@@ -66,8 +72,7 @@ fun DesignDialog(
                 DesignButton(
                     text = confirmLabel,
                     enabled = confirmEnabled,
-                    disabledReason = confirmDisabledReason,
-                    modifier = Modifier.weight(1.2f),
+                    modifier = Modifier.weight(1.75f),
                     onClick = onConfirm,
                 )
             }

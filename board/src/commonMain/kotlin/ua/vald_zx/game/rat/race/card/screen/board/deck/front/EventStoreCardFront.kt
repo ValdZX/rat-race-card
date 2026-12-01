@@ -3,7 +3,6 @@ package ua.vald_zx.game.rat.race.card.screen.board.deck.front
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import ua.vald_zx.game.rat.race.card.shared.BusinessType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import ua.vald_zx.game.rat.race.card.shared.shareTicker
 import ua.vald_zx.game.rat.race.card.shared.isCorruptLand
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun BoxWithConstraintsScope.EventStoreCardFront(
@@ -322,7 +322,7 @@ private fun BoxWithConstraintsScope.SharesCardFront(
                 lineHeight = unitTS * 15,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.error,
+                color = Design.semantic.negative.edge,
             )
         }
         val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
@@ -510,13 +510,13 @@ fun EventEstateCardFrontPreview() {
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 27), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 28), vm)
             }
@@ -534,13 +534,13 @@ fun EventLandCardFrontPreview() {
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 19), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 20), vm)
             }
@@ -558,13 +558,13 @@ fun EventSharesCardFrontPreview() {
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 1), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 2), vm)
             }
@@ -582,13 +582,13 @@ fun EventBusinessExtendingPreview() {
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 31), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 EventStoreCardFront(CardLink(BoardCardType.EventStore, 32), vm)
             }

@@ -59,6 +59,7 @@ import ua.vald_zx.game.rat.race.card.shared.cashFlow
 import ua.vald_zx.game.rat.race.card.shared.total
 import ua.vald_zx.game.rat.race.card.splitDecimal
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.design.Design
 
 data class PlayerPointState(
     val position: Int,
@@ -125,7 +126,7 @@ fun PlayerPoint(
                         blurRadius = blurRadius,
                         spreadRadius = spreadRadius,
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = Design.scaffold.onSurface,
                     )
                 }
                 .clip(CircleShape)
@@ -357,7 +358,7 @@ fun CurrentPlayerTooltip(
 ) {
     Box(
         modifier = Modifier.clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.background).padding(8.dp)
+            .background(Design.scaffold.background).padding(8.dp)
     ) {
         IconButton(
             modifier = Modifier.align(Alignment.TopEnd),
@@ -383,7 +384,7 @@ fun PlayerTooltip(
         modifier = Modifier
             .width(IntrinsicSize.Min)
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.background)
+            .background(Design.scaffold.background)
             .padding(8.dp)
     ) {
         IconButton(

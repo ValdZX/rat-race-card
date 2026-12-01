@@ -24,6 +24,7 @@ import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.BoardId
 import ua.vald_zx.game.rat.race.card.shared.GlobalEvent
 import ua.vald_zx.game.rat.race.card.shared.Player
+import ua.vald_zx.game.rat.race.card.shared.isBot
 import ua.vald_zx.game.rat.race.card.shared.RaceRatCardService
 import ua.vald_zx.game.rat.race.card.shared.RaceRatService
 import ua.vald_zx.game.rat.race.server.data.Env
@@ -96,6 +97,9 @@ private fun startBackgroundJobs() {
             .debounce(BOARD_LIST_DEBOUNCE_MS)
             .collect { projectBoardList() }
     }
+    instanceScope.launch {
+        BotTurnRunner.runLoop()
+    }
 }
 
 private suspend fun projectBoardList() {
@@ -113,7 +117,7 @@ private suspend fun runStatusSweep() {
         val players = board.playerIds.mapNotNull { playerId -> Storage.getPlayerOrNull(playerId) }
         reconcileBoardActivity(board, players)
         players.forEach { player ->
-            if (!player.isInactive) {
+            if (!player.isInactive && !player.isBot) {
                 checkStatusJobs[player.id] = instanceScope.launch {
                     try {
                         delay(INACTIVITY_GRACE_MS.milliseconds)
@@ -128,7 +132,8 @@ private suspend fun runStatusSweep() {
 }
 
 private suspend fun reconcileBoardActivity(board: Board, players: List<Player>) {
-    val allInactive = players.all { it.isInactive }
+    val humans = players.filterNot { it.isBot }
+    val allInactive = humans.isEmpty() || humans.all { it.isInactive }
     val updated = when {
         allInactive && board.allInactiveSinceEpochMs == null ->
             board.copy(allInactiveSinceEpochMs = System.currentTimeMillis())

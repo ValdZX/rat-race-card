@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -216,13 +215,13 @@ fun CardShoppingFrontPreview() {
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ShoppingCardFront(CardLink(BoardCardType.Shopping, 1), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ShoppingCardFront(CardLink(BoardCardType.Shopping, 2), vm)
             }

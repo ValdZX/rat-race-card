@@ -146,3 +146,28 @@ fun DesignChip(
         )
     }
 }
+
+@Composable
+fun DesignFormError(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    val tone = Design.semantic.negative
+    Row(
+        modifier = modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .clip(DesignShapes.full)
+                .background(tone.edge)
+        )
+        Text(
+            text = message,
+            style = Design.type.label,
+            color = tone.edge,
+        )
+    }
+}

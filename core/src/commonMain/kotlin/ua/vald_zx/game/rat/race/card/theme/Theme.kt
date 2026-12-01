@@ -58,7 +58,11 @@ fun AppTheme(
             typography = typography,
             animate = true,
             content = {
-                Surface(color = designColors.scaffold.background, content = content)
+                Surface(
+                    color = designColors.scaffold.background,
+                    contentColor = designColors.scaffold.onSurface,
+                    content = content,
+                )
             },
         )
     }

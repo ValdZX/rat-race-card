@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +17,7 @@ import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.components.SDetailsField
 import ua.vald_zx.game.rat.race.card.shared.BusinessType
 import ua.vald_zx.game.rat.race.card.shared.Player
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun BusinessListPage(state: Player) {
@@ -28,9 +28,9 @@ fun BusinessListPage(state: Player) {
                     modifier = Modifier
                         .background(
                             if (business.alarmed) {
-                                MaterialTheme.colorScheme.errorContainer
+                                Design.semantic.negative.fill
                             } else {
-                                MaterialTheme.colorScheme.background
+                                Design.scaffold.background
                             }
                         )
                         .padding(top = 8.dp)
@@ -44,11 +44,11 @@ fun BusinessListPage(state: Player) {
                     }
                     Text(
                         "${index + 1}) $title - ${business.name}",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = Design.type.subtitle,
                         color = if (business.type == BusinessType.CORRUPTION) {
-                            MaterialTheme.colorScheme.error
+                            Design.semantic.negative.edge
                         } else {
-                            MaterialTheme.colorScheme.onSurface
+                            Design.scaffold.onSurface
                         }
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {

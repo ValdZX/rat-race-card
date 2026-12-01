@@ -3,7 +3,6 @@ package ua.vald_zx.game.rat.race.card.screen.board.deck.front
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,6 +38,7 @@ import ua.vald_zx.game.rat.race.card.screen.board.cards.mediumBusinessCards
 import ua.vald_zx.game.rat.race.card.screen.board.cards.smallBusinessCards
 import ua.vald_zx.game.rat.race.card.screen.board.cards.title
 import ua.vald_zx.game.rat.race.card.shared.*
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun BoxWithConstraintsScope.SmallBusinessCardFront(
@@ -420,17 +420,17 @@ fun CardSmallFrontPreview() {
     InitPreviewWithVm { vm ->
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.background(MaterialTheme.colorScheme.primary).padding(16.dp)
+            modifier = Modifier.background(Design.scaffold.accent).padding(16.dp)
         ) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 SmallBusinessCardFront(CardLink(BoardCardType.SmallBusiness, 1), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 SmallBusinessCardFront(CardLink(BoardCardType.SmallBusiness, 2), vm)
             }
@@ -444,17 +444,17 @@ fun CardMediumFrontPreview() {
     InitPreviewWithVm { vm ->
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.background(MaterialTheme.colorScheme.primary).padding(16.dp)
+            modifier = Modifier.background(Design.scaffold.accent).padding(16.dp)
         ) {
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 MediumBusinessCardFront(CardLink(BoardCardType.MediumBusiness, 1), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 MediumBusinessCardFront(CardLink(BoardCardType.MediumBusiness, 2), vm)
             }

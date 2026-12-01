@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +46,7 @@ import ua.vald_zx.game.rat.race.card.shared.moveTo
 import ua.vald_zx.game.rat.race.card.theme.AppTheme
 import androidx.compose.ui.text.intl.Locale
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 private fun PlaceType.text(): String {
@@ -89,7 +89,7 @@ private fun PlaceType.color(): Color {
         PlaceType.Deputy -> AppTheme.colors.deputy
         PlaceType.TaxInspection -> AppTheme.colors.inspection
         PlaceType.Resignation -> AppTheme.colors.exaltation
-        is PlaceType.Custom -> MaterialTheme.colorScheme.primary
+        is PlaceType.Custom -> Design.scaffold.accent
     }
 }
 
@@ -132,7 +132,7 @@ fun BoxScope.PlaceContent(
                         boxShadow(
                             blurRadius = blurRadius,
                             spreadRadius = spreadRadius,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = Design.scaffold.onSurface,
                         )
                     }
                     .background(place.type.color())
@@ -251,7 +251,7 @@ fun BoxScope.PlaceContent(
                     .fillMaxSize()
                     .background(
                         if (isPurchased) {
-                            MaterialTheme.colorScheme.surfaceVariant
+                            Design.scaffold.surface3
                         } else {
                             place.type.color()
                         }
@@ -282,9 +282,9 @@ fun BoxScope.PlaceContent(
                             rotateLayout(Rotation.ROT_90)
                         },
                     fillColor = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
+                        Design.scaffold.accent
                     } else {
-                        MaterialTheme.colorScheme.onPrimary
+                        Design.scaffold.onAccent
                     },
                     outlineColor = Color(0xFF8A8A8A),
                     outlineDrawStyle = Stroke(2f),
@@ -293,7 +293,7 @@ fun BoxScope.PlaceContent(
                 if (dream != null && (isPurchased || isSelected)) {
                     ConditionMark(
                         done = isPurchased,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = Design.scaffold.accent,
                         size = minSide / 5,
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -347,7 +347,7 @@ fun BoxScope.PlaceContent(
                         .optionalModifier(place.isVertical) {
                             rotateLayout(Rotation.ROT_90)
                         },
-                    fillColor = MaterialTheme.colorScheme.onPrimary,
+                    fillColor = Design.scaffold.onFill,
                     outlineColor = Color(0xFF8A8A8A),
                     outlineDrawStyle = Stroke(2f),
                     maxLines = 1
@@ -373,7 +373,7 @@ fun BoxScope.PlaceContent(
                         boxShadow(
                             blurRadius = min(place.size.width, place.size.height) / 5,
                             spreadRadius = min(place.size.width, place.size.height) / 15,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = Design.scaffold.onSurface,
                         )
                     }
                     .background(place.type.color())
@@ -395,7 +395,7 @@ fun BoxScope.PlaceContent(
                         .optionalModifier(place.isVertical) {
                             rotateLayout(Rotation.ROT_90)
                         },
-                    fillColor = MaterialTheme.colorScheme.onPrimary,
+                    fillColor = Design.scaffold.onFill,
                     outlineColor = Color(0xFF8A8A8A),
                     outlineDrawStyle = Stroke(2f),
                     maxLines = 1
@@ -419,7 +419,7 @@ fun BoxScope.PlaceContent(
                         .optionalModifier(place.isVertical) {
                             rotateLayout(Rotation.ROT_90)
                         },
-                    fillColor = MaterialTheme.colorScheme.onPrimary,
+                    fillColor = Design.scaffold.onFill,
                     outlineColor = Color(0xFF8A8A8A),
                     outlineDrawStyle = Stroke(2f),
                     maxLines = 1

@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -153,11 +154,10 @@ private fun Modifier.plinthFor(
     depth: Dp,
     shape: Shape,
 ): Modifier {
-    if (!enabled || kind == DesignButtonKind.Text) return this
+    if (!enabled || !kind.isRaised) return this
     val color = when (kind) {
-        DesignButtonKind.Filled -> colors.scaffold.accentDim
         DesignButtonKind.Brass -> colors.scaffold.brass.darken()
-        else -> colors.scaffold.outlineStrong
+        else -> colors.scaffold.accentDim
     }
     return plinth(color, depth, shape)
 }
@@ -167,17 +167,27 @@ private fun Modifier.fillFor(
     colors: DesignColors,
     enabled: Boolean,
 ): Modifier {
-    if (!enabled) return background(colors.scaffold.surface3)
+    if (!enabled) {
+        val tint = when (kind) {
+            DesignButtonKind.Filled -> colors.scaffold.accent
+            DesignButtonKind.Brass -> colors.scaffold.brass
+            else -> return background(colors.recessedSurface)
+        }
+        return background(lerp(colors.scaffold.surface2, tint, INERT_TINT))
+    }
     return when (kind) {
         DesignButtonKind.Filled -> background(colors.scaffold.accent)
         DesignButtonKind.Brass -> background(
             Brush.verticalGradient(listOf(colors.scaffold.brass, colors.scaffold.brass.darken()))
         )
 
-        DesignButtonKind.Tonal -> background(colors.scaffold.surface2)
+        DesignButtonKind.Tonal -> background(colors.recessedSurface)
         DesignButtonKind.Text -> this
     }
 }
+
+private val DesignColors.recessedSurface: Color
+    get() = if (isDark) scaffold.surface2 else scaffold.surface4
 
 private fun Modifier.borderFor(
     kind: DesignButtonKind,
@@ -185,8 +195,12 @@ private fun Modifier.borderFor(
     enabled: Boolean,
     shape: Shape,
 ): Modifier = when {
-    !enabled -> border(BorderStroke(1.5.dp, colors.scaffold.outlineStrong), shape)
-    kind == DesignButtonKind.Tonal -> border(BorderStroke(1.5.dp, colors.scaffold.outlineStrong), shape)
+    !enabled && kind.isRaised ->
+        border(BorderStroke(1.5.dp, lerp(colors.scaffold.outlineStrong, colors.scaffold.accentDim, INERT_TINT)), shape)
+
+    !enabled || kind == DesignButtonKind.Tonal ->
+        border(BorderStroke(1.5.dp, colors.scaffold.outlineStrong), shape)
+
     else -> this
 }
 
@@ -200,6 +214,11 @@ private fun contentColorFor(
     kind == DesignButtonKind.Brass -> colors.scaffold.brassInk
     else -> colors.scaffold.onSurface
 }
+
+private val DesignButtonKind.isRaised: Boolean
+    get() = this == DesignButtonKind.Filled || this == DesignButtonKind.Brass
+
+private const val INERT_TINT = 0.28f
 
 private fun Color.darken(factor: Float = 0.72f) =
     Color(red * factor, green * factor, blue * factor, alpha)

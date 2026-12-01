@@ -4,7 +4,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +34,7 @@ import ua.vald_zx.game.rat.race.card.resource.images.*
 import ua.vald_zx.game.rat.race.card.shared.*
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.splitDecimal
+import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.theme.AppTheme
 
 val greyScaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
@@ -138,7 +138,7 @@ fun StatePage(
             BoardLayer.INNER -> {
                 Text(
                     text = stringResource(Res.string.outer_circle_conditions),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = Design.type.subtitle,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 ProgressCondition(
@@ -174,7 +174,7 @@ fun StatePage(
             BoardLayer.OUTER -> {
                 Text(
                     text = stringResource(Res.string.victory_conditions),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = Design.type.subtitle,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 if (victoryConditions.dreamRequired) {
@@ -211,43 +211,43 @@ fun StatePage(
         DetailsField(
             stringResource(Res.string.active_profit),
             player.activeProfit().toString(),
-            MaterialTheme.colorScheme.primary
+            Design.semantic.positive.edge
         )
         DetailsField(
             stringResource(Res.string.passive_profit),
             player.passiveProfit().toString(),
-            MaterialTheme.colorScheme.primary
+            Design.semantic.positive.edge
         )
         DetailsField(
             stringResource(Res.string.total_profit),
             player.totalProfit().toString(),
-            MaterialTheme.colorScheme.primary
+            Design.semantic.positive.edge
         )
         DetailsField(
             stringResource(Res.string.loanLimit),
             loanLimit.toString(),
-            MaterialTheme.colorScheme.tertiary
+            Design.scaffold.brass
         )
         DetailsField(
             stringResource(Res.string.credit_expenses),
             player.creditExpenses().toString(),
-            MaterialTheme.colorScheme.tertiary
+            Design.semantic.negative.edge
         )
         DetailsField(
             stringResource(Res.string.total_expenses),
             player.totalExpenses().toString(),
-            MaterialTheme.colorScheme.tertiary
+            Design.semantic.negative.edge
         )
         if (inflation.enabled) {
             DetailsField(
                 stringResource(Res.string.inflation),
                 "+${economy.cumulativeInflationPercent}%",
-                MaterialTheme.colorScheme.error
+                Design.semantic.negative.edge
             )
             DetailsField(
                 stringResource(Res.string.salary_indexation),
                 "+${economy.salaryIndexPercent - NEUTRAL_INDEX_PERCENT}%",
-                MaterialTheme.colorScheme.error
+                Design.semantic.negative.edge
             )
         }
     }
@@ -258,7 +258,7 @@ private fun ProgressCondition(
     completed: Boolean,
     text: String,
 ) {
-    val color = if (completed) AppTheme.colors.cash else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (completed) AppTheme.colors.cash else Design.scaffold.onSurfaceMuted
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -321,9 +321,9 @@ fun StateItem(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(Design.scaffold.accent)
                     .align(Alignment.CenterEnd),
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = Design.scaffold.onAccent,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 16.sp
@@ -335,9 +335,9 @@ fun StateItem(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                .background(Design.scaffold.onSurface.copy(alpha = 0.78f))
                 .padding(horizontal = 4.dp, vertical = 2.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = Design.scaffold.surface1,
             lineHeight = 13.sp
         )
         if (price > 0) {
@@ -349,13 +349,13 @@ fun StateItem(
                     .clip(CircleShape)
                     .background(
                         if (isPositivePrice) {
-                            AppTheme.colors.cash
+                            Design.semantic.positive.fill
                         } else {
-                            MaterialTheme.colorScheme.error
+                            Design.semantic.negative.fill
                         }
                     )
                     .padding(horizontal = 4.dp, vertical = 2.dp),
-                color = MaterialTheme.colorScheme.onError,
+                color = Design.scaffold.onFill,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 13.sp
             )

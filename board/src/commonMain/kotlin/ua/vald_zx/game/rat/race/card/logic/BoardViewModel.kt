@@ -955,6 +955,18 @@ class BoardViewModel(
         }
     }
 
+    fun addBot(profile: BotProfile) {
+        safeLaunch {
+            addBot(profile)
+        }
+    }
+
+    fun removeBot(botId: String) {
+        safeLaunch {
+            removeBot(botId)
+        }
+    }
+
     fun enterOuterCircle() {
         safeLaunch {
             enterOuterCircle()

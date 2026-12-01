@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,13 +18,14 @@ import ua.vald_zx.game.rat.race.card.resources.purchase_price
 import ua.vald_zx.game.rat.race.card.components.SDetailsField
 import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.shared.Player
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun LandPage(state: Player) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(state.landList) { land ->
             Column(modifier = Modifier.padding(top = 8.dp)) {
-                Text(land.name, style = MaterialTheme.typography.titleSmall)
+                Text(land.name, style = Design.type.subtitle)
                 SDetailsField(
                     name = stringResource(Res.string.area),
                     value = "${land.area} соток",

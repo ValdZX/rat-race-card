@@ -276,6 +276,10 @@ fun InitPreview(
 
                         override suspend fun declineTrade(offerId: String) = Unit
 
+                        override suspend fun addBot(profile: BotProfile): Player = error("Not for preview")
+
+                        override suspend fun removeBot(botId: String) = Unit
+
                         override suspend fun enterOuterCircle() = Unit
 
                         override suspend fun buyDream() = Unit

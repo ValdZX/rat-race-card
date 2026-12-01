@@ -516,4 +516,8 @@
     <string name="macro_cycle_recession">Recession: business -15%, assets -20%, loans +3%</string>
     <string name="epoch_event_title">Epoch event</string>
     <string name="epoch_event_sectors">%1$s +%2$d%% · %3$s -%4$d%%</string>
+    <string name="bots_section">AI Bots</string>
+    <string name="bot_add_conservative">+ Conservative</string>
+    <string name="bot_add_speculator">+ Speculator</string>
+    <string name="bot_remove">Remove</string>
 </resources>

@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +33,7 @@ import ua.vald_zx.game.rat.race.card.screen.board.AuctionScreen
 import ua.vald_zx.game.rat.race.card.screen.board.cards.cardOf
 import ua.vald_zx.game.rat.race.card.screen.design.LocalAuctionPanelToggle
 import ua.vald_zx.game.rat.race.card.shared.*
+import ua.vald_zx.game.rat.race.card.design.Design
 
 @Composable
 fun BoxWithConstraintsScope.ChanceCardFront(
@@ -573,13 +573,13 @@ fun ChanceEstateCardFrontPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(16.dp)) {
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 52), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 53), vm)
             }
@@ -594,13 +594,13 @@ fun ChanceLandCardFrontPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(16.dp)) {
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 16), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 17), vm)
             }
@@ -615,13 +615,13 @@ fun ChanceRandomJobCardFrontPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(16.dp)) {
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 1), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.size(300.dp, 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 2), vm)
             }
@@ -636,13 +636,13 @@ fun ChanceSharesCardFrontPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(16.dp)) {
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 36), vm)
             }
             BoxWithConstraints(
                 modifier = Modifier.width(300.dp).heightIn(min = 200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Design.scaffold.background)
             ) {
                 ChanceCardFront(CardLink(BoardCardType.Chance, 37), vm)
             }

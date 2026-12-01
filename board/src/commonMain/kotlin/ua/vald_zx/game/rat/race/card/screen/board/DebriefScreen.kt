@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,7 +59,7 @@ internal fun DebriefContent(debrief: GameDebrief?) {
     ) {
         Text(
             text = stringResource(Res.string.debrief_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = Design.type.title,
             fontWeight = FontWeight.Bold,
         )
         val finish = debrief.finish
@@ -119,7 +118,7 @@ internal fun DebriefContent(debrief: GameDebrief?) {
         if (debrief.netWorthSeries.size >= 2) {
             Text(
                 text = stringResource(Res.string.debrief_wealth_trajectory),
-                style = MaterialTheme.typography.titleMedium,
+                style = Design.type.subtitle,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -128,7 +127,7 @@ internal fun DebriefContent(debrief: GameDebrief?) {
 
         Text(
             text = stringResource(Res.string.debrief_where_money_went),
-            style = MaterialTheme.typography.titleMedium,
+            style = Design.type.subtitle,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 8.dp),
         )
@@ -225,13 +224,13 @@ private fun DebriefRow(label: String, value: String, hint: String? = null) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(label, style = Design.type.body)
+            Text(value, style = Design.type.body, fontWeight = FontWeight.Bold)
         }
         if (hint != null) {
             Text(
                 text = hint,
-                style = MaterialTheme.typography.labelSmall,
+                style = Design.type.label,
                 color = Design.scaffold.onSurfaceMuted,
             )
         }
@@ -246,10 +245,10 @@ private fun FlowBar(flow: LedgerFlow, worstOutflow: Long) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(flow.reason.label(), style = MaterialTheme.typography.bodyMedium)
+            Text(flow.reason.label(), style = Design.type.body)
             Text(
                 flow.outflow.formatAmount(),
-                style = MaterialTheme.typography.bodyMedium,
+                style = Design.type.body,
                 fontWeight = FontWeight.Bold,
             )
         }

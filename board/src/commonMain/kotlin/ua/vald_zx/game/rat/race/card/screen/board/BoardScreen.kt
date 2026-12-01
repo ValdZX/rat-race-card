@@ -153,7 +153,7 @@ class BoardScreen(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    MaterialTheme.colorScheme.background
+                                    Design.scaffold.background
                                 )
                             )
                         )
