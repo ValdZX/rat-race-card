@@ -46,10 +46,13 @@ data class TradeSettlement(
 )
 
 fun Player.hasSellableAssets(): Boolean =
-    businesses.isNotEmpty() || landList.isNotEmpty() || estateList.isNotEmpty() || sharesList.isNotEmpty()
+    businesses.any { it.type != BusinessType.WORK } ||
+            landList.isNotEmpty() ||
+            estateList.isNotEmpty() ||
+            sharesList.isNotEmpty()
 
 fun Player.ownsTradeAsset(asset: TradeAsset): Boolean = when (asset) {
-    is TradeAsset.BusinessAsset -> asset.business in businesses
+    is TradeAsset.BusinessAsset -> asset.business.type != BusinessType.WORK && asset.business in businesses
     is TradeAsset.LandAsset -> asset.land in landList
     is TradeAsset.EstateAsset -> asset.estate in estateList
     is TradeAsset.SharesAsset -> asset.shares.count > 0 &&
@@ -65,6 +68,9 @@ fun Board.validateTradeProposal(
     if (seller.id == buyerId) return TradeValidation.Invalid("Cannot trade with yourself")
     if (buyerId !in playerIds) return TradeValidation.Invalid("Buyer is not in this game")
     if (price <= 0) return TradeValidation.Invalid("Price must be positive")
+    if (asset is TradeAsset.BusinessAsset && asset.business.type == BusinessType.WORK) {
+        return TradeValidation.Invalid("Cannot trade a job")
+    }
     if (!seller.ownsTradeAsset(asset)) return TradeValidation.Invalid("Seller does not own this asset")
     return TradeValidation.Valid
 }

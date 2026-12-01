@@ -39,7 +39,9 @@ class P2pTradeScreen(
 
         val assets = remember(player) {
             buildList<TradeAsset> {
-                player.businesses.forEach { add(TradeAsset.BusinessAsset(it)) }
+                player.businesses
+                    .filter { it.type != BusinessType.WORK }
+                    .forEach { add(TradeAsset.BusinessAsset(it)) }
                 player.landList.forEach { add(TradeAsset.LandAsset(it)) }
                 player.estateList.forEach { add(TradeAsset.EstateAsset(it)) }
                 player.sharesList.groupBy { it.type }.forEach { (type, holdings) ->

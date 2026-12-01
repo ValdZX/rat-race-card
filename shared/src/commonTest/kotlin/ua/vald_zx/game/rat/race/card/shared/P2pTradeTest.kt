@@ -123,6 +123,22 @@ class P2pTradeTest {
     }
 
     @Test
+    fun playerCannotSellOwnJob() {
+        val job = Business(type = BusinessType.WORK, name = "Engineer", price = 0, profit = 1_500)
+        val seller = player("seller", businesses = listOf(job))
+        val buyer = player("buyer", cash = 10_000)
+        val offer = TradeOffer("t-job", seller.id, buyer.id, TradeAsset.BusinessAsset(job), price = 1_000)
+
+        assertTrue(!seller.hasSellableAssets())
+        assertIs<TradeValidation.Invalid>(
+            board().validateTradeProposal(seller, buyer.id, TradeAsset.BusinessAsset(job), price = 1_000)
+        )
+        assertFailsWith<IllegalStateException> {
+            board().settleTrade(seller, buyer, offer)
+        }
+    }
+
+    @Test
     fun tradeOffersSurviveBoardSerialization() {
         val offer = TradeOffer(
             id = "offer-1",
