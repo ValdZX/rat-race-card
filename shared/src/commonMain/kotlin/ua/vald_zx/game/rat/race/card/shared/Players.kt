@@ -48,6 +48,7 @@ data class Player(
     val loan: Long = 0,
     val debts: List<Debt> = emptyList(),
     val businesses: List<Business> = emptyList(),
+    val stakes: List<BusinessStake> = emptyList(),
     val isMarried: Boolean = false,
     val babies: Long = 0,
     val cars: Long = 0,
@@ -90,6 +91,10 @@ fun Board.canMakeVoluntaryPurchase(player: Player, price: Long): Boolean {
 
 fun Board.hasAvailableCredit(player: Player, price: Long): Boolean {
     return player.financialAccount().canAffordVoluntaryPurchase(price, loanLimit)
+}
+
+fun Board.canBuyBusiness(player: Player, price: Long): Boolean {
+    return canMakeVoluntaryPurchase(player, price) && player.businesses.size.toLong() <= businessLimit
 }
 
 fun Board.activePlayers(players: Iterable<Player>): List<Player> {
@@ -138,6 +143,7 @@ data class Business(
     val extentions: List<Long> = emptyList(),
     val alarmed: Boolean = false,
     val fromAuction: Boolean = false,
+    val partner: BusinessPartner? = null,
 )
 
 @Serializable(with = PlayerLocationSerializer::class)
@@ -344,9 +350,11 @@ fun Player.financialSnapshot(): FinancialSnapshot = FinancialSnapshot(
     salaryIncome = businesses.filter { it.type == BusinessType.WORK }
         .map { it.profit + it.extentions.sum() },
     activeIncome = businesses.filterNot { it.type == BusinessType.WORK }
-        .map { it.profit + it.extentions.sum() },
+        .map { it.profit + it.extentions.sum() } +
+            stakes.map { it.profit },
     assetValues = sharesList.map { it.price } +
             businesses.map { it.price } +
+            stakes.map { it.price } +
             landList.map { it.price } +
             estateList.map { it.price },
     baseExpenses = listOf(card.food, card.rent, card.cloth, card.phone, card.transport),
@@ -384,7 +392,13 @@ fun Player.hasMetVictoryConditions(conditions: VictoryConditions): Boolean {
             balance() >= conditions.minimumAccountBalance
 }
 
-fun Player.movementSteps(dice: Int, transportMovementBonusEnabled: Boolean): Int {
+fun Player.movementSteps(
+    dice: Int,
+    transportMovementBonusEnabled: Boolean,
+    useMovementBonus: Boolean = true,
+): Int = dice + if (useMovementBonus) movementBonus(transportMovementBonusEnabled) else 0
+
+fun Player.movementBonus(transportMovementBonusEnabled: Boolean): Int {
     val transportBonus = if (transportMovementBonusEnabled) {
         when {
             flight > 0 -> config.planeMovementBonus
@@ -395,7 +409,7 @@ fun Player.movementSteps(dice: Int, transportMovementBonusEnabled: Boolean): Int
         0
     }
     val petBonus = if (hasPet(PetBuff.MOVEMENT)) PET_MOVEMENT_BONUS else 0
-    return dice + maxOf(transportBonus, petBonus)
+    return maxOf(transportBonus, petBonus)
 }
 
 fun Player.withDebugValues(values: DebugPlayerValues): Player {

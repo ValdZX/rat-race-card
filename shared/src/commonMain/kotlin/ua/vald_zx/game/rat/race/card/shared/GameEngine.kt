@@ -22,7 +22,11 @@ class GameEngine(
         if (rejection != null) return GameExecution.Rejected(snapshot, rejection)
 
         val transition = when (envelope.command) {
-            is GameCommand.RollDice -> rollDice(snapshot, envelope.playerId)
+            is GameCommand.RollDice -> rollDice(
+                snapshot,
+                envelope.playerId,
+                RollChoice(envelope.command.dice, envelope.command.useMovementBonus),
+            )
             GameCommand.CompleteRoll -> completeRoll(snapshot, envelope.playerId)
             is GameCommand.EndTurn -> endTurn(snapshot, envelope.playerId)
             GameCommand.AdvanceTurn -> advanceTurn(snapshot)
@@ -33,6 +37,14 @@ class GameEngine(
                 envelope.command.transitionId,
             )
             is GameCommand.StartCard -> startCard(snapshot, envelope.playerId, envelope.command.definition)
+            is GameCommand.ProposePartnership -> proposePartnership(
+                snapshot,
+                envelope.playerId,
+                envelope.command.partnerId,
+                envelope.command.sharePercent,
+            )
+            is GameCommand.AnswerPartnership -> answerPartnership(snapshot, envelope.playerId, envelope.command.accept)
+            GameCommand.CancelPartnership -> cancelPartnership(snapshot, envelope.playerId)
             is GameCommand.ChooseInteraction -> chooseInteraction(
                 snapshot,
                 envelope.playerId,
@@ -71,19 +83,26 @@ class GameEngine(
         return null
     }
 
-    private fun rollDice(snapshot: GameSnapshot, playerId: String): Transition {
+    private fun rollDice(snapshot: GameSnapshot, playerId: String, choice: RollChoice): Transition {
         val player = snapshot.player(playerId)
         if (!snapshot.board.isActivePlayer(player)) return Transition.Rejected(GameCommandRejection.PLAYER_NOT_ACTIVE)
         if (!snapshot.board.canRoll || snapshot.board.diceRolling) {
             return Transition.Rejected(GameCommandRejection.ROLL_NOT_ALLOWED)
         }
-        val dice = random.nextInt(1, 7)
+        if (choice !in snapshot.board.rollChoices(player)) {
+            return Transition.Rejected(GameCommandRejection.ROLL_NOT_ALLOWED)
+        }
+        val firstDie = random.nextInt(1, 7)
+        val extraDie = if (choice.dice == 2) random.nextInt(1, 7) else 0
+        val dice = firstDie + extraDie
         val started = player.copy(salaryPosition = null, investmentPosition = null)
         return Transition.Applied(
             RuleResult(
                 snapshot = snapshot.copy(
                     board = snapshot.board.copy(
                         dice = dice,
+                        extraDie = extraDie,
+                        rollUsesMovementBonus = choice.useMovementBonus,
                         canRoll = false,
                         diceRolling = true,
                     ),
@@ -106,6 +125,7 @@ class GameEngine(
         val movementSteps = player.movementSteps(
             dice = snapshot.board.dice,
             transportMovementBonusEnabled = snapshot.board.transportMovementBonusEnabled,
+            useMovementBonus = snapshot.board.rollUsesMovementBonus,
         )
         val newPosition = moveTo(player.location.position, cells.size, movementSteps)
         return Transition.Applied(moveAndResolve(snapshot, player, newPosition))
@@ -157,6 +177,77 @@ class GameEngine(
         return cardTransition(cardDefinitions.start(snapshot, playerId, definition, random, moneyService))
     }
 
+    private fun proposePartnership(
+        snapshot: GameSnapshot,
+        ownerId: String,
+        partnerId: String,
+        sharePercent: Int,
+    ): Transition {
+        val owner = snapshot.player(ownerId)
+        if (!snapshot.board.isActivePlayer(owner)) return Transition.Rejected(GameCommandRejection.PLAYER_NOT_ACTIVE)
+        val partner = snapshot.players.firstOrNull { it.id == partnerId }
+        if (snapshot.board.partnershipCheck(owner, partner, sharePercent) !is PartnershipCheck.Ready) {
+            return Transition.Rejected(GameCommandRejection.COMMAND_NOT_AVAILABLE)
+        }
+        val offer = PartnershipOffer(
+            ownerId = ownerId,
+            partnerId = partnerId,
+            card = snapshot.board.takenCard ?: return Transition.Rejected(GameCommandRejection.CARD_NOT_AVAILABLE),
+            sharePercent = sharePercent,
+        )
+        return Transition.Applied(
+            RuleResult(snapshot.copy(board = snapshot.board.copy(partnershipOffer = offer))),
+        )
+    }
+
+    private fun cancelPartnership(snapshot: GameSnapshot, ownerId: String): Transition {
+        val offer = snapshot.board.partnershipOffer
+            ?: return Transition.Rejected(GameCommandRejection.COMMAND_NOT_AVAILABLE)
+        if (offer.ownerId != ownerId) return Transition.Rejected(GameCommandRejection.INTERACTION_NOT_OWNED)
+        return Transition.Applied(RuleResult(snapshot.withoutPartnershipOffer()))
+    }
+
+    private fun answerPartnership(snapshot: GameSnapshot, partnerId: String, accept: Boolean): Transition {
+        val offer = snapshot.board.partnershipOffer
+            ?: return Transition.Rejected(GameCommandRejection.COMMAND_NOT_AVAILABLE)
+        if (offer.partnerId != partnerId) return Transition.Rejected(GameCommandRejection.INTERACTION_NOT_OWNED)
+        val withdrawn = snapshot.withoutPartnershipOffer()
+        if (!accept) return Transition.Applied(RuleResult(withdrawn))
+
+        val owner = withdrawn.player(offer.ownerId)
+        val check = withdrawn.board
+            .takeIf { it.takenCard == offer.card }
+            ?.partnershipCheck(owner, withdrawn.player(partnerId), offer.sharePercent)
+        val terms = (check as? PartnershipCheck.Ready)?.terms
+            ?: return Transition.Applied(RuleResult(withdrawn))
+
+        val ownerPaid = turnContext(RuleResult(withdrawn), owner.id)
+            .pay(terms.ownerPrice)
+            .updatePlayer { it.copy(businesses = it.businesses + terms.ownerBusiness(partnerId)) }
+        val bothPaid = turnContext(ownerPaid.result, partnerId)
+            .pay(terms.partnerPrice)
+            .updatePlayer { it.copy(stakes = it.stakes + terms.partnerStake(owner.id)) }
+        val settled = bothPaid.result.copy(notices = emptyList())
+        val advanced = advance(settled.snapshot)?.result
+            ?: return Transition.Rejected(GameCommandRejection.NO_ACTIVE_PLAYERS)
+        return Transition.Applied(advanced.copy(events = settled.events + advanced.events))
+    }
+
+    private fun turnContext(result: RuleResult, playerId: String): TurnContext {
+        val player = result.snapshot.player(playerId)
+        return TurnContext(
+            result = result,
+            playerId = playerId,
+            cellIndex = player.location.position,
+            isLanding = false,
+            random = random,
+            moneyService = moneyService,
+        )
+    }
+
+    private fun GameSnapshot.withoutPartnershipOffer(): GameSnapshot =
+        copy(board = board.copy(partnershipOffer = null))
+
     private fun chooseInteraction(
         snapshot: GameSnapshot,
         playerId: String,
@@ -165,6 +256,9 @@ class GameEngine(
     ): Transition {
         val player = snapshot.player(playerId)
         if (!snapshot.board.isActivePlayer(player)) return Transition.Rejected(GameCommandRejection.PLAYER_NOT_ACTIVE)
+        if (snapshot.board.partnershipOffer != null) {
+            return Transition.Rejected(GameCommandRejection.COMMAND_NOT_AVAILABLE)
+        }
         return cardTransition(
             cardDefinitions.choose(snapshot, playerId, interactionId, input, random, moneyService),
         )
@@ -278,6 +372,7 @@ class GameEngine(
                 bidList = emptyList(),
                 activeCardDefinitionId = null,
                 pendingInteractions = emptyList(),
+                partnershipOffer = null,
             )
             val outgoing = current.players.firstOrNull { it.id == previousId }
             val clearsMarkers = outgoing != null && outgoing.investmentPosition != null

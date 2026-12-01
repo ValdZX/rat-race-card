@@ -119,3 +119,20 @@ fun BotProfile.shouldAcceptTrade(
 
 fun Board.botShouldBuyDreamHere(bot: Player): Boolean =
     dreamForSaleTo(bot)?.id?.let { it == bot.selectedDreamId } == true
+
+fun BotProfile.shouldJoinPartnership(
+    board: Board,
+    owner: Player,
+    bot: Player,
+    offer: PartnershipOffer,
+): Boolean {
+    val check = board.copy(partnershipOffer = null).partnershipCheck(owner, bot, offer.sharePercent)
+    val terms = (check as? PartnershipCheck.Ready)?.terms ?: return false
+    if (terms.partnerPrice <= 0 || terms.partnerProfit <= 0) return false
+    val monthlyYieldPercent = terms.partnerProfit * 100 / terms.partnerPrice
+    val spareCash = bot.cash + bot.deposit - terms.partnerPrice
+    return when (this) {
+        BotProfile.CONSERVATIVE -> spareCash >= cashReserve(bot) && monthlyYieldPercent >= 8
+        BotProfile.SPECULATOR -> spareCash >= cashReserve(bot) / 2 && monthlyYieldPercent >= 5
+    }
+}

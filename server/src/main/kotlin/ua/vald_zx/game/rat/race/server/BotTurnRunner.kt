@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package ua.vald_zx.game.rat.race.server
 
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +16,8 @@ import ua.vald_zx.game.rat.race.card.shared.*
 import ua.vald_zx.game.rat.race.server.data.Storage
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 internal object BotTurnRunner {
     private val BOT_POLL_INTERVAL = 1_100.milliseconds
@@ -45,6 +49,7 @@ internal object BotTurnRunner {
         if (board.winnerId != null) return
 
         resolveIncomingBotTrades(board)
+        resolveBotPartnership(board)
 
         val activeId = board.activePlayerId
         if (activeId.isBlank() || board.diceRolling) return
@@ -71,6 +76,42 @@ internal object BotTurnRunner {
         }
     }
 
+    private suspend fun resolveBotPartnership(board: Board) {
+        val offer = board.partnershipOffer ?: return
+        val partner = Storage.getPlayerOrNull(offer.partnerId) ?: return
+        val profile = partner.botProfile ?: return
+        val owner = Storage.getPlayerOrNull(offer.ownerId) ?: return
+        val accept = profile.shouldJoinPartnership(board, owner, partner, offer)
+        withBotService(board.id, partner.id) { service ->
+            service.executeCommand(board.envelopeFor(partner.id, GameCommand.AnswerPartnership(accept)))
+        }
+    }
+
+    private suspend fun rollTowardsDream(board: Board, player: Player, service: RaceRatServiceImpl) {
+        val fresh = Storage.getBoardOrNull(board.id) ?: return
+        val choice = fresh.selectedDreamPosition(player)
+            ?.let { fresh.bestRollTowards(player, it) }
+            ?: RollChoice()
+        if (choice == RollChoice()) {
+            service.rollDice()
+        } else {
+            service.executeCommand(
+                fresh.envelopeFor(
+                    player.id,
+                    GameCommand.RollDice(Uuid.random().toString(), choice.dice, choice.useMovementBonus),
+                ),
+            )
+        }
+    }
+
+    private fun Board.envelopeFor(playerId: String, command: GameCommand) = GameCommandEnvelope(
+        commandId = "bot:$playerId:${Uuid.random()}",
+        boardId = id,
+        playerId = playerId,
+        expectedRevision = revision,
+        command = command,
+    )
+
     private suspend fun stepActiveBot(
         board: Board,
         player: Player,
@@ -79,7 +120,7 @@ internal object BotTurnRunner {
     ) {
         if (board.canRoll) {
             prepareBeforeRoll(board, player, profile, service)
-            service.rollDice()
+            rollTowardsDream(board, Storage.getPlayerOrNull(player.id) ?: player, service)
             return
         }
 

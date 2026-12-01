@@ -686,12 +686,10 @@ class RaceRatServiceImpl(
     }
 
     private suspend fun buyBusiness(business: Business, doNext: suspend () -> Unit = {}) {
-        val currentBusiness = player().businesses
-        if (business.type == BusinessType.SMALL
-            && currentBusiness.any { it.type == BusinessType.WORK }
-            && currentBusiness.count { it.type == BusinessType.SMALL } == 1
-        ) {
-            if (business.fromAuction) {
+        val buyer = player()
+        val currentBusiness = buyer.businesses
+        when (buyer.careerChoiceFor(business)) {
+            CareerChoice.DISMISSAL -> if (business.fromAuction) {
                 updatePlayer {
                     copy(businesses = currentBusiness.filter { it.type == BusinessType.WORK } + business)
                         .minusCash(business.price)
@@ -703,23 +701,23 @@ class RaceRatServiceImpl(
             } else {
                 eventBus.emit(Event.ConfirmDismissal(business))
             }
-        } else if (currentBusiness.isNotEmpty()
-            && currentBusiness.first().type.klass != business.type.klass
-            && currentBusiness.none { it.type == BusinessType.WORK }
-        ) {
-            eventBus.emit(Event.ConfirmSellingAllBusiness(business))
-        } else {
-            updatePlayer {
-                copy(businesses = currentBusiness + business)
-                    .minusCash(business.price)
+
+            CareerChoice.SELL_ALL -> eventBus.emit(Event.ConfirmSellingAllBusiness(business))
+
+            null -> {
+                updatePlayer {
+                    copy(businesses = currentBusiness + business)
+                        .minusCash(business.price)
+                }
+                doNext()
             }
-            doNext()
         }
     }
 
     override suspend fun buyBusiness(business: Business) {
         val board = board()
-        if (!board.isResolvingCard(
+        if (board.partnershipOffer != null ||
+            !board.isResolvingCard(
                 BoardCardType.SmallBusiness,
                 BoardCardType.MediumBusiness,
                 BoardCardType.BigBusiness,
@@ -730,7 +728,8 @@ class RaceRatServiceImpl(
 
     override suspend fun dismissalConfirmed(business: Business) {
         val board = board()
-        if (!board.isResolvingCard(
+        if (board.partnershipOffer != null ||
+            !board.isResolvingCard(
                 BoardCardType.SmallBusiness,
                 BoardCardType.MediumBusiness,
                 BoardCardType.BigBusiness,
@@ -745,7 +744,8 @@ class RaceRatServiceImpl(
 
     override suspend fun sellingAllBusinessConfirmed(business: Business) {
         val board = board()
-        if (!board.isResolvingCard(
+        if (board.partnershipOffer != null ||
+            !board.isResolvingCard(
                 BoardCardType.SmallBusiness,
                 BoardCardType.MediumBusiness,
                 BoardCardType.BigBusiness,
@@ -1340,7 +1340,8 @@ class RaceRatServiceImpl(
     }
 
     override suspend fun advertiseAuction(auction: Auction) {
-        if (board().activePlayerId != playerId) return
+        val board = board()
+        if (board.activePlayerId != playerId || board.partnershipOffer != null) return
         updateBoard {
             copy(auction = auction, bidList = emptyList())
         }

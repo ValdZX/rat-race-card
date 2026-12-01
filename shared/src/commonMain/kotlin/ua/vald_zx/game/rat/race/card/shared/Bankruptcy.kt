@@ -14,6 +14,7 @@ fun Player.liquidatedForBankruptcy(): BankruptcyOutcome {
     val owed = currentDebts.totalPrincipal()
     if (owed <= 0) return BankruptcyOutcome(this, 0, 0, 0)
     val soldAssets = businesses.filter { it.type != BusinessType.WORK }.sumOf { it.price } +
+            stakes.sumOf { it.price } +
             sharesList.sumOf { it.price } +
             landList.sumOf { it.price } +
             estateList.sumOf { it.price }
@@ -24,6 +25,7 @@ fun Player.liquidatedForBankruptcy(): BankruptcyOutcome {
     return BankruptcyOutcome(
         player = copy(
             businesses = businesses.filter { it.type == BusinessType.WORK },
+            stakes = emptyList(),
             sharesList = emptyList(),
             landList = emptyList(),
             estateList = emptyList(),

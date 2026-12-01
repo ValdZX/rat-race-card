@@ -195,8 +195,10 @@ object StandardFeatures {
     val Investments = FeatureId("game.investments")
     val Corruption = FeatureId("game.corruption")
     val Dreams = FeatureId("game.dreams")
+    val ControlledMovement = FeatureId("game.controlled_movement")
+    val Partnership = FeatureId("game.partnership")
 
-    val all: Set<FeatureId> = setOf(Core, Family, Investments, Corruption, Dreams)
+    val all: Set<FeatureId> = setOf(Core, Family, Investments, Corruption, Dreams, ControlledMovement, Partnership)
 }
 
 private fun dependency(featureId: FeatureId) = FeatureDependency(featureId, minimumVersion = 1)
@@ -273,6 +275,15 @@ private fun dreamsFeaturePackage() = FeaturePackage(
     cellRules = dreamCellRules(),
 )
 
+private fun ruleOnlyFeaturePackage(featureId: FeatureId) = FeaturePackage(
+    manifest = FeatureManifest(
+        featureId = featureId,
+        version = 1,
+        dependencies = setOf(dependency(StandardFeatures.Core)),
+        definitions = FeatureDefinitions(),
+    ),
+)
+
 private val standardFeatureRegistryInstance by lazy {
     FeatureRegistry(
         listOf(
@@ -281,6 +292,8 @@ private val standardFeatureRegistryInstance by lazy {
             investmentsFeaturePackage(),
             corruptionFeaturePackage(),
             dreamsFeaturePackage(),
+            ruleOnlyFeaturePackage(StandardFeatures.ControlledMovement),
+            ruleOnlyFeaturePackage(StandardFeatures.Partnership),
         ),
     )
 }

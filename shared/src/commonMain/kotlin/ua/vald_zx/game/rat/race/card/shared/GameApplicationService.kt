@@ -85,7 +85,7 @@ private val GameExecution.outcome: GameCommandOutcome
 
 private val GameCommand.logName: String
     get() = when (this) {
-        is GameCommand.RollDice -> "RollDice"
+        is GameCommand.RollDice -> if (dice == 1 && useMovementBonus) "RollDice" else "RollDice:${dice}d:bonus=$useMovementBonus"
         GameCommand.CompleteRoll -> "CompleteRoll"
         is GameCommand.EndTurn -> "EndTurn"
         GameCommand.AdvanceTurn -> "AdvanceTurn"
@@ -93,6 +93,9 @@ private val GameCommand.logName: String
         is GameCommand.EnterTransition -> "EnterTransition:$transitionId"
         is GameCommand.StartCard -> "StartCard:${definition.id}"
         is GameCommand.ChooseInteraction -> "ChooseInteraction:$interactionId"
+        is GameCommand.ProposePartnership -> "ProposePartnership:$sharePercent"
+        is GameCommand.AnswerPartnership -> "AnswerPartnership:$accept"
+        GameCommand.CancelPartnership -> "CancelPartnership"
     }
 
 private val DomainEvent.logName: String

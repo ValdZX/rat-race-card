@@ -23,7 +23,11 @@ data class GameCommandEnvelope(
 sealed interface GameCommand {
     @Serializable
     @SerialName("rollDice")
-    data class RollDice(val nonce: String) : GameCommand
+    data class RollDice(
+        val nonce: String,
+        val dice: Int = 1,
+        val useMovementBonus: Boolean = true,
+    ) : GameCommand
 
     @Serializable
     @SerialName("completeRoll")
@@ -48,6 +52,18 @@ sealed interface GameCommand {
     @Serializable
     @SerialName("startCard")
     data class StartCard(val definition: CardDefinition) : GameCommand
+
+    @Serializable
+    @SerialName("proposePartnership")
+    data class ProposePartnership(val partnerId: String, val sharePercent: Int) : GameCommand
+
+    @Serializable
+    @SerialName("answerPartnership")
+    data class AnswerPartnership(val accept: Boolean) : GameCommand
+
+    @Serializable
+    @SerialName("cancelPartnership")
+    data object CancelPartnership : GameCommand
 
     @Serializable
     @SerialName("chooseInteraction")
