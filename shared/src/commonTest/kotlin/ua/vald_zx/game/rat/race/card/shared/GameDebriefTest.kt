@@ -104,6 +104,26 @@ class GameDebriefTest {
     }
 
     @Test
+    fun bestAndWorstDecisionsAndTrajectoriesAreComputed() {
+        val debrief = GameDebrief(
+            playerId = "first",
+            entries = listOf(
+                entry(0, LedgerReason.OTHER, total = 10_000, cashFlow = 500),
+                entry(1, LedgerReason.MARKET_SALE, total = 25_000, cashFlow = 600),
+                entry(2, LedgerReason.SCAM, total = 12_000, cashFlow = 400),
+                entry(3, LedgerReason.SALARY, total = 15_000, cashFlow = 500),
+            ),
+        )
+
+        assertEquals(listOf(10_000L, 25_000L, 12_000L, 15_000L), debrief.netWorthSeries)
+        assertEquals(listOf(500L, 600L, 400L, 500L), debrief.cashFlowSeries)
+        assertEquals(LedgerReason.MARKET_SALE, debrief.bestDecision?.entry?.reason)
+        assertEquals(15_000L, debrief.bestDecision?.netWorthDelta)
+        assertEquals(LedgerReason.SCAM, debrief.worstDecision?.entry?.reason)
+        assertEquals(-13_000L, debrief.worstDecision?.netWorthDelta)
+    }
+
+    @Test
     fun anEmptyLedgerIsSafeToRender() {
         val debrief = GameDebrief("first", emptyList())
 

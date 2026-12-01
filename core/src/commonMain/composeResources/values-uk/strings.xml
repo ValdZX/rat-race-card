@@ -502,4 +502,7 @@
     <string name="pets_empty">Улюбленців немає — їх продають у колоді покупок</string>
     <string name="pet_upkeep">Утримання %1$s</string>
     <string name="clone_table">Клонувати світ</string>
+    <string name="debrief_wealth_trajectory">Динаміка статків</string>
+    <string name="debrief_best_decision">Найкраще рішення</string>
+    <string name="debrief_worst_decision">Найгірше рішення</string>
 </resources>

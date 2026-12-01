@@ -40,3 +40,15 @@ fun Board.applyMarketCrash(shares: List<Shares>, card: BoardCard.EventStore.Mark
     }
     return CrashOutcome(updated, markdowns)
 }
+
+fun BoardCard.withSectorDip(board: Board): BoardCard = when (this) {
+    is BoardCard.Chance.Shares -> {
+        val factor = board.economy.sectorPricePercent(board.sectorOf(sharesType))
+        if (factor == NEUTRAL_INDEX_PERCENT) this else copy(price = applyIndex(price, factor).coerceAtLeast(1))
+    }
+    is BoardCard.EventStore.Shares -> {
+        val factor = board.economy.sectorPricePercent(board.sectorOf(sharesType))
+        if (factor == NEUTRAL_INDEX_PERCENT) this else copy(price = applyIndex(price, factor).coerceAtLeast(1))
+    }
+    else -> this
+}

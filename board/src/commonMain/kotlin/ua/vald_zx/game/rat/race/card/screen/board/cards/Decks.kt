@@ -6,6 +6,7 @@ import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
 import ua.vald_zx.game.rat.race.card.shared.cardOrNull
 import ua.vald_zx.game.rat.race.card.shared.withPriceIndex
+import ua.vald_zx.game.rat.race.card.shared.withSectorDip
 
 val decks = BoardCardType.entries.associate { type ->
     when (type) {
@@ -21,4 +22,4 @@ val decks = BoardCardType.entries.associate { type ->
 }
 
 fun Board.cardOf(link: CardLink, locale: String): BoardCard? =
-    cardOrNull(link, locale) ?: decks[link.type]?.get(link.id)?.withPriceIndex(economy)
+    cardOrNull(link, locale) ?: decks[link.type]?.get(link.id)?.withPriceIndex(economy)?.withSectorDip(this)

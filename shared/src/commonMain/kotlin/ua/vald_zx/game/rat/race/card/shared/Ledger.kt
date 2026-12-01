@@ -84,12 +84,32 @@ data class LedgerFlow(
         get() = inflow - outflow
 }
 
+data class DebriefDecision(
+    val entry: LedgerEntry,
+    val netWorthDelta: Long,
+)
+
 data class GameDebrief(
     val playerId: String,
     val entries: List<LedgerEntry>,
 ) {
     val start: LedgerEntry? = entries.firstOrNull()
     val finish: LedgerEntry? = entries.lastOrNull()
+
+    val netWorthSeries: List<Long> = entries.map { it.total }
+    val cashFlowSeries: List<Long> = entries.map { it.cashFlow }
+
+    private val decisions: List<DebriefDecision> = entries.zipWithNext().map { (previous, current) ->
+        DebriefDecision(entry = current, netWorthDelta = current.total - previous.total)
+    }
+
+    val bestDecision: DebriefDecision? = decisions
+        .filter { it.netWorthDelta > 0 }
+        .maxByOrNull { it.netWorthDelta }
+
+    val worstDecision: DebriefDecision? = decisions
+        .filter { it.netWorthDelta < 0 }
+        .minByOrNull { it.netWorthDelta }
 
     val flows: List<LedgerFlow> = entries.zipWithNext()
         .groupBy { (_, current) -> current.reason }

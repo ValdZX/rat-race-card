@@ -81,6 +81,33 @@ class MarketCrashTest {
         assertEquals(500, outcome.lostValue)
     }
 
+    @Test
+    fun crashedSectorDiscountsShareCardsAndRecoversAfterTwoLaps() {
+        val techShare = BoardCard.Chance.Shares("IT", price = 100, maxCount = 10, sharesType = SharesType.IT)
+        val agroShare = BoardCard.Chance.Shares("AGRO", price = 100, maxCount = 10, sharesType = SharesType.AGRO)
+        val initial = board().copy(
+            economy = EconomyIndex().withSectorDip(ShareSectors.TECH, dropPercentage = 60),
+            generatedCards = mapOf(
+                BoardCardType.Chance to mapOf(1 to techShare, 2 to agroShare),
+            ),
+        )
+
+        val dippedTech = initial.cardOrNull(CardLink(BoardCardType.Chance, 1)) as BoardCard.Chance.Shares
+        val unaffectedAgro = initial.cardOrNull(CardLink(BoardCardType.Chance, 2)) as BoardCard.Chance.Shares
+        assertEquals(40, dippedTech.price)
+        assertEquals(100, unaffectedAgro.price)
+
+        val afterLap1 = initial.registerStartLap("p1", setOf("p1")).board
+        assertEquals(1, afterLap1.economy.sectorDips.getValue(ShareSectors.TECH).remainingLaps)
+        val stillDipped = afterLap1.cardOrNull(CardLink(BoardCardType.Chance, 1)) as BoardCard.Chance.Shares
+        assertEquals(40, stillDipped.price)
+
+        val afterLap2 = afterLap1.registerStartLap("p1", setOf("p1")).board
+        assertTrue(afterLap2.economy.sectorDips.isEmpty())
+        val recovered = afterLap2.cardOrNull(CardLink(BoardCardType.Chance, 1)) as BoardCard.Chance.Shares
+        assertEquals(100, recovered.price)
+    }
+
     private fun board() = Board(
         id = "board",
         name = "Board",

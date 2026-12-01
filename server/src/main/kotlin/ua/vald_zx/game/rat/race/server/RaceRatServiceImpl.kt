@@ -971,13 +971,17 @@ class RaceRatServiceImpl(
         if (!currentBoard.isActivePlayer(player())) return
         if (!currentBoard.isResolvingCard(BoardCardType.EventStore)) return
 
-        currentBoard.players().forEach { holder ->
+        updateBoard {
+            copy(economy = economy.withSectorDip(card.sector, card.sectorDropPercentage))
+        }
+        val updatedBoard = board()
+        updatedBoard.players().forEach { holder ->
             if (holder.sharesList.isEmpty()) return@forEach
-            val outcome = currentBoard.applyMarketCrash(holder.sharesList, card)
+            val outcome = updatedBoard.applyMarketCrash(holder.sharesList, card)
             if (outcome.markdowns.isEmpty()) return@forEach
             val marked = holder.copy(sharesList = outcome.shares).withTrackedFinancialChanges(holder)
             publishPlayerChange(marked)
-            Storage.appendLedger(marked, LedgerReason.MARKET_CRASH, currentBoard.economy)
+            Storage.appendLedger(marked, LedgerReason.MARKET_CRASH, updatedBoard.economy)
             globalEventBus.emit(GlobalEvent.MarketCrashed(holder.id, card.sector, outcome.lostValue))
         }
         nextPlayer()

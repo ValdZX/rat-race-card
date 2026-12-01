@@ -28,25 +28,73 @@ data class InflationSettings(
 }
 
 @Serializable
+data class SectorDip(
+    val pricePercent: Long,
+    val remainingLaps: Int,
+)
+
+@Serializable
 data class EconomyIndex(
     val period: Long = 0,
     val priceIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
     val salaryIndexPercent: Long = NEUTRAL_INDEX_PERCENT,
+    val sectorDips: Map<String, SectorDip> = emptyMap(),
 ) {
     val cumulativeInflationPercent: Long
         get() = priceIndexPercent - NEUTRAL_INDEX_PERCENT
 
     val salaryLagPercent: Long
         get() = priceIndexPercent - salaryIndexPercent
+
+    fun sectorPricePercent(sector: String): Long =
+        sectorDips[sector]?.pricePercent ?: NEUTRAL_INDEX_PERCENT
+}
+
+const val DEFAULT_CRASH_RECOVERY_LAPS = 2
+private const val MIN_SECTOR_DIP_PERCENT = 20L
+
+fun EconomyIndex.withSectorDip(
+    sector: String,
+    dropPercentage: Long,
+    laps: Int = DEFAULT_CRASH_RECOVERY_LAPS,
+): EconomyIndex {
+    if (sector.isBlank() || dropPercentage <= 0 || laps <= 0) return this
+    val pricePercent = (NEUTRAL_INDEX_PERCENT - dropPercentage)
+        .coerceIn(MIN_SECTOR_DIP_PERCENT, NEUTRAL_INDEX_PERCENT - 1)
+    val existing = sectorDips[sector]
+    val merged = if (existing != null) {
+        SectorDip(
+            pricePercent = minOf(existing.pricePercent, pricePercent),
+            remainingLaps = maxOf(existing.remainingLaps, laps),
+        )
+    } else {
+        SectorDip(pricePercent = pricePercent, remainingLaps = laps)
+    }
+    return copy(sectorDips = sectorDips + (sector to merged))
+}
+
+fun EconomyIndex.tickSectorDips(): EconomyIndex {
+    if (sectorDips.isEmpty()) return this
+    val updated = buildMap {
+        sectorDips.forEach { (sector, dip) ->
+            val nextLaps = dip.remainingLaps - 1
+            if (nextLaps > 0) put(sector, dip.copy(remainingLaps = nextLaps))
+        }
+    }
+    return copy(sectorDips = updated)
 }
 
 fun EconomyIndex.advanced(settings: InflationSettings): EconomyIndex {
-    if (!settings.enabled || settings.periodRatePercent <= 0) return this
+    val nextDips = tickSectorDips().sectorDips
+    if (!settings.enabled || settings.periodRatePercent <= 0) {
+        return if (nextDips == sectorDips) this else copy(sectorDips = nextDips)
+    }
     val salaryRate = settings.periodRatePercent * settings.salaryIndexationPercent / 100
     return EconomyIndex(
         period = period + 1,
         priceIndexPercent = grow(priceIndexPercent, settings.periodRatePercent),
         salaryIndexPercent = grow(salaryIndexPercent, salaryRate),
+        sectorDips = nextDips,
     )
 }
 
@@ -66,7 +114,7 @@ fun Config.withEconomyIndex(index: EconomyIndex): Config = copy(
 data class EconomyLap(val board: Board, val completedPeriod: Boolean)
 
 fun Board.registerStartLap(playerId: String, activePlayerIds: Set<String>): EconomyLap {
-    if (!inflation.enabled) return EconomyLap(this, completedPeriod = false)
+    if (!inflation.enabled && economy.sectorDips.isEmpty()) return EconomyLap(this, completedPeriod = false)
     val passed = economyLapPlayerIds + playerId
     val everyoneLapped = activePlayerIds.isNotEmpty() && passed.containsAll(activePlayerIds)
     if (!everyoneLapped) return EconomyLap(copy(economyLapPlayerIds = passed), completedPeriod = false)
@@ -77,7 +125,7 @@ fun Board.registerStartLap(playerId: String, activePlayerIds: Set<String>): Econ
 fun Board.advanceEconomy(): Board {
     val advanced = economy.advanced(inflation)
     if (advanced == economy) return this
-    val rate = inflation.periodRatePercent
+    val rate = if (inflation.enabled) inflation.periodRatePercent else 0
     return copy(
         economy = advanced,
         loanLimit = raise(loanLimit, rate),

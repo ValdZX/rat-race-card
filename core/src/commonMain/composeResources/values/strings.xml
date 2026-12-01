@@ -497,4 +497,7 @@
     <string name="pets_empty">No pets yet — they are sold in the shopping deck</string>
     <string name="pet_upkeep">Upkeep %1$s</string>
     <string name="clone_table">Clone world</string>
+    <string name="debrief_wealth_trajectory">Wealth trajectory</string>
+    <string name="debrief_best_decision">Best decision</string>
+    <string name="debrief_worst_decision">Worst decision</string>
 </resources>
