@@ -12,7 +12,7 @@ import org.koin.dsl.module
 import ua.vald_zx.game.rat.race.card.shared.RaceRatCardService
 import ua.vald_zx.game.rat.race.card.shared.RaceRatService
 
-const val PRODUCTION_API = "wss://p01--rat-race-back--w59yqbqphvz7.code.run/api"
+const val PRODUCTION_API = "wss://p01--rat-race--8zcqpqq8ysrd.code.run/api"
 const val LOCALHOST_API = "ws://localhost:8080/api"
 const val ANDROID_EMULATOR_API = "ws://10.0.2.2:8080/api"
 const val LAN_API = "ws://192.168.0.159:8080/api"
