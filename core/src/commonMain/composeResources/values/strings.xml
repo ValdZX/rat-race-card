@@ -515,9 +515,15 @@
     <string name="macro_cycle_stagnation">Stagnation: neutral market</string>
     <string name="macro_cycle_recession">Recession: business -15%, assets -20%, loans +3%</string>
     <string name="epoch_event_title">Epoch event</string>
-    <string name="epoch_event_sectors">%1$s +%2$d%% · %3$s -%4$d%%</string>
+    <string name="epoch_event_sectors">%1$s +%2$d% · %3$s -%4$d%</string>
     <string name="bots_section">AI Bots</string>
     <string name="bot_add_conservative">+ Conservative</string>
     <string name="bot_add_speculator">+ Speculator</string>
     <string name="bot_remove">Remove</string>
+    <string name="sector_energy">Energy</string>
+    <string name="sector_industry">Industry</string>
+    <string name="sector_consumer">Consumer goods</string>
+    <string name="sector_realty">Real estate</string>
+    <string name="sector_agro">Agriculture</string>
+    <string name="sector_tech">Technology</string>
 </resources>

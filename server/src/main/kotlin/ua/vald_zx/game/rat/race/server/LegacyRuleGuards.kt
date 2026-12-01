@@ -7,15 +7,8 @@ import ua.vald_zx.game.rat.race.card.shared.Gender
 import ua.vald_zx.game.rat.race.card.shared.PayerType
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.financialAccount
+import ua.vald_zx.game.rat.race.card.shared.canMakeVoluntaryPurchase
 import ua.vald_zx.game.rat.race.card.shared.isActivePlayer
-
-internal fun Board.canMakeVoluntaryPurchase(player: Player, price: Long): Boolean {
-    return isActivePlayer(player) && hasAvailableCredit(player, price)
-}
-
-internal fun Board.hasAvailableCredit(player: Player, price: Long): Boolean {
-    return player.financialAccount().canAffordVoluntaryPurchase(price, loanLimit)
-}
 
 internal fun Board.canBuyBusiness(player: Player, price: Long): Boolean {
     return canMakeVoluntaryPurchase(player, price) && player.businesses.size.toLong() <= businessLimit

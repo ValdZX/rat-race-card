@@ -99,13 +99,9 @@ internal object BotTurnRunner {
             return
         }
 
-        val currentPlace = board.placesOf(player.location).getOrNull(player.location.position)
-        if (currentPlace is PlaceType.Desire) {
-            val dream = board.dreams.firstOrNull { it.id == player.selectedDreamId }
-            if (dream != null && player.cash >= dream.price) {
-                service.buyDream()
-                return
-            }
+        if (board.botShouldBuyDreamHere(player)) {
+            service.buyDream()
+            return
         }
         service.next()
     }

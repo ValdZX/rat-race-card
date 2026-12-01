@@ -520,9 +520,15 @@
     <string name="macro_cycle_stagnation">Стагнація: нейтральний ринок</string>
     <string name="macro_cycle_recession">Рецесія: бізнес −15%, активи −20%, кредити +3%</string>
     <string name="epoch_event_title">Подія епохи</string>
-    <string name="epoch_event_sectors">%1$s +%2$d%% · %3$s −%4$d%%</string>
+    <string name="epoch_event_sectors">%1$s +%2$d% · %3$s −%4$d%</string>
     <string name="bots_section">Боти</string>
     <string name="bot_add_conservative">+ Консерватор</string>
     <string name="bot_add_speculator">+ Спекулянт</string>
     <string name="bot_remove">Прибрати</string>
+    <string name="sector_energy">Енергетика</string>
+    <string name="sector_industry">Промисловість</string>
+    <string name="sector_consumer">Споживчі товари</string>
+    <string name="sector_realty">Нерухомість</string>
+    <string name="sector_agro">Агросектор</string>
+    <string name="sector_tech">Технології</string>
 </resources>

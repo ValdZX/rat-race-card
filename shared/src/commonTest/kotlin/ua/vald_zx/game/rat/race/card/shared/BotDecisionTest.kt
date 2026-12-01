@@ -65,6 +65,66 @@ class BotDecisionTest {
         assertTrue(decoded.isBot)
     }
 
+    @Test
+    fun botBuysTheDreamItStandsOnWhenItIsItsOwn() {
+        val bot = botPlayer(cash = 5_000).copy(selectedDreamId = "dream-a")
+
+        assertTrue(dreamBoard().botShouldBuyDreamHere(bot))
+    }
+
+    @Test
+    fun botWalksPastSomeoneElsesDreamInsteadOfBuyingIt() {
+        val bot = botPlayer(cash = 5_000).copy(selectedDreamId = "dream-b")
+
+        assertFalse(dreamBoard().botShouldBuyDreamHere(bot))
+    }
+
+    @Test
+    fun botDoesNotRetryADreamThatIsAlreadyTaken() {
+        val bot = botPlayer(cash = 5_000).copy(selectedDreamId = "dream-a")
+        val board = dreamBoard().copy(purchasedDreamIds = setOf("dream-a"))
+
+        assertFalse(board.botShouldBuyDreamHere(bot))
+        assertEquals(null, board.dreamForSaleTo(bot))
+    }
+
+    @Test
+    fun botComparesItsCashWithTheInflatedPriceTheServerCharges() {
+        val bot = botPlayer(cash = 5_000).copy(selectedDreamId = "dream-a")
+        val inflated = dreamBoard().copy(economy = EconomyIndex(priceIndexPercent = 200))
+
+        assertTrue(bot.cash >= DREAM_PRICE, "raw price alone would have looked affordable")
+        assertFalse(inflated.botShouldBuyDreamHere(bot))
+    }
+
+    private fun dreamBoard() = Board(
+        id = "board",
+        name = "Board",
+        loanLimit = 0,
+        businessLimit = 3,
+        createDateTime = LocalDateTime(2026, 1, 1, 0, 0),
+        cards = emptyMap(),
+        playerIds = setOf("bot-1"),
+        activePlayerId = "bot-1",
+        dreams = listOf(
+            Dream(id = "dream-a", name = "A", description = "", price = DREAM_PRICE),
+            Dream(id = "dream-b", name = "B", description = "", price = DREAM_PRICE),
+        ),
+        tracks = listOf(
+            TrackDefinition(
+                id = CoreTrackIds.Inner,
+                order = 0,
+                cells = listOf(
+                    PlaceType.Start.toCellInstance("c0"),
+                    PlaceType.Desire("dream-a").toCellInstance("c1"),
+                    PlaceType.Desire("dream-b").toCellInstance("c2"),
+                    PlaceType.Salary.toCellInstance("c3"),
+                ),
+                visual = TrackVisualHint(4, 4),
+            )
+        ),
+    )
+
     private fun board(playerIds: Set<String> = setOf("bot-1")) = Board(
         id = "board",
         name = "Board",
@@ -90,4 +150,8 @@ class BotDecisionTest {
         landList = landList,
         botProfile = profile,
     )
+
+    private companion object {
+        const val DREAM_PRICE = 4_000L
+    }
 }

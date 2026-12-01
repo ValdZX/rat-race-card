@@ -84,6 +84,14 @@ fun Board.isActivePlayer(player: Player): Boolean {
     return activePlayerId == player.id && player.isActiveOn(this)
 }
 
+fun Board.canMakeVoluntaryPurchase(player: Player, price: Long): Boolean {
+    return isActivePlayer(player) && hasAvailableCredit(player, price)
+}
+
+fun Board.hasAvailableCredit(player: Player, price: Long): Boolean {
+    return player.financialAccount().canAffordVoluntaryPurchase(price, loanLimit)
+}
+
 fun Board.activePlayers(players: Iterable<Player>): List<Player> {
     return players.filter { player -> player.isActiveOn(this) }
 }

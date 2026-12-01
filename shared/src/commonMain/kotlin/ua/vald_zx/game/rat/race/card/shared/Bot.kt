@@ -116,3 +116,6 @@ fun BotProfile.shouldAcceptTrade(
     val fairLimit = offer.asset.baseValue * maxPricePercent / 100
     return offer.price <= fairLimit && buyer.cash - offer.price >= cashReserve(buyer)
 }
+
+fun Board.botShouldBuyDreamHere(bot: Player): Boolean =
+    dreamForSaleTo(bot)?.id?.let { it == bot.selectedDreamId } == true

@@ -421,9 +421,9 @@ class BoardScreen(
                         val dip = (NEUTRAL_INDEX_PERCENT - epoch.dipPercent).coerceAtLeast(0)
                         val sectorLine = stringResource(
                             Res.string.epoch_event_sectors,
-                            epoch.boostedSector,
+                            sectorName(epoch.boostedSector),
                             boost.toInt(),
-                            epoch.depressedSector,
+                            sectorName(epoch.depressedSector),
                             dip.toInt(),
                         )
                         add(
@@ -807,10 +807,6 @@ fun BoardFragment(vm: BoardViewModel) {
         val state by vm.uiState.collectAsState()
         val isVertical = maxHeight > maxWidth
         val layers = remember(state.board) { boardLayersOf(state.board) }
-        val trackOrder = layers.order[state.trackId] ?: error("Unknown track id: ${state.trackId}")
-        val outerOrder = layers.order.values.maxOrNull() ?: trackOrder
-        val targetScale = (1f + (outerOrder - trackOrder).coerceAtLeast(0) * 0.1f).coerceAtMost(1.5f)
-        val scale by animateFloatAsState(targetScale)
         BoxWithConstraints(
             modifier = Modifier
                 .padding(boardFramePadding(DpSize(maxWidth, maxHeight)))
@@ -821,8 +817,6 @@ fun BoardFragment(vm: BoardViewModel) {
                     rotationY = rotY.value.coerceIn(-180f, 180f)
                     cameraDistance = 25f
                     shape = RoundedCornerShape(6.dp)
-                    scaleX = scale
-                    scaleY = scale
                 }
         ) {
             val layout = rememberBoardLayout(vm, isVertical)

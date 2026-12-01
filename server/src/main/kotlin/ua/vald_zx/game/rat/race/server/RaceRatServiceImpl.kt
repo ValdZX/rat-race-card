@@ -1406,12 +1406,7 @@ class RaceRatServiceImpl(
     override suspend fun buyDream() {
         val currentBoard = board()
         val currentPlayer = player()
-        val dreamPlace = currentBoard.placesOf(currentPlayer.location)
-            .getOrNull(currentPlayer.location.position) as? PlaceType.Desire ?: return
-        val dream = currentBoard.dreamById(dreamPlace.dreamId) ?: return
-        val canBuy = dream.id !in currentBoard.purchasedDreamIds &&
-                currentBoard.canMakeVoluntaryPurchase(currentPlayer, dream.price)
-        if (!canBuy) return
+        val dream = currentBoard.dreamForSaleTo(currentPlayer) ?: return
         var dreamClaimed = false
         updateBoard {
             if (dream.id !in purchasedDreamIds) {
@@ -1509,7 +1504,7 @@ class RaceRatServiceImpl(
 
     override suspend fun acceptTrade(offerId: String) {
         val boardId = boardIdState.value
-        boardMutex(boardId).withLock {
+        val settled = boardMutex(boardId).withLock {
             val currentBoard = Storage.getBoard(boardId)
             val offer = currentBoard.tradeOffers.firstOrNull { it.id == offerId } ?: return
             require(offer.buyerId == playerId) { "Only the buyer can accept this trade offer" }
@@ -1518,21 +1513,27 @@ class RaceRatServiceImpl(
             val settlement = currentBoard.settleTrade(seller, buyer, offer)
             val updatedSeller = settlement.seller.withTrackedFinancialChanges(seller)
             val updatedBuyer = settlement.buyer.withTrackedFinancialChanges(buyer)
-            publishPlayerChange(updatedSeller)
-            publishPlayerChange(updatedBuyer)
-            Storage.appendLedger(updatedSeller, LedgerReason.TRANSFER, currentBoard.economy)
-            Storage.appendLedger(updatedBuyer, LedgerReason.TRANSFER, currentBoard.economy)
-            checkVictory(boardId, updatedSeller)
-            checkVictory(boardId, updatedBuyer)
+            Storage.updatePlayer(updatedSeller)
+            Storage.updatePlayer(updatedBuyer)
+            val latestBoard = Storage.getBoard(boardId)
             Storage.updateBoard(
-                currentBoard.copy(
-                    tradeOffers = currentBoard.tradeOffers.filterNot {
+                latestBoard.copy(
+                    tradeOffers = latestBoard.tradeOffers.filterNot {
                         it.id == offerId || (it.sellerId == offer.sellerId && !updatedSeller.ownsTradeAsset(it.asset))
                     },
                 )
             )
+            SettledTrade(currentBoard.economy, listOf(updatedSeller, updatedBuyer))
         }
+        val bus = getGlobalEventBus(boardId)
+        settled.parties.forEach { party ->
+            bus.emit(GlobalEvent.PlayerChanged(party))
+            Storage.appendLedger(party, LedgerReason.TRANSFER, settled.economy)
+        }
+        settled.parties.forEach { party -> checkVictory(boardId, party) }
     }
+
+    private class SettledTrade(val economy: EconomyIndex, val parties: List<Player>)
 
     override suspend fun declineTrade(offerId: String) {
         val boardId = boardIdState.value

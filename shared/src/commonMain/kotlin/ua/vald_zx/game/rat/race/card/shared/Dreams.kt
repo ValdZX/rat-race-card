@@ -153,6 +153,14 @@ fun dreamSlotId(index: Int): String = "dream-${index + 1}"
 fun List<Player>.dreamSelectors(dreamId: String): List<Player> =
     filter { it.selectedDreamId == dreamId }
 
+fun Board.dreamForSaleTo(player: Player): Dream? {
+    val cell = placesOf(player.location).getOrNull(player.location.position) as? PlaceType.Desire ?: return null
+    val dream = dreamById(cell.dreamId) ?: return null
+    if (dream.id in purchasedDreamIds) return null
+    if (!canMakeVoluntaryPurchase(player, dream.price)) return null
+    return dream
+}
+
 fun Board.canSelectDream(dreamId: String, playerId: String, players: List<Player>): Boolean =
     dreams.any { it.id == dreamId } &&
             dreamId !in purchasedDreamIds &&
