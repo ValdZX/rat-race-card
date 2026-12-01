@@ -26,6 +26,9 @@ import cafe.adriel.voyager.core.screen.Screen
 import io.github.sudarshanmhasrup.localina.api.LocaleUpdater
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
+import ua.vald_zx.game.rat.race.card.resources.continue_generation
 import ua.vald_zx.game.rat.race.card.AppDataStorageBean
 import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.autoTakeCardEnabled
@@ -172,6 +175,25 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                         ),
                     )
                 }
+            }
+
+            val generation = state.board.generationProgress
+            if (state.board.generation.enabled && !generation.isReady && !generation.isRunning) {
+                val connection = koinInject<RaceRatConnection>()
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = Design.scaffold.outline,
+                )
+                DesignButton(
+                    text = stringResource(Res.string.continue_generation),
+                    kind = DesignButtonKind.Tonal,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        coroutineScope.launch {
+                            runCatching { connection.service().continueGeneration() }
+                        }
+                    },
+                )
             }
 
             HorizontalDivider(

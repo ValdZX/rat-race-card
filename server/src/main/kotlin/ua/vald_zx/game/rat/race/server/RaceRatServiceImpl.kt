@@ -280,6 +280,21 @@ class RaceRatServiceImpl(
         return board
     }
 
+    override suspend fun cloneBoard(sourceBoardId: String, name: String): Board {
+        val source = Storage.getBoard(sourceBoardId).requireValidFeatures()
+        val cloned = source.cloneWorld(
+            newId = Uuid.random().toString(),
+            newName = name,
+            createdAt = kotlin.time.Instant.fromEpochMilliseconds(clock.nowEpochMilliseconds())
+                .toLocalDateTime(TimeZone.currentSystemDefault()),
+            random = kotlin.random.Random(clock.nowEpochMilliseconds()),
+        )
+        cloned.requireValidFeatures()
+        Storage.newBoard(cloned)
+        boardSelected(cloned)
+        return cloned
+    }
+
     override fun observeGeneration(): Flow<BoardGenerationProgress> = flow {
         Storage.observeBoard(boardIdState.value)
             .map { it.generationProgress }
@@ -1459,6 +1474,54 @@ class RaceRatServiceImpl(
 
 private val BOARD_DELETION_INACTIVITY = 7.days
 
+internal fun Board.cloneWorld(
+    newId: String,
+    newName: String,
+    createdAt: kotlinx.datetime.LocalDateTime,
+    random: kotlin.random.Random = kotlin.random.Random.Default,
+): Board {
+    check(generation.enabled && generationProgress.isReady) {
+        "Only completed generated worlds can be cloned"
+    }
+    val clonedCards = cards.mapValues { (type, deck) ->
+        val cardIds = generatedCards[type]?.keys?.takeIf { it.isNotEmpty() }?.toList()
+            ?: (deck + discard[type].orEmpty() + listOfNotNull(takenCard?.takeIf { it.type == type }?.id)).distinct()
+        cardIds.shuffled(random)
+    }
+    return Board(
+        id = newId,
+        name = newName.trim().ifBlank { name },
+        loanLimit = loanLimit,
+        businessLimit = businessLimit,
+        createDateTime = createdAt,
+        cards = clonedCards,
+        outerCircleConditions = outerCircleConditions,
+        victoryConditions = victoryConditions,
+        transportMovementBonusEnabled = transportMovementBonusEnabled,
+        inflation = inflation,
+        difficulty = difficulty,
+        paceEstimate = paceEstimate,
+        dreams = dreams,
+        generation = generation,
+        generatedCards = generatedCards,
+        generatedProfessions = generatedProfessions,
+        generatedPlaces = generatedPlaces,
+        trackDefinitions = trackDefinitions,
+        tracks = tracks,
+        transitions = transitions,
+        objectives = objectives,
+        generatedTexts = generatedTexts,
+        generationProgress = BoardGenerationProgress(
+            stage = BoardGenerationStage.READY,
+            completed = 1,
+            total = 1,
+            playable = true,
+        ),
+        generatedBalance = generatedBalance,
+        contentPackVersions = contentPackVersions,
+    )
+}
+
 internal suspend fun boardIdList(nowMillis: Long): List<BoardId> = Storage.boards().map { board ->
     val players = Storage.players(board.id)
     val active = players.count { !it.isInactive }
@@ -1473,6 +1536,7 @@ internal suspend fun boardIdList(nowMillis: Long): List<BoardId> = Storage.board
         inactivePlayerCount = players.size - active,
         deletableAfterEpochMs = deletableAfter,
         canDelete = deletableAfter != null && nowMillis >= deletableAfter,
+        canClone = board.generation.enabled && board.generationProgress.isReady,
         difficulty = board.difficulty,
         paceEstimate = board.paceEstimate,
     )

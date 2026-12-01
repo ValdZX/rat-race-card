@@ -58,6 +58,8 @@ data class BoardGenerationProgress(
     val retryProvider: String = "",
     val requestCount: Long = 0,
     val failedRequestCount: Long = 0,
+    val reviewerRejectedCount: Long = 0,
+    val repairRequestCount: Long = 0,
     val quotaType: GenerationQuotaType = GenerationQuotaType.UNKNOWN,
     val quotaLimit: Long = 0,
     val quotaUsed: Long = 0,

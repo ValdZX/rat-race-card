@@ -87,6 +87,47 @@ class LlmTextGeneratorTest {
     }
 
     @Test
+    fun professionsFinishAndUnlockPlayabilityBeforeCardDecksAndOuterRingFollowsInnerRing() = runTest {
+        val multiDeckCards = BoardGenerator(world, testBalance()).generate(
+            mapOf(
+                BoardCardType.SmallBusiness to 2,
+                BoardCardType.BigBusiness to 2,
+            )
+        )
+        val events = Collections.synchronizedList(mutableListOf<String>())
+        val chat = FakeChat { user ->
+            val tag = when {
+                user.contains("Professions:\n") -> "professions"
+                user.contains("small business") -> "small_business"
+                user.contains("big business") -> "big_business"
+                else -> "other"
+            }
+            events += tag
+            promptIds(user).joinToString(prefix = "[", postfix = "]") { id ->
+                """{"id":$id,"uk":{"name":"$tag Назва $id","description":"$tag Опис $id"},"en":{"name":"$tag Name $id","description":"$tag Description $id"}}"""
+            }
+        }
+
+        LlmTextGenerator(chat).generateComplete(
+            world = world,
+            cards = multiDeckCards,
+            professions = professions.take(2),
+            onProfessionsReady = { readyTexts ->
+                events += "playable"
+                assertEquals(setOf(1, 2), readyTexts.getValue("uk").professions.keys)
+                assertTrue(readyTexts.getValue("uk").cards.isEmpty())
+            },
+        )
+
+        val playableIndex = events.indexOf("playable")
+        val smallIndex = events.indexOf("small_business")
+        val bigIndex = events.indexOf("big_business")
+        assertTrue(playableIndex > 0, "professions must run before playable")
+        assertTrue(smallIndex > playableIndex, "inner-ring cards must run after playable")
+        assertTrue(bigIndex > smallIndex, "outer-ring cards must run after inner-ring cards")
+    }
+
+    @Test
     fun reviewerRejectsBadLanguageAndTheGeneratorRetriesIt() = runTest {
         var request = 0
         val chat = FakeChat { user ->
@@ -1085,6 +1126,51 @@ class LlmTextGeneratorTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun reviewerRejectionsAndRepairRequestsAreReportedToCallbacks() = runTest {
+        var attempt = 0
+        val chat = FakeChat { user ->
+            attempt += 1
+            promptIds(user).joinToString(prefix = "[", postfix = "]") { id ->
+                if (attempt == 1 && id == "2") {
+                    """{"id":2,"uk":{"name":"Погана назва","description":"Сухий шаблонний опис."},"en":{"name":"Bad name","description":"Dry template description."}}"""
+                } else {
+                    localizedItem(id)
+                }
+            }
+        }
+        var reviewedCalls = 0
+        val reviewer = TextReviewer { _, candidates ->
+            reviewedCalls += 1
+            if (reviewedCalls == 1 && 2 in candidates) {
+                mapOf(2 to "generic placeholder")
+            } else {
+                emptyMap()
+            }
+        }
+        val reviewerRejected = AtomicInteger()
+        val repairRequests = AtomicInteger()
+
+        LlmTextGenerator(
+            chat = chat,
+            reviewer = reviewer,
+            onReviewerRejected = { count -> reviewerRejected.addAndGet(count) },
+            onRepairRequest = { repairRequests.incrementAndGet() },
+        ).generateComplete(
+            world = world,
+            cards = mapOf(
+                BoardCardType.SmallBusiness to mapOf(
+                    1 to BoardCard.SmallBusiness("", "", 1_000, 200),
+                    2 to BoardCard.SmallBusiness("", "", 2_000, 400),
+                ),
+            ),
+            professions = emptyList(),
+        )
+
+        assertEquals(1, reviewerRejected.get())
+        assertEquals(1, repairRequests.get())
     }
 
     @Test

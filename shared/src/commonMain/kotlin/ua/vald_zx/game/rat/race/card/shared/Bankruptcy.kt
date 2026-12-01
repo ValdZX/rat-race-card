@@ -10,7 +10,8 @@ data class BankruptcyOutcome(
 fun Player.isOverLoanLimit(loanLimit: Long): Boolean = resolvedDebts().totalPrincipal() > loanLimit
 
 fun Player.liquidatedForBankruptcy(): BankruptcyOutcome {
-    val owed = resolvedDebts().totalPrincipal()
+    val currentDebts = resolvedDebts()
+    val owed = currentDebts.totalPrincipal()
     if (owed <= 0) return BankruptcyOutcome(this, 0, 0, 0)
     val soldAssets = businesses.filter { it.type != BusinessType.WORK }.sumOf { it.price } +
             sharesList.sumOf { it.price } +
@@ -18,7 +19,8 @@ fun Player.liquidatedForBankruptcy(): BankruptcyOutcome {
             estateList.sumOf { it.price }
     val available = soldAssets + cash + deposit + fundAmount()
     val repaid = minOf(owed, available)
-    val outstanding = owed - repaid
+    val remainingDebts = currentDebts.repayInOrder(currentDebts.avalancheOrder(), repaid)
+    val outstanding = remainingDebts.totalPrincipal()
     return BankruptcyOutcome(
         player = copy(
             businesses = businesses.filter { it.type == BusinessType.WORK },
@@ -29,7 +31,7 @@ fun Player.liquidatedForBankruptcy(): BankruptcyOutcome {
             deposit = 0,
             cash = available - repaid,
             loan = outstanding,
-            debts = legacyCreditLine(outstanding, config.loadRate),
+            debts = remainingDebts,
         ),
         liquidatedValue = soldAssets,
         repaidDebt = repaid,

@@ -160,6 +160,8 @@ interface RaceRatService {
         difficulty: GameDifficulty = GameDifficulty.STANDARD,
     ): Board
 
+    suspend fun cloneBoard(sourceBoardId: String, name: String): Board
+
     suspend fun updateAttributes(attrs: PlayerAttributes)
     suspend fun getPlayer(): Player
     suspend fun executeCommand(envelope: GameCommandEnvelope): GameCommandResponse

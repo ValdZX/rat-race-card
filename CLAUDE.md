@@ -121,11 +121,11 @@ Tests:
 ./gradlew :server:test                         # server tests
 ```
 
-The only CI is `.github/workflows/deploy-pages.yml` (Wasm bundle → GitHub Pages on push to `main`); it runs no tests, so verify changes by building and testing the relevant target locally.
+CI runs `.github/workflows/ci.yml` (JVM + server tests, Android debug APK, WasmJS compile) on PRs and pushes to `main`, plus `.github/workflows/deploy-pages.yml` (Wasm bundle → GitHub Pages on push to `main`).
 
 ## Gotchas / conventions
 
-- **`core/.../di/Rpc.kt` hardcodes `apiUrl`** by picking one of several constants; it currently points at the production Northflank endpoint, with `LAN_API` (`ws://192.168.0.159:8080/api`) alongside it for local work. Check which constant `apiUrl` is assigned before assuming where a client build connects.
+- **`core/.../di/Rpc.kt` exposes `var apiUrl`** (defaulting to `PRODUCTION_API`). Debug builds automatically point to the local test server: Android debug uses `10.0.2.2:8080` on emulators or `LAN_API` on physical devices (with `usesCleartextTraffic=true` in `composeApp/src/debug/AndroidManifest.xml`), Desktop uses `ws://localhost:8080/api` (overridable via `API_URL` env), WasmJS uses `localhost:8080` when opened on localhost, and iOS uses `localhost:8080` for debug binaries. Override any platform at build time with `-PlocalApiUrl=ws://...` or `localApiUrl=...` in `local.properties`.
 - Adding/changing a `@Rpc` method means editing **both** the interface in `shared/` and the impl in `server/`, and (for client) the call sites in the store/view model. Prefer a `GameCommand` through `executeCommand` over a new RPC method — the legacy per-scenario methods are being removed, not extended.
 - The refactoring is mid-strangler: `BoardCard` sealed types coexist with `CardDefinition`, and `Board` carries three layout representations (`generatedPlaces`, `trackDefinitions`, `tracks`) resolved by `resolvedTracks()`. Don't add a fourth path — extend `tracks`.
 - Cell/track code must key off `CellTypeId` and `TrackId`. `BoardLayer` is a legacy two-circle constant; use `legacyLayerOrNull()` only in null-safe spots, never a throwing mapping in a render path.
@@ -135,8 +135,8 @@ The only CI is `.github/workflows/deploy-pages.yml` (Wasm bundle → GitHub Page
 - `server/src/main/resources/application.conf` binds `0.0.0.0` and honours `${?PORT}` / `${?HOST}` — required by any container host. The `main()` in `Application.kt` is unused by the packaged app (`mainClass` is `EngineMain`, which reads this file), so **anything that must run in production belongs in `Application.module()`**, not in `main()` — that is where `startBackgroundJobs()` (inactivity sweep + stuck-roll watchdog) is wired.
 - Server event buses (`getGlobalEventBus`, `RaceRatServiceImpl.eventBus`, `checkStatusFlow`) must stay buffered with `BufferOverflow.DROP_OLDEST`. An unbuffered `MutableSharedFlow` deadlocks the whole board: `handleGlobalEvent` emits back into the bus it is collecting, so a rendezvous emit waits on itself forever. For the same reason, never `emit` while holding `boardMutex`/`playerMutex`.
 - The server keeps all game state in-process (mutexes, `Storage` caches, event buses). It **must run as exactly one replica** — two instances do not share events and will overwrite each other's boards.
-- Board generation (cards, professions, cell order) is server-side and seeded — see `docs/GENERATION.md`. Card texts come from templates unless `LLM_API_KEY` is set, then an OpenAI-compatible model rewrites them per locale in the background.
-- Server config/secrets: `.env` (see `.env.example` — `MONGODB_URI`, `MONGODB_DATABASE`, `ALLOWED_ORIGINS`, `LLM_API_KEY`/`LLM_API_URL`/`LLM_MODEL`, plus `LLM1_API_KEY`..`LLM9_API_KEY` for several accounts of the primary provider); MongoDB creds also referenced in `gradle.properties`; Android signing config is inline in `composeApp/build.gradle.kts`. Treat all of these as secrets — don't echo or commit new ones.
+- Board generation (cards, professions, cell order) is server-side, seeded, and two-phase lazy — see `docs/GENERATION.md`. Phase 1 generates the economy anchor + professions and marks the board `playable = true`; Phase 2 generates inner-ring then outer-ring card texts in the background and streams them via `BoardChanged`.
+- Server config/secrets: `.env` (see `.env.example` — `MONGODB_URI`, `MONGODB_DATABASE`, `ALLOWED_ORIGINS`, `LLM_API_KEY`/`LLM_API_URL`/`LLM_MODEL`, plus `LLM1_API_KEY`..`LLM9_API_KEY` for several accounts of the primary provider); Android release signing reads `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_STORE_FILE` from `local.properties` or environment variables. Treat all of these as secrets — don't echo or commit them.
 - The Android `release` build uses minify + shrink (`proguard-rules.pro`).
 
 ## Tech stack

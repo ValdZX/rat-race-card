@@ -490,7 +490,7 @@ private fun DesignStatePage(player: Player, board: Board, onDeposit: () -> Unit)
             modifier = Modifier.fillMaxWidth(),
         )
         val debts = player.resolvedDebts()
-        if (debts.size > 1) {
+        if (debts.size > 1 || debts.any { it.kind != DebtKind.CREDIT_LINE }) {
             val costliest = debts.avalancheOrder().first()
             debts.forEach { debt ->
                 ValueField(

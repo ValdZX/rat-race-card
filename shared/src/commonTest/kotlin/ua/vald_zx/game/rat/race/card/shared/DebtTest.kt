@@ -189,6 +189,32 @@ class DebtTest {
         assertEquals(18_000, player.total())
     }
 
+    @Test
+    fun bankruptcyRepaysHighestRateDebtsFirstAndPreservesRemainingDebts() {
+        val player = Player(
+            id = "p",
+            boardId = "b",
+            attrs = PlayerAttributes(color = 0),
+            cash = 0,
+            businesses = listOf(Business(BusinessType.SMALL, "Shop", price = 5_000, profit = 500)),
+            debts = listOf(
+                Debt(MORTGAGE_DEBT_ID, DebtKind.MORTGAGE, principal = 10_000, ratePercent = 5),
+                Debt(CONSUMER_DEBT_ID, DebtKind.CONSUMER, principal = 4_000, ratePercent = 15),
+            ),
+            loan = 14_000,
+        )
+
+        val outcome = player.liquidatedForBankruptcy()
+
+        assertEquals(5_000, outcome.liquidatedValue)
+        assertEquals(5_000, outcome.repaidDebt)
+        assertEquals(9_000, outcome.remainingDebt)
+        val remaining = outcome.player.resolvedDebts().single()
+        assertEquals(DebtKind.MORTGAGE, remaining.kind)
+        assertEquals(5, remaining.ratePercent)
+        assertEquals(9_000, remaining.principal)
+    }
+
     private fun account(
         cash: Long = 0,
         deposit: Long = 0,

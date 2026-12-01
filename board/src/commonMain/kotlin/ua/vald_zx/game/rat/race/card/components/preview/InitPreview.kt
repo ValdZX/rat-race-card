@@ -66,6 +66,10 @@ fun InitPreview(
                             error("Not for preview")
                         }
 
+                        override suspend fun cloneBoard(sourceBoardId: String, name: String): Board {
+                            error("Not for preview")
+                        }
+
                         override suspend fun updateAttributes(attrs: PlayerAttributes) {
                             error("Not for preview")
                         }

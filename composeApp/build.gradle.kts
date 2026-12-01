@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.gradle.api.provider.Provider
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
@@ -96,12 +97,30 @@ android {
     buildFeatures {
         compose = true
     }
+    val localProps = Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use(::load)
+    }
+    fun secret(name: String): String? =
+        localProps.getProperty(name)?.takeIf { it.isNotBlank() }
+            ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+
+    val releaseStorePassword = secret("RELEASE_STORE_PASSWORD")
+    val releaseKeyPassword = secret("RELEASE_KEY_PASSWORD")
+    val releaseKeyAlias = secret("RELEASE_KEY_ALIAS") ?: "ratracecard"
+    val releaseStoreFile = File(projectDir, secret("RELEASE_STORE_FILE") ?: "app.keystore")
+    val hasReleaseSigning = releaseStorePassword != null &&
+            releaseKeyPassword != null &&
+            releaseStoreFile.exists()
+
     signingConfigs {
-        create("release") {
-            keyAlias = "ratracecard"
-            keyPassword = "pqxp3bSpFvj48rzSdjcNV5jFshdkKDdD"
-            storeFile = File(projectDir, "app.keystore")
-            storePassword = "fe7mV2B7su4ZPcVqBdxw34KDjJUWuvmu"
+        if (hasReleaseSigning) {
+            create("release") {
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+            }
         }
     }
     buildTypes {
@@ -113,7 +132,9 @@ android {
             isShrinkResources = false
         }
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
             isMinifyEnabled = true
             isShrinkResources = true

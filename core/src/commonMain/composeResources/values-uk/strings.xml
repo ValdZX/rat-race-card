@@ -501,4 +501,5 @@
     <string name="pet_buff_active">Діє</string>
     <string name="pets_empty">Улюбленців немає — їх продають у колоді покупок</string>
     <string name="pet_upkeep">Утримання %1$s</string>
+    <string name="clone_table">Клонувати світ</string>
 </resources>

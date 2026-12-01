@@ -14,6 +14,7 @@ data class BoardId(
     val inactivePlayerCount: Int = 0,
     val deletableAfterEpochMs: Long? = null,
     val canDelete: Boolean = false,
+    val canClone: Boolean = false,
     val difficulty: GameDifficulty = GameDifficulty.STANDARD,
     val paceEstimate: GamePaceEstimate = GamePaceEstimate(),
 )

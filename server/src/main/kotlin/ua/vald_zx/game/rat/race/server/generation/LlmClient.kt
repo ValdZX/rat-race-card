@@ -145,13 +145,17 @@ internal class HttpChatCompletion(
     private val json = Json { ignoreUnknownKeys = true }
 
     @Volatile
+    private var responseFormatRejected = false
+
+    @Volatile
     private var extrasRejected = false
 
     override suspend fun complete(system: String, user: String): String? = withContext(Dispatchers.IO) {
-        var withExtras = (extraBody != null || responseFormat != null) && !extrasRejected
+        var withResponseFormat = responseFormat != null && !responseFormatRejected
+        var withExtras = extraBody != null && !extrasRejected
         var failedAttempts = 0
         while (true) {
-            val payload = payload(system, user, withExtras)
+            val payload = payload(system, user, withExtras, withResponseFormat)
             val request = HttpRequest.newBuilder(URI.create(provider.url))
                 .timeout(Duration.ofSeconds(120))
                 .header("Content-Type", "application/json")
@@ -203,6 +207,15 @@ internal class HttpChatCompletion(
             }
             if (response.statusCode() !in 200..299) {
                 onFailed()
+                if (withResponseFormat) {
+                    responseFormatRejected = true
+                    withResponseFormat = false
+                    llmLogger.warn(
+                        "${provider.name}/$model rejected response_format " +
+                                "(${response.statusCode()}: ${response.errorMessage()}), retrying without it"
+                    )
+                    continue
+                }
                 if (withExtras) {
                     extrasRejected = true
                     withExtras = false
@@ -248,7 +261,12 @@ internal class HttpChatCompletion(
         return@withContext null
     }
 
-    private fun payload(system: String, user: String, withExtras: Boolean) = buildJsonObject {
+    private fun payload(
+        system: String,
+        user: String,
+        withExtras: Boolean,
+        withResponseFormat: Boolean,
+    ) = buildJsonObject {
         put("model", model)
         put("max_tokens", maxOutputTokens)
         put("messages", buildJsonArray {
@@ -257,6 +275,8 @@ internal class HttpChatCompletion(
         })
         if (withExtras) {
             extraBody?.forEach { (field, value) -> put(field, value) }
+        }
+        if (withResponseFormat) {
             responseFormat?.let { put("response_format", it) }
         }
     }

@@ -33,6 +33,7 @@ fun DesignBoardList(
     onCreate: () -> Unit,
     onOpen: (BoardId) -> Unit,
     onDelete: (BoardId) -> Unit = {},
+    onClone: (BoardId) -> Unit = {},
 ) {
     val colors = Design.colors
     Box(
@@ -81,6 +82,7 @@ fun DesignBoardList(
                         board = board,
                         onOpen = { onOpen(board) },
                         onDelete = { onDelete(board) },
+                        onClone = { onClone(board) },
                     )
                 }
             }
@@ -95,7 +97,12 @@ fun DesignBoardList(
 }
 
 @Composable
-private fun BoardRow(board: BoardId, onOpen: () -> Unit, onDelete: () -> Unit) {
+private fun BoardRow(
+    board: BoardId,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    onClone: () -> Unit,
+) {
     val colors = Design.colors
     Row(
         modifier = Modifier
@@ -154,14 +161,30 @@ private fun BoardRow(board: BoardId, onOpen: () -> Unit, onDelete: () -> Unit) {
                 color = colors.scaffold.onSurfaceMuted,
             )
         }
-        if (board.canDelete) {
-            DesignButton(
-                text = stringResource(Res.string.delete_table),
-                kind = DesignButtonKind.Text,
-                height = 36.dp,
-                padding = 10.dp,
-                onClick = onDelete,
-            )
+        if (board.canClone || board.canDelete) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (board.canClone) {
+                    DesignButton(
+                        text = stringResource(Res.string.clone_table),
+                        kind = DesignButtonKind.Text,
+                        height = 36.dp,
+                        padding = 10.dp,
+                        onClick = onClone,
+                    )
+                }
+                if (board.canDelete) {
+                    DesignButton(
+                        text = stringResource(Res.string.delete_table),
+                        kind = DesignButtonKind.Text,
+                        height = 36.dp,
+                        padding = 10.dp,
+                        onClick = onDelete,
+                    )
+                }
+            }
         }
     }
 }

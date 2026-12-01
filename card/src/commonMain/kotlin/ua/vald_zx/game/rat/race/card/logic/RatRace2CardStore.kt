@@ -33,10 +33,15 @@ private const val SAVE_DEBOUNCE_MILLIS = 500L
  * [PaymentEvent.LoanLimitExceeded] never arrives here and no bankruptcy is settled.
  * Online play is refereed by the server, which does pass `board.loanLimit` and liquidates.
  */
-internal fun RatRace2CardState.offlinePaymentPolicy(useFunds: Boolean): PaymentPolicy =
+internal fun RatRace2CardState.offlinePaymentPolicy(
+    useFunds: Boolean,
+    debtKind: DebtKind = DebtKind.CREDIT_LINE,
+): PaymentPolicy =
     PaymentPolicy(
         useFunds = useFunds,
-        creditRatePercent = config.loadRate,
+        creditRatePercent = debtRateFor(debtKind, config.loadRate),
+        debtId = debtIdFor(debtKind),
+        debtKind = debtKind,
     )
 
 @Serializable
@@ -402,7 +407,7 @@ class RatRace2CardStore(
 
             is BuyLand -> {
                 oldState.copy(lands = oldState.lands + action.land)
-                    .minusCash(action.land.priceOfUnit * action.land.area)
+                    .minusCash(action.land.priceOfUnit * action.land.area, debtKind = DebtKind.MORTGAGE)
             }
 
             is SellLand -> {
@@ -567,31 +572,31 @@ class RatRace2CardStore(
             is BuyApartment -> {
                 oldState.copy(
                     apartment = oldState.apartment + 1
-                ).minusCash(action.price)
+                ).minusCash(action.price, debtKind = DebtKind.MORTGAGE)
             }
 
             is BuyCar -> {
                 oldState.copy(
                     cars = oldState.cars + 1
-                ).minusCash(action.price)
+                ).minusCash(action.price, debtKind = DebtKind.CONSUMER)
             }
 
             is BuyCottage -> {
                 oldState.copy(
                     cottage = oldState.cottage + 1
-                ).minusCash(action.price)
+                ).minusCash(action.price, debtKind = DebtKind.MORTGAGE)
             }
 
             is BuyFlight -> {
                 oldState.copy(
                     flight = oldState.flight + 1
-                ).minusCash(action.price)
+                ).minusCash(action.price, debtKind = DebtKind.CONSUMER)
             }
 
             is BuyYacht -> {
                 oldState.copy(
                     yacht = oldState.yacht + 1
-                ).minusCash(action.price)
+                ).minusCash(action.price, debtKind = DebtKind.CONSUMER)
             }
 
             is UpdateConfig -> {
@@ -738,14 +743,18 @@ class RatRace2CardStore(
 
     private fun RatRace2CardState.minusCash(
         value: Long,
-        isFundBuy: Boolean = false
+        isFundBuy: Boolean = false,
+        debtKind: DebtKind = DebtKind.CREDIT_LINE,
     ): RatRace2CardState {
         if (value == 0L) return this
         launch { sideEffect.emit(RatRace2CardSideEffect.SubCash(value)) }
         val result = sharedMoneyService.pay(
             account = financialAccount(),
             amount = value,
-            policy = offlinePaymentPolicy(useFunds = !isFundBuy && config.hasFunds),
+            policy = offlinePaymentPolicy(
+                useFunds = !isFundBuy && config.hasFunds,
+                debtKind = debtKind,
+            ),
         )
         val usedFunds = result.events.any { it is PaymentEvent.FundsWithdrawn }
         result.events.forEach { paymentEvent ->

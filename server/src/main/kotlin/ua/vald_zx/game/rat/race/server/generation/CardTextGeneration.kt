@@ -24,6 +24,8 @@ internal class LlmTextGenerator(
     private val chat: ChatCompletion = LlmSettings.textChat(),
     private val batchSize: Int = DEFAULT_TEXT_BATCH_SIZE,
     private val reviewer: TextReviewer = AcceptAllTextReviewer,
+    private val onReviewerRejected: suspend (Int) -> Unit = {},
+    private val onRepairRequest: suspend () -> Unit = {},
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -118,6 +120,7 @@ internal class LlmTextGenerator(
             val missing = batch.items.filterNot { current.hasCard(batch.type, it.key, it.value) }
             if (missing.isEmpty()) return@repeat
             val expectedIds = missing.map { it.key }.toSet()
+            if (attempt > 0) onRepairRequest()
             val answer = chat.complete(
                 system = systemPrompt(),
                 user = deckPrompt(
@@ -151,6 +154,7 @@ internal class LlmTextGenerator(
             if (missing.isEmpty()) return@repeat
             missing.chunked(REPAIR_BATCH_SIZE).forEach repairBatchLoop@{ repairBatch ->
                 val expectedIds = repairBatch.map { it.key }.toSet()
+                onRepairRequest()
                 val answer = chat.complete(
                     system = systemPrompt(),
                     user = deckPrompt(
@@ -186,6 +190,7 @@ internal class LlmTextGenerator(
             val id = missingCard.key
             repeat(MAX_SINGLE_ITEM_ATTEMPTS) { repairAttempt ->
                 if (store.snapshot().hasCard(batch.type, id, missingCard.value)) return@repeat
+                onRepairRequest()
                 val answer = chat.complete(
                     system = systemPrompt(),
                     user = deckPrompt(
@@ -245,6 +250,7 @@ internal class LlmTextGenerator(
             val missing = batch.items.filterNot { current.hasProfession(it.id) }
             if (missing.isEmpty()) return@repeat
             val expectedIds = missing.map { it.id }.toSet()
+            if (attempt > 0) onRepairRequest()
             val answer = chat.complete(
                 system = systemPrompt(),
                 user = professionPrompt(
@@ -273,6 +279,7 @@ internal class LlmTextGenerator(
             if (missing.isEmpty()) return@repeat
             missing.chunked(REPAIR_BATCH_SIZE).forEach repairBatchLoop@{ repairBatch ->
                 val expectedIds = repairBatch.map { it.id }.toSet()
+                onRepairRequest()
                 val answer = chat.complete(
                     system = systemPrompt(),
                     user = professionPrompt(
@@ -303,6 +310,7 @@ internal class LlmTextGenerator(
             val id = missingProfession.id
             repeat(MAX_SINGLE_ITEM_ATTEMPTS) { repairAttempt ->
                 if (store.snapshot().hasProfession(id)) return@repeat
+                onRepairRequest()
                 val answer = chat.complete(
                     system = systemPrompt(),
                     user = professionPrompt(
@@ -349,6 +357,7 @@ internal class LlmTextGenerator(
             val current = store.snapshot()
             val missing = slots.filterValues { !current.hasDream(it.id) }
             if (missing.isEmpty()) return@repeat
+            if (attempt > 0) onRepairRequest()
             val answer = chat.complete(
                 system = systemPrompt(),
                 user = dreamPrompt(
@@ -499,6 +508,9 @@ internal class LlmTextGenerator(
         rejected: MutableMap<Int, MutableList<RejectedText>>,
     ): Map<Int, Map<String, CardText>> {
         val rejectedWithReasons = reviewer.review(kind, this)
+        if (rejectedWithReasons.isNotEmpty()) {
+            onReviewerRejected(rejectedWithReasons.size)
+        }
         rejectedWithReasons.forEach { (id, reason) ->
             this[id]?.let { candidate ->
                 rejected.getOrPut(id, ::mutableListOf) += RejectedText(candidate, reason.ifBlank { null })

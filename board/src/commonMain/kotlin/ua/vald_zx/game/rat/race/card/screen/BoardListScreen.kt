@@ -113,6 +113,24 @@ class BoardListScreen : Screen, RoutedScreen {
                     }
                 }
             }
+        val cloneBoard: (BoardId) -> Unit = { board ->
+            coroutineScope.launch {
+                isProgressVisible = true
+                try {
+                    val cloned = withTimeout(20.seconds) {
+                        connection.service().cloneBoard(board.id, "${board.name} #2")
+                    }
+                    navigator.push(InitPlayerScreen(cloned))
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Throwable) {
+                    Napier.e("Cloning board failed", error)
+                    navigator.replace(LoadOnlineScreen())
+                } finally {
+                    isProgressVisible = false
+                }
+            }
+        }
         DesignBoardList(
             boards = boardList,
             isLoading = isProgressVisible,
@@ -120,6 +138,7 @@ class BoardListScreen : Screen, RoutedScreen {
             onCreate = { newBoardDialog = true },
             onOpen = openBoard,
             onDelete = { boardToDelete = it },
+            onClone = cloneBoard,
         )
         boardToDelete?.let { board ->
             val dismissDelete = { boardToDelete = null }

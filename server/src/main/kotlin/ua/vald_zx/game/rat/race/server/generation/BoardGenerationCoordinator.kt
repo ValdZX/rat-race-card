@@ -121,6 +121,8 @@ internal object BoardGenerationCoordinator {
         val textGenerator = LlmTextGenerator(
             chat = LlmSettings.textChat(usageRecorder, quotaRecorder, retryRecorder, failedRecorder),
             reviewer = LlmSettings.textReviewer(usageRecorder, quotaRecorder),
+            onReviewerRejected = { count -> recordReviewerRejected(boardId, count) },
+            onRepairRequest = { recordRepairRequest(boardId) },
         )
         val textUnits = textGenerator.workUnits(
             deckSizes = deckSizes.values,
@@ -307,6 +309,14 @@ internal object BoardGenerationCoordinator {
                 dreams = dreams,
             )
         }
+        Storage.getBoardOrNull(boardId)?.generationProgress?.let { summary ->
+            LOGGER.info(
+                "Board generation $boardId READY: elapsed=${summary.elapsedMillis}ms, " +
+                        "requests=${summary.requestCount}, failed=${summary.failedRequestCount}, " +
+                        "repairs=${summary.repairRequestCount}, reviewerRejected=${summary.reviewerRejectedCount}, " +
+                        "tokens=${summary.totalTokens} (in=${summary.inputTokens}, out=${summary.outputTokens})"
+            )
+        }
     }
 
     private suspend fun fail(boardId: String, error: String) {
@@ -409,6 +419,35 @@ internal object BoardGenerationCoordinator {
         }
     }
 
+    private suspend fun recordReviewerRejected(boardId: String, count: Int) {
+        if (count <= 0) return
+        boardMutex(boardId).withLock {
+            val board = Storage.getBoardOrNull(boardId) ?: return
+            val progress = board.generationProgress
+            Storage.updateBoard(
+                board.copy(
+                    generationProgress = progress.copy(
+                        reviewerRejectedCount = progress.reviewerRejectedCount + count,
+                    )
+                )
+            )
+        }
+    }
+
+    private suspend fun recordRepairRequest(boardId: String) {
+        boardMutex(boardId).withLock {
+            val board = Storage.getBoardOrNull(boardId) ?: return
+            val progress = board.generationProgress
+            Storage.updateBoard(
+                board.copy(
+                    generationProgress = progress.copy(
+                        repairRequestCount = progress.repairRequestCount + 1,
+                    )
+                )
+            )
+        }
+    }
+
     private suspend fun progress(
         boardId: String,
         stage: BoardGenerationStage,
@@ -450,6 +489,8 @@ internal object BoardGenerationCoordinator {
                         totalTokens = previousProgress.totalTokens,
                         requestCount = previousProgress.requestCount,
                         failedRequestCount = previousProgress.failedRequestCount,
+                        reviewerRejectedCount = previousProgress.reviewerRejectedCount,
+                        repairRequestCount = previousProgress.repairRequestCount,
                         quotaType = previousProgress.quotaType,
                         quotaLimit = previousProgress.quotaLimit,
                         quotaUsed = previousProgress.quotaUsed,
