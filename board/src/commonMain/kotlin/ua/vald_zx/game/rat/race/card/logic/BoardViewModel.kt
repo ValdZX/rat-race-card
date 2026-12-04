@@ -301,10 +301,16 @@ class BoardViewModel(
                         } else {
                             _players.value += event.player
                         }
-                        if (changedPlayer.id == _uiState.value.player.id) {
+                        val myId = _uiState.value.player.id
+                        if (changedPlayer.id == myId) {
                             _uiState.update { it.copy(player = changedPlayer) }
                         }
-                        moveSound(old = oldPlayer, changed = changedPlayer)?.let(::play)
+                        val playerSound = outerCircleSound(oldPlayer, changedPlayer)
+                            ?: dreamPurchasedSound(oldPlayer, changedPlayer)
+                            ?: moveSound(old = oldPlayer, changed = changedPlayer)
+                            ?: assetAcquiredSound(oldPlayer, changedPlayer)
+                            ?: chatMessageSound(oldPlayer, changedPlayer, myId)
+                        playerSound?.let(::play)
                         changedPlayer.speech?.let { showSpeech(changedPlayer.id, it) }
                     }
 
@@ -314,11 +320,14 @@ class BoardViewModel(
                         cardTakenSound(previousBoard, event.board)?.let(::play)
                         turnStartedSound(previousBoard, event.board, myId)?.let(::play)
                         incomingTradeSound(previousBoard, event.board, myId)?.let(::play)
+                        auctionStartedSound(previousBoard, event.board)?.let(::play)
+                        bidPlacedSound(previousBoard, event.board)?.let(::play)
                         _uiState.update { it.copy(board = event.board) }
                         invalidatePlayers(event.board.playerIds)
                     }
 
                     is Event.ConfirmDismissal -> {
+                        play(GameSound.PlaceService)
                         _actions.send(ConfirmDismissal(event.business))
                     }
 
@@ -328,14 +337,17 @@ class BoardViewModel(
                     }
 
                     is Event.ConfirmSellingAllBusiness -> {
+                        play(GameSound.PlaceService)
                         _actions.send(ConfirmSellingAllBusiness(event.business))
                     }
 
                     is Event.DepositWithdraw -> {
+                        play(GameSound.PlaceService)
                         _actions.send(DepositWithdraw(event.balance))
                     }
 
                     is Event.LoanAdded -> {
+                        play(GameSound.PlaceLoss)
                         _actions.send(LoanAdded(event.balance))
                     }
 
@@ -355,6 +367,7 @@ class BoardViewModel(
                     }
 
                     is Event.PlayerDivorced -> {
+                        play(GameSound.MarketCrash)
                         if (event.playerId == _uiState.value.player.id) {
                             _actions.send(YouDivorced)
                         } else {
@@ -365,10 +378,12 @@ class BoardViewModel(
                     }
 
                     is Event.HighRiskPlayed -> {
+                        play(if (event.outcome.payout > 0) GameSound.Victory else GameSound.PlaceLoss)
                         _actions.send(HighRiskPlayed(event.outcome, event.guess))
                     }
 
                     is Event.MediumRiskPlayed -> {
+                        play(if (event.outcome.payout > 0) GameSound.Victory else GameSound.PlaceLoss)
                         _actions.send(MediumRiskPlayed(event.outcome, event.even))
                     }
 
@@ -378,6 +393,7 @@ class BoardViewModel(
                     }
 
                     is Event.TaxInspectionPaid -> {
+                        play(GameSound.MarketCrash)
                         _actions.send(TaxInspectionPaid(event.amount))
                     }
 
@@ -404,11 +420,12 @@ class BoardViewModel(
                     }
 
                     is Event.Resignation -> {
+                        play(GameSound.PlaceLoss)
                         _actions.send(Resignation(event.business))
                     }
 
                     is Event.PlayerBankrupt -> {
-                        play(GameSound.PlaceLoss)
+                        play(GameSound.MarketCrash)
                         _actions.send(
                             PlayerBankrupt(
                                 liquidatedValue = event.liquidatedValue,
@@ -448,6 +465,7 @@ class BoardViewModel(
                     }
 
                     Event.DreamOffered -> {
+                        play(GameSound.EconomyShift)
                         _actions.send(DreamOffered)
                     }
 

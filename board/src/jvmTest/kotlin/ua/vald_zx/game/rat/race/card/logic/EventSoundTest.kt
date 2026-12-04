@@ -2,13 +2,17 @@ package ua.vald_zx.game.rat.race.card.logic
 
 import kotlinx.datetime.LocalDateTime
 import ua.vald_zx.game.rat.race.card.GameSound
+import ua.vald_zx.game.rat.race.card.shared.Auction
+import ua.vald_zx.game.rat.race.card.shared.Bid
 import ua.vald_zx.game.rat.race.card.shared.Board
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CardLink
+import ua.vald_zx.game.rat.race.card.shared.CoreTrackIds
 import ua.vald_zx.game.rat.race.card.shared.Estate
 import ua.vald_zx.game.rat.race.card.shared.Player
 import ua.vald_zx.game.rat.race.card.shared.PlayerAttributes
 import ua.vald_zx.game.rat.race.card.shared.PlayerLocation
+import ua.vald_zx.game.rat.race.card.shared.PlayerSpeech
 import ua.vald_zx.game.rat.race.card.shared.TradeAsset
 import ua.vald_zx.game.rat.race.card.shared.TradeOffer
 import kotlin.test.Test
@@ -87,5 +91,29 @@ class EventSoundTest {
         assertEquals(GameSound.TradeOffer, incomingTradeSound(withoutOffer, withOffer, "me"))
         assertNull(incomingTradeSound(withOffer, withOffer, "me"))
         assertNull(incomingTradeSound(withoutOffer, withOffer, "rival"))
+    }
+
+    @Test
+    fun outerCircleDreamAssetAuctionAndChatHaveDistinctSounds() {
+        val inner = player(1)
+        val outer = inner.copy(location = PlayerLocation(position = 0, trackId = CoreTrackIds.Outer))
+        assertEquals(GameSound.Victory, outerCircleSound(inner, outer))
+
+        val withDream = outer.copy(purchasedDreamIds = setOf("d1"))
+        assertEquals(GameSound.Victory, dreamPurchasedSound(outer, withDream))
+
+        val withEstate = inner.copy(estateList = listOf(Estate("Flat", 10_000)))
+        assertEquals(GameSound.PlaceAsset, assetAcquiredSound(inner, withEstate))
+
+        val rival = player(2, id = "rival")
+        val rivalSpoke = rival.copy(speech = PlayerSpeech("Hello!", 1_000L))
+        assertEquals(GameSound.UiTap, chatMessageSound(rival, rivalSpoke, "me"))
+        assertNull(chatMessageSound(rival, rivalSpoke, "rival"))
+
+        val emptyBoard = board()
+        val withAuction = emptyBoard.copy(auction = Auction.EstateAuction(Estate("Flat", 10_000), 9_000))
+        val withBid = withAuction.copy(bidList = listOf(Bid("rival", 9_500, 1)))
+        assertEquals(GameSound.TradeOffer, auctionStartedSound(emptyBoard, withAuction))
+        assertEquals(GameSound.Coin, bidPlacedSound(withAuction, withBid))
     }
 }

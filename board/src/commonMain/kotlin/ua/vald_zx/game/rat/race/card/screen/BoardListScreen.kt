@@ -29,6 +29,7 @@ import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.InflationSettings
 import ua.vald_zx.game.rat.race.card.shared.OuterCircleConditions
 import ua.vald_zx.game.rat.race.card.shared.VictoryConditions
+import ua.vald_zx.game.rat.race.card.screen.rules.RulesScreen
 
 class BoardListScreen : Screen, RoutedScreen {
 
@@ -139,6 +140,7 @@ class BoardListScreen : Screen, RoutedScreen {
             onOpen = openBoard,
             onDelete = { boardToDelete = it },
             onClone = cloneBoard,
+            onRules = { navigator.push(RulesScreen()) },
         )
         boardToDelete?.let { board ->
             val dismissDelete = { boardToDelete = null }

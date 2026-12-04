@@ -34,6 +34,7 @@ fun DesignBoardList(
     onOpen: (BoardId) -> Unit,
     onDelete: (BoardId) -> Unit = {},
     onClone: (BoardId) -> Unit = {},
+    onRules: () -> Unit = {},
 ) {
     val colors = Design.colors
     Box(
@@ -52,7 +53,14 @@ fun DesignBoardList(
                     text = stringResource(Res.string.online_game),
                     style = Design.type.title,
                     color = colors.scaffold.onSurface,
-                    modifier = Modifier.padding(start = 12.dp),
+                    modifier = Modifier.padding(start = 12.dp).weight(1f),
+                )
+                DesignButton(
+                    text = stringResource(Res.string.rules),
+                    kind = DesignButtonKind.Text,
+                    height = 40.dp,
+                    padding = 12.dp,
+                    onClick = onRules,
                 )
             }
 

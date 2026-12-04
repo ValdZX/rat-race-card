@@ -95,19 +95,25 @@ class SelectTypeScreen : Screen {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DesignIconButton(
-                        icon = if (isDark) Images.IcLightMode else Images.IcDarkMode,
-                        contentDescription = stringResource(Res.string.dark_theme),
-                        size = 40.dp,
-                        onClick = {
-                            isDark = !isDark
-                            coroutineScope.launch {
-                                appKStore.update { stored ->
-                                    (stored ?: AppDataStorageBean("", null)).copy(theme = isDark)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DesignIconButton(
+                            icon = if (isDark) Images.IcLightMode else Images.IcDarkMode,
+                            contentDescription = stringResource(Res.string.dark_theme),
+                            size = 40.dp,
+                            onClick = {
+                                isDark = !isDark
+                                coroutineScope.launch {
+                                    appKStore.update { stored ->
+                                        (stored ?: AppDataStorageBean("", null)).copy(theme = isDark)
+                                    }
                                 }
-                            }
-                        },
-                    )
+                            },
+                        )
+                        AudioToggleButtons(buttonSize = 40.dp, spacing = 8.dp)
+                    }
                     DesignLanguagePicker(
                         selected = language,
                         onSelect = { selected ->

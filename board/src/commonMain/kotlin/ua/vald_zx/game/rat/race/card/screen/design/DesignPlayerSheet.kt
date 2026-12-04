@@ -49,6 +49,10 @@ import ua.vald_zx.game.rat.race.card.shared.*
 import ua.vald_zx.game.rat.race.card.splitDecimal
 import androidx.compose.ui.text.intl.Locale
 import ua.vald_zx.game.rat.race.card.formatAmount
+import ua.vald_zx.game.rat.race.card.screen.rules.RulesScreen
+import ua.vald_zx.game.rat.race.card.screen.rules.RulesPresentation
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.ui.graphics.vector.ImageVector
 
 private const val SHEET_SCREEN_SHARE = 0.72f
 
@@ -92,6 +96,7 @@ fun DesignPlayerSheet(vm: BoardViewModel, scaffoldState: BottomSheetState) {
                     }
                 },
                 onOpenSettings = { bottomSheetNavigator.show(OnlineSettingsScreen(vm)) },
+                onOpenRules = { bottomSheetNavigator.show(RulesScreen(RulesPresentation.Sheet)) },
             )
             Row(
                 modifier = Modifier.height(collapsedSheetContentHeight - collapsedSheetHandleHeight),
@@ -126,6 +131,7 @@ private fun SheetHandle(
     isCollapsed: Boolean,
     onToggle: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenRules: () -> Unit,
 ) {
     Box(
         modifier = Modifier.fillMaxWidth().height(collapsedSheetHandleHeight),
@@ -155,22 +161,42 @@ private fun SheetHandle(
                 tint = Design.scaffold.onSurfaceMuted,
             )
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(36.dp)
-                .clip(DesignShapes.sm)
-                .background(Design.scaffold.surface3)
-                .border(1.dp, Design.scaffold.outline, DesignShapes.sm)
-                .clickableSingle(onClick = onOpenSettings),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Images.Settings,
-                contentDescription = stringResource(Res.string.online_settings),
-                tint = Design.scaffold.onSurfaceMuted,
+            AudioToggleButtons(buttonSize = 36.dp, spacing = 6.dp)
+            SheetIconButton(
+                icon = Icons.Outlined.Info,
+                description = stringResource(Res.string.rules),
+                onClick = onOpenRules,
+            )
+            SheetIconButton(
+                icon = Images.Settings,
+                description = stringResource(Res.string.online_settings),
+                onClick = onOpenSettings,
             )
         }
+    }
+}
+
+@Composable
+private fun SheetIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(DesignShapes.sm)
+            .background(Design.scaffold.surface3)
+            .border(1.dp, Design.scaffold.outline, DesignShapes.sm)
+            .clickableSingle(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Design.scaffold.onSurfaceMuted,
+        )
     }
 }
 

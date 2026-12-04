@@ -14,7 +14,9 @@
     "game.family": 1,
     "game.investments": 1,
     "game.corruption": 1,
-    "game.dreams": 1
+    "game.dreams": 1,
+    "game.controlled_movement": 1,
+    "game.partnership": 1
   },
   "revision": 0
 }

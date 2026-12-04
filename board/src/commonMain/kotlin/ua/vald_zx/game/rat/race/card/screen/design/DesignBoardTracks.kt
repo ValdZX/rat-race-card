@@ -779,7 +779,7 @@ internal fun expandedCellBox(layout: RouteLayout) = DpSize(
 )
 
 @Composable
-private fun PlaceType.shortLabel(): String = when (this) {
+internal fun PlaceType.shortLabel(): String = when (this) {
     PlaceType.Salary -> stringResource(Res.string.salary)
     PlaceType.Start -> stringResource(Res.string.start)
     PlaceType.Chance -> stringResource(Res.string.chance)
