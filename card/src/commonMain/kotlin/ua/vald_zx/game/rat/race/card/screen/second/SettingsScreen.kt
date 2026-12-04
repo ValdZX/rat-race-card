@@ -216,6 +216,7 @@ class SettingsScreen : Screen {
                             }
                         },
                     )
+                    SoundPackSelector()
                     DesignToggleRow(
                         label = stringResource(Res.string.vivid_palette),
                         checked = vividPaletteEnabled.value,

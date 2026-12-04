@@ -85,6 +85,7 @@ private fun WaitForAppSettings(content: @Composable () -> Unit) {
             vividPaletteEnabled.value = storage?.vividPalette ?: false
             autoTakeCardEnabled.value = storage?.autoTakeCard ?: false
             soundEnabled.value = storage?.sound ?: true
+            currentSoundPack.value = SoundPack.fromId(storage?.soundPack)
             updateMusicEnabled(storage?.music ?: true)
             restoreAppLanguage(storage)
             settingsLoaded = true

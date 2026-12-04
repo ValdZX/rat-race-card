@@ -97,7 +97,7 @@ class EventSoundTest {
     fun outerCircleDreamAssetAuctionAndChatHaveDistinctSounds() {
         val inner = player(1)
         val outer = inner.copy(location = PlayerLocation(position = 0, trackId = CoreTrackIds.Outer))
-        assertEquals(GameSound.Victory, outerCircleSound(inner, outer))
+        assertEquals(GameSound.DreamShimmer, outerCircleSound(inner, outer))
 
         val withDream = outer.copy(purchasedDreamIds = setOf("d1"))
         assertEquals(GameSound.Victory, dreamPurchasedSound(outer, withDream))
@@ -107,13 +107,13 @@ class EventSoundTest {
 
         val rival = player(2, id = "rival")
         val rivalSpoke = rival.copy(speech = PlayerSpeech("Hello!", 1_000L))
-        assertEquals(GameSound.UiTap, chatMessageSound(rival, rivalSpoke, "me"))
+        assertEquals(GameSound.ChatPop, chatMessageSound(rival, rivalSpoke, "me"))
         assertNull(chatMessageSound(rival, rivalSpoke, "rival"))
 
         val emptyBoard = board()
         val withAuction = emptyBoard.copy(auction = Auction.EstateAuction(Estate("Flat", 10_000), 9_000))
         val withBid = withAuction.copy(bidList = listOf(Bid("rival", 9_500, 1)))
-        assertEquals(GameSound.TradeOffer, auctionStartedSound(emptyBoard, withAuction))
-        assertEquals(GameSound.Coin, bidPlacedSound(withAuction, withBid))
+        assertEquals(GameSound.AuctionGavel, auctionStartedSound(emptyBoard, withAuction))
+        assertEquals(GameSound.BidTick, bidPlacedSound(withAuction, withBid))
     }
 }

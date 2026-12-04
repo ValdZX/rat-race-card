@@ -86,26 +86,30 @@ actual fun vibrateClick() {
 }
 
 private var ambientAudioPlayer: AVAudioPlayer? = null
+private var ambientResource: String? = null
 
 @OptIn(ExperimentalForeignApi::class)
-actual fun setBackgroundMusicPlaying(playing: Boolean) {
+actual fun setBackgroundMusicPlaying(playing: Boolean, resource: String) {
     runCatching {
         if (!playing) {
             ambientAudioPlayer?.pause()
             return
         }
         val existing = ambientAudioPlayer
-        if (existing != null) {
+        if (existing != null && ambientResource == resource) {
             if (!existing.playing) existing.play()
             return
         }
-        val url = NSURL.URLWithString(Res.getUri(AMBIENT_MUSIC_RESOURCE)) ?: return
+        existing?.stop()
+        ambientAudioPlayer = null
+        val url = NSURL.URLWithString(Res.getUri(resource)) ?: return
         val player = AVAudioPlayer(contentsOfURL = url, error = null)
         player.numberOfLoops = -1
         player.volume = 0.24f
         player.prepareToPlay()
         player.play()
         ambientAudioPlayer = player
+        ambientResource = resource
     }.onFailure { error ->
         Napier.w("Background music unavailable on iOS: ${error.message}")
     }

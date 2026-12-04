@@ -42,6 +42,7 @@ import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.design.DesignToggleRow
+import ua.vald_zx.game.rat.race.card.design.SoundPackSelector
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.resources.Res
@@ -122,6 +123,8 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                     }
                 },
             )
+
+            SoundPackSelector()
 
             DesignToggleRow(
                 label = stringResource(Res.string.vivid_palette),

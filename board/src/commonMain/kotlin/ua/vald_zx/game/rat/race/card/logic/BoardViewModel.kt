@@ -327,7 +327,7 @@ class BoardViewModel(
                     }
 
                     is Event.ConfirmDismissal -> {
-                        play(GameSound.PlaceService)
+                        play(GameSound.TaxAlert)
                         _actions.send(ConfirmDismissal(event.business))
                     }
 
@@ -337,7 +337,7 @@ class BoardViewModel(
                     }
 
                     is Event.ConfirmSellingAllBusiness -> {
-                        play(GameSound.PlaceService)
+                        play(GameSound.TaxAlert)
                         _actions.send(ConfirmSellingAllBusiness(event.business))
                     }
 
@@ -347,7 +347,7 @@ class BoardViewModel(
                     }
 
                     is Event.LoanAdded -> {
-                        play(GameSound.PlaceLoss)
+                        play(GameSound.TaxAlert)
                         _actions.send(LoanAdded(event.balance))
                     }
 
@@ -378,12 +378,12 @@ class BoardViewModel(
                     }
 
                     is Event.HighRiskPlayed -> {
-                        play(if (event.outcome.payout > 0) GameSound.Victory else GameSound.PlaceLoss)
+                        play(if (event.outcome.payout > 0) GameSound.RiskWin else GameSound.PlaceLoss)
                         _actions.send(HighRiskPlayed(event.outcome, event.guess))
                     }
 
                     is Event.MediumRiskPlayed -> {
-                        play(if (event.outcome.payout > 0) GameSound.Victory else GameSound.PlaceLoss)
+                        play(if (event.outcome.payout > 0) GameSound.RiskWin else GameSound.PlaceLoss)
                         _actions.send(MediumRiskPlayed(event.outcome, event.even))
                     }
 
@@ -393,7 +393,7 @@ class BoardViewModel(
                     }
 
                     is Event.TaxInspectionPaid -> {
-                        play(GameSound.MarketCrash)
+                        play(GameSound.TaxAlert)
                         _actions.send(TaxInspectionPaid(event.amount))
                     }
 
@@ -465,7 +465,7 @@ class BoardViewModel(
                     }
 
                     Event.DreamOffered -> {
-                        play(GameSound.EconomyShift)
+                        play(GameSound.DreamShimmer)
                         _actions.send(DreamOffered)
                     }
 
@@ -485,7 +485,7 @@ class BoardViewModel(
                     }
 
                     is Event.ScamResolved -> {
-                        play(if (event.received > 0) GameSound.Victory else GameSound.MarketCrash)
+                        play(if (event.received > 0) GameSound.RiskWin else GameSound.MarketCrash)
                         _actions.send(ScamResolved(event.paid, event.received))
                     }
 

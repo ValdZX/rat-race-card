@@ -14,7 +14,7 @@ internal fun outerCircleSound(old: Player?, changed: Player): GameSound? {
     if (old == null) return null
     val escaped = old.location.trackId == CoreTrackIds.Inner &&
             changed.location.trackId == CoreTrackIds.Outer
-    return GameSound.Victory.takeIf { escaped }
+    return GameSound.DreamShimmer.takeIf { escaped }
 }
 
 internal fun dreamPurchasedSound(old: Player?, changed: Player): GameSound? {
@@ -35,7 +35,7 @@ internal fun assetAcquiredSound(old: Player?, changed: Player): GameSound? {
 internal fun chatMessageSound(old: Player?, changed: Player, currentPlayerId: String): GameSound? {
     if (changed.id == currentPlayerId) return null
     val newSpeech = changed.speech != null && changed.speech != old?.speech
-    return GameSound.UiTap.takeIf { newSpeech }
+    return GameSound.ChatPop.takeIf { newSpeech }
 }
 
 internal fun cardTakenSound(previous: Board, next: Board): GameSound? {
@@ -56,9 +56,9 @@ internal fun incomingTradeSound(previous: Board, next: Board, currentPlayerId: S
 }
 
 internal fun auctionStartedSound(previous: Board, next: Board): GameSound? {
-    return GameSound.TradeOffer.takeIf { previous.auction == null && next.auction != null }
+    return GameSound.AuctionGavel.takeIf { previous.auction == null && next.auction != null }
 }
 
 internal fun bidPlacedSound(previous: Board, next: Board): GameSound? {
-    return GameSound.Coin.takeIf { next.auction != null && next.bidList.size > previous.bidList.size }
+    return GameSound.BidTick.takeIf { next.auction != null && next.bidList.size > previous.bidList.size }
 }

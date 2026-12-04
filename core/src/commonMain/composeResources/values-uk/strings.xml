@@ -532,6 +532,12 @@
     <string name="sector_agro">Агросектор</string>
     <string name="sector_tech">Технології</string>
     <string name="music_background">Фонова музика</string>
+    <string name="sound_pack">Набір звуків</string>
+    <string name="sound_pack_classic">Класичний</string>
+    <string name="sound_pack_soft">М'який</string>
+    <string name="sound_pack_tech">Технічний</string>
+    <string name="sound_pack_modern">Сучасний</string>
+    <string name="sound_pack_retro">Ретро</string>
     <string name="rules">Правила</string>
     <string name="rules_title">Правила гри</string>
     <string name="rules_subtitle">Щурячі перегони: як вирватися з кола зарплат і купити свою мрію.</string>

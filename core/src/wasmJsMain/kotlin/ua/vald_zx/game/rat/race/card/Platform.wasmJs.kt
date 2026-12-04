@@ -49,19 +49,25 @@ actual fun vibrateClick() {
 @JsFun(
     """
     (url, playing) => {
-        if (!window.__ratRaceAmbient) {
+        if (!window.__ratRaceAmbient || window.__ratRaceAmbientUrl !== url) {
+            if (window.__ratRaceAmbient) {
+                window.__ratRaceAmbient.pause();
+            }
             const audio = new Audio(url);
             audio.loop = true;
             audio.volume = 0.24;
             window.__ratRaceAmbient = audio;
-            window.__ratRaceAmbientDesired = false;
-            const resumeOnGesture = () => {
-                if (window.__ratRaceAmbientDesired && window.__ratRaceAmbient.paused) {
-                    window.__ratRaceAmbient.play().catch(() => {});
-                }
-            };
-            window.addEventListener('pointerdown', resumeOnGesture, { passive: true });
-            window.addEventListener('keydown', resumeOnGesture, { passive: true });
+            window.__ratRaceAmbientUrl = url;
+            if (!window.__ratRaceAmbientListeners) {
+                window.__ratRaceAmbientListeners = true;
+                const resumeOnGesture = () => {
+                    if (window.__ratRaceAmbientDesired && window.__ratRaceAmbient && window.__ratRaceAmbient.paused) {
+                        window.__ratRaceAmbient.play().catch(() => {});
+                    }
+                };
+                window.addEventListener('pointerdown', resumeOnGesture, { passive: true });
+                window.addEventListener('keydown', resumeOnGesture, { passive: true });
+            }
         }
         window.__ratRaceAmbientDesired = playing;
         if (playing) {
@@ -75,9 +81,9 @@ actual fun vibrateClick() {
 private external fun setWebAmbientPlaying(url: String, playing: Boolean)
 
 @OptIn(ExperimentalWasmJsInterop::class)
-actual fun setBackgroundMusicPlaying(playing: Boolean) {
+actual fun setBackgroundMusicPlaying(playing: Boolean, resource: String) {
     runCatching {
-        setWebAmbientPlaying(Res.getUri(AMBIENT_MUSIC_RESOURCE), playing)
+        setWebAmbientPlaying(Res.getUri(resource), playing)
     }.onFailure { error ->
         Napier.w("Background music unavailable on WasmJS: ${error.message}")
     }

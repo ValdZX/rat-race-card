@@ -527,6 +527,12 @@
     <string name="sector_agro">Agriculture</string>
     <string name="sector_tech">Technology</string>
     <string name="music_background">Background music</string>
+    <string name="sound_pack">Sound pack</string>
+    <string name="sound_pack_classic">Classic</string>
+    <string name="sound_pack_soft">Soft</string>
+    <string name="sound_pack_tech">Tech</string>
+    <string name="sound_pack_modern">Modern</string>
+    <string name="sound_pack_retro">Retro</string>
     <string name="rules">Rules</string>
     <string name="rules_title">How to play</string>
     <string name="rules_subtitle">Rat race: break out of the paycheck loop and buy your dream.</string>

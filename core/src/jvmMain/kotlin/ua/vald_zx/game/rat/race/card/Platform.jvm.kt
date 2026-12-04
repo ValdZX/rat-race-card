@@ -62,19 +62,23 @@ actual fun vibrateClick() {
 }
 
 private var ambientClip: Clip? = null
+private var ambientResource: String? = null
 
-actual fun setBackgroundMusicPlaying(playing: Boolean) {
+actual fun setBackgroundMusicPlaying(playing: Boolean, resource: String) {
     runCatching {
         if (!playing) {
             ambientClip?.stop()
             return
         }
         val existing = ambientClip
-        if (existing != null && existing.isOpen) {
+        if (existing != null && existing.isOpen && ambientResource == resource) {
             if (!existing.isRunning) existing.loop(Clip.LOOP_CONTINUOUSLY)
             return
         }
-        val path = "composeResources/ua.vald_zx.game.rat.race.card.resources/$AMBIENT_MUSIC_RESOURCE"
+        existing?.stop()
+        existing?.close()
+        ambientClip = null
+        val path = "composeResources/ua.vald_zx.game.rat.race.card.resources/$resource"
         val stream = Thread.currentThread().contextClassLoader.getResourceAsStream(path) ?: return
         val audioInput = AudioSystem.getAudioInputStream(BufferedInputStream(stream))
         val clip = AudioSystem.getClip()
@@ -85,6 +89,7 @@ actual fun setBackgroundMusicPlaying(playing: Boolean) {
         }
         clip.loop(Clip.LOOP_CONTINUOUSLY)
         ambientClip = clip
+        ambientResource = resource
     }.onFailure { error ->
         Napier.w("Background music unavailable on JVM: ${error.message}")
     }

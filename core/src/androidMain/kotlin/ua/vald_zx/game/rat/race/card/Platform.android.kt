@@ -84,19 +84,23 @@ actual fun vibrateClick() {
 }
 
 private var ambientPlayer: MediaPlayer? = null
+private var ambientResource: String? = null
 
-actual fun setBackgroundMusicPlaying(playing: Boolean) {
+actual fun setBackgroundMusicPlaying(playing: Boolean, resource: String) {
     runCatching {
         if (!playing) {
             ambientPlayer?.takeIf { it.isPlaying }?.pause()
             return
         }
         val existing = ambientPlayer
-        if (existing != null) {
+        if (existing != null && ambientResource == resource) {
             if (!existing.isPlaying) existing.start()
             return
         }
-        val assetPath = "composeResources/ua.vald_zx.game.rat.race.card.resources/$AMBIENT_MUSIC_RESOURCE"
+        existing?.stop()
+        existing?.release()
+        ambientPlayer = null
+        val assetPath = "composeResources/ua.vald_zx.game.rat.race.card.resources/$resource"
         val afd = AndroidPlatform.application.assets.openFd(assetPath)
         val player = MediaPlayer().apply {
             setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
@@ -107,6 +111,7 @@ actual fun setBackgroundMusicPlaying(playing: Boolean) {
             start()
         }
         ambientPlayer = player
+        ambientResource = resource
     }.onFailure { error ->
         Napier.w("Background music unavailable on Android: ${error.message}")
     }
