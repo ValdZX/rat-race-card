@@ -112,7 +112,7 @@ class SelectTypeScreen : Screen {
                                 }
                             },
                         )
-                        AudioToggleButtons(buttonSize = 40.dp, spacing = 8.dp)
+                        DesignPaletteCycleButton(size = 40.dp)
                     }
                     DesignLanguagePicker(
                         selected = language,

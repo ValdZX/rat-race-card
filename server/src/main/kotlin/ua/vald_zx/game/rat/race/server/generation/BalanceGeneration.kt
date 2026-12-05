@@ -92,6 +92,15 @@ internal fun GeneratedAnchor.validate() {
             }
         }
     }
+    style?.let { s ->
+        val hexRegex = Regex("^#[0-9A-Fa-f]{6}$")
+        check(hexRegex.matches(s.accentHex)) { "style.accentHex must be #RRGGBB, got ${s.accentHex}" }
+        check(hexRegex.matches(s.brassHex)) { "style.brassHex must be #RRGGBB, got ${s.brassHex}" }
+        check(hexRegex.matches(s.surfaceHex)) { "style.surfaceHex must be #RRGGBB, got ${s.surfaceHex}" }
+        check(s.soundPack in setOf("classic", "soft", "tech", "modern", "retro")) {
+            "style.soundPack must be one of classic, soft, tech, modern, retro; got ${s.soundPack}"
+        }
+    }
 }
 
 internal fun GeneratedAnchor.normalized(): GeneratedAnchor = copy(salaries = salaries.distinct().sorted())
@@ -143,9 +152,14 @@ Required constraints:
   - volatility: how violent market crashes are and how often fortunes swing.
   - costOfLiving: what share of a salary ordinary living eats.
 - worldBible: 4..6 short, vivid world-building anchors (districts, local landmarks, factions, recurring slang or cultural quirks) in English so every generated deck shares one cohesive world.
+- style: visual & audio theme tailored to this location, era, and theme:
+  - accentHex: signature accent color in #RRGGBB format (vivid, expressive of the setting).
+  - brassHex: secondary highlight/gold color in #RRGGBB format.
+  - surfaceHex: atmospheric base tint in #RRGGBB format (e.g. dusty terracotta for Mars, deep indigo for cyberpunk, warm mahogany for historical).
+  - soundPack: best matching audio pack from exactly: classic, soft, tech, modern, retro.
 Light contextual humor is welcome in company names.
 """.trimIndent() + "\n"
 
 private val ANCHOR_SCHEMA = """
-{"salaries":[...],"currency":"...","shares":[{"id":"ascii_id","ticker":"CODE","names":{"uk":"...","en":"..."},"sector":"core.energy"}],"dials":{"inequality":3,"creditAvailability":3,"corruption":3,"volatility":3,"costOfLiving":3},"worldBible":["..."]}
+{"salaries":[...],"currency":"...","shares":[{"id":"ascii_id","ticker":"CODE","names":{"uk":"...","en":"..."},"sector":"core.energy"}],"dials":{"inequality":3,"creditAvailability":3,"corruption":3,"volatility":3,"costOfLiving":3},"worldBible":["..."],"style":{"accentHex":"#RRGGBB","brassHex":"#RRGGBB","surfaceHex":"#RRGGBB","soundPack":"classic"}}
 """.trimIndent()

@@ -229,6 +229,7 @@ class SettingsScreen : Screen {
                             }
                         },
                     )
+                    DesignPaletteSelector()
                     DesignToggleRow(
                         label = "TTS",
                         checked = state.config.tts,

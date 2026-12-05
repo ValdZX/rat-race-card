@@ -86,6 +86,8 @@ private fun WaitForAppSettings(content: @Composable () -> Unit) {
             autoTakeCardEnabled.value = storage?.autoTakeCard ?: false
             soundEnabled.value = storage?.sound ?: true
             currentSoundPack.value = SoundPack.fromId(storage?.soundPack)
+            currentDesignPalette.value = ua.vald_zx.game.rat.race.card.design.DesignPalette.fromId(storage?.designPalette)
+            worldStyleEnabled.value = storage?.worldStyle ?: true
             updateMusicEnabled(storage?.music ?: true)
             restoreAppLanguage(storage)
             settingsLoaded = true

@@ -533,6 +533,13 @@
     <string name="sound_pack_tech">Tech</string>
     <string name="sound_pack_modern">Modern</string>
     <string name="sound_pack_retro">Retro</string>
+    <string name="design_palette">Color theme</string>
+    <string name="palette_emerald">Emerald</string>
+    <string name="palette_royal_navy">Sapphire</string>
+    <string name="palette_amber_gold">Amber</string>
+    <string name="palette_cyber_neon">Cyberpunk</string>
+    <string name="palette_ruby_velvet">Ruby</string>
+    <string name="world_style_toggle">AI world style</string>
     <string name="rules">Rules</string>
     <string name="rules_title">How to play</string>
     <string name="rules_subtitle">Rat race: break out of the paycheck loop and buy your dream.</string>

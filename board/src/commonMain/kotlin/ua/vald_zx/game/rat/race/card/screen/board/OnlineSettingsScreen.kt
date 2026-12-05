@@ -41,6 +41,7 @@ import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
+import ua.vald_zx.game.rat.race.card.design.DesignPaletteSelector
 import ua.vald_zx.game.rat.race.card.design.DesignToggleRow
 import ua.vald_zx.game.rat.race.card.design.SoundPackSelector
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -59,6 +60,7 @@ import ua.vald_zx.game.rat.race.card.resources.bots_section
 import ua.vald_zx.game.rat.race.card.resources.music_background
 import ua.vald_zx.game.rat.race.card.resources.sound
 import ua.vald_zx.game.rat.race.card.resources.vivid_palette
+import ua.vald_zx.game.rat.race.card.resources.world_style_toggle
 import ua.vald_zx.game.rat.race.card.shared.BotProfile
 import ua.vald_zx.game.rat.race.card.shared.isBot
 import ua.vald_zx.game.rat.race.card.shared.pointerColors
@@ -97,6 +99,23 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                     }
                 },
             )
+
+            DesignPaletteSelector()
+
+            if (state.board.generatedBalance?.anchor?.style != null) {
+                DesignToggleRow(
+                    label = stringResource(Res.string.world_style_toggle),
+                    checked = ua.vald_zx.game.rat.race.card.worldStyleEnabled.value,
+                    onCheckedChange = { enabled ->
+                        ua.vald_zx.game.rat.race.card.worldStyleEnabled.value = enabled
+                        coroutineScope.launch {
+                            appKStore.update { stored ->
+                                (stored ?: AppDataStorageBean("", null)).copy(worldStyle = enabled)
+                            }
+                        }
+                    },
+                )
+            }
 
             DesignToggleRow(
                 label = stringResource(Res.string.sound),

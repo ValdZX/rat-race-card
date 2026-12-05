@@ -53,6 +53,8 @@ import ua.vald_zx.game.rat.race.card.components.SkittlesRainbow
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
+import ua.vald_zx.game.rat.race.card.design.LocalDesignColors
+import ua.vald_zx.game.rat.race.card.design.toDesignColors
 import ua.vald_zx.game.rat.race.card.design.DesignShapes
 import ua.vald_zx.game.rat.race.card.logic.BoardConnectionState
 import ua.vald_zx.game.rat.race.card.logic.BoardUiAction
@@ -134,7 +136,32 @@ class BoardScreen(
         )
         val density = LocalDensity.current
         val navigator = LocalNavigator.currentOrThrow
-        CompositionLocalProvider(LocalBoardPlayers provides vm.players) {
+        val worldStyle = state.board.generatedBalance?.anchor?.style
+        val baseDesignColors = Design.colors
+        val useWorldStyle = worldStyleEnabled.value && worldStyle != null
+        val effectiveColors = remember(worldStyle, baseDesignColors, useWorldStyle) {
+            if (useWorldStyle) worldStyle.toDesignColors(baseDesignColors) ?: baseDesignColors else baseDesignColors
+        }
+        DisposableEffect(worldStyle?.soundPack, useWorldStyle) {
+            val savedPack = currentSoundPack.value
+            val appliedWorldPack = if (useWorldStyle) {
+                SoundPack.fromId(worldStyle.soundPack).takeIf { it != savedPack }
+            } else {
+                null
+            }
+            if (appliedWorldPack != null) {
+                updateSoundPack(appliedWorldPack, preview = false)
+            }
+            onDispose {
+                if (appliedWorldPack != null && currentSoundPack.value == appliedWorldPack) {
+                    updateSoundPack(savedPack, preview = false)
+                }
+            }
+        }
+        CompositionLocalProvider(
+            LocalBoardPlayers provides vm.players,
+            LocalDesignColors provides effectiveColors,
+        ) {
             Box {
                 BottomSheetNavigator {
                     Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {

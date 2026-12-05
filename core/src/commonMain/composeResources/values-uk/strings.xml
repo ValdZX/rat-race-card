@@ -538,6 +538,13 @@
     <string name="sound_pack_tech">Технічний</string>
     <string name="sound_pack_modern">Сучасний</string>
     <string name="sound_pack_retro">Ретро</string>
+    <string name="design_palette">Кольорова тема</string>
+    <string name="palette_emerald">Смарагд</string>
+    <string name="palette_royal_navy">Сапфір</string>
+    <string name="palette_amber_gold">Бурштин</string>
+    <string name="palette_cyber_neon">Кіберпанк</string>
+    <string name="palette_ruby_velvet">Рубін</string>
+    <string name="world_style_toggle">Стиль світу (AI)</string>
     <string name="rules">Правила</string>
     <string name="rules_title">Правила гри</string>
     <string name="rules_subtitle">Щурячі перегони: як вирватися з кола зарплат і купити свою мрію.</string>

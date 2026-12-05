@@ -11,6 +11,7 @@ import io.github.xxfast.kstore.KStore
 import kotlinx.serialization.Serializable
 import nl.marc_apps.tts.TextToSpeechInstance
 import nl.marc_apps.tts.experimental.ExperimentalVoiceApi
+import ua.vald_zx.game.rat.race.card.design.DesignPalette
 import ua.vald_zx.game.rat.race.card.resources.Res
 
 var lottieDiceAnimations: Map<Int, LottieComposition> = emptyMap()
@@ -36,6 +37,8 @@ data class AppDataStorageBean(
     val sound: Boolean = true,
     val music: Boolean = true,
     val soundPack: String = SoundPack.CLASSIC.id,
+    val designPalette: String = DesignPalette.EMERALD.id,
+    val worldStyle: Boolean = true,
     val language: String? = null,
     val vividPalette: Boolean = false,
     val autoTakeCard: Boolean = false,
@@ -50,6 +53,10 @@ val soundEnabled = mutableStateOf(false)
 val musicEnabled = mutableStateOf(false)
 
 val currentSoundPack = mutableStateOf(SoundPack.CLASSIC)
+
+val currentDesignPalette = mutableStateOf(DesignPalette.EMERALD)
+
+val worldStyleEnabled = mutableStateOf(true)
 
 const val AMBIENT_MUSIC_RESOURCE = "files/ambient_lounge.wav"
 

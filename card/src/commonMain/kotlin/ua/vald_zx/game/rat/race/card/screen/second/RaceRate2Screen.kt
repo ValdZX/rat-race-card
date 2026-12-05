@@ -29,7 +29,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import ua.vald_zx.game.rat.race.card.beans.Business
 import ua.vald_zx.game.rat.race.card.components.*
-import ua.vald_zx.game.rat.race.card.design.AudioToggleButtons
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignIconButton
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
@@ -83,19 +82,13 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     modifier = Modifier.align(Alignment.TopStart),
                     onClick = { bottomSheetNavigator.show(AllActionsScreen()) },
                 )
-                Row(
+                DesignIconButton(
+                    icon = Images.Settings,
+                    contentDescription = "Settings",
+                    size = 40.dp,
                     modifier = Modifier.align(Alignment.TopEnd),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AudioToggleButtons(buttonSize = 40.dp, spacing = 8.dp)
-                    DesignIconButton(
-                        icon = Images.Settings,
-                        contentDescription = "Settings",
-                        size = 40.dp,
-                        onClick = { navigator?.push(SettingsScreen()) },
-                    )
-                }
+                    onClick = { navigator?.push(SettingsScreen()) },
+                )
                 Column(
                     modifier = Modifier.padding(top = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

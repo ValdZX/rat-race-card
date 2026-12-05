@@ -166,7 +166,6 @@ private fun SheetHandle(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AudioToggleButtons(buttonSize = 36.dp, spacing = 6.dp)
             SheetIconButton(
                 icon = Icons.Outlined.Info,
                 description = stringResource(Res.string.rules),

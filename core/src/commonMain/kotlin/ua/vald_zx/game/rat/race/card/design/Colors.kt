@@ -3,6 +3,22 @@ package ua.vald_zx.game.rat.race.card.design
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class DesignPalette(val id: String) {
+    EMERALD("emerald"),
+    ROYAL_NAVY("royal_navy"),
+    AMBER_GOLD("amber_gold"),
+    CYBER_NEON("cyber_neon"),
+    RUBY_VELVET("ruby_velvet");
+
+    fun next(): DesignPalette = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        fun fromId(id: String?): DesignPalette = entries.firstOrNull { it.id == id } ?: EMERALD
+    }
+}
 
 val DesignSeed = Color(0xFF0F7A3D)
 
@@ -222,6 +238,193 @@ private val VividLightSemantic = SemanticColors(
     exaltation = tone(0xFF8E8CFF, 0xFF4442B3),
     rest = tone(0xFFB8C4CC, 0xFF5A6672),
 )
+
+private val RoyalNavyDarkScaffold = ScaffoldColors(
+    background = Color(0xFF080D18),
+    surface1 = Color(0xFF101726),
+    surface2 = Color(0xFF172236),
+    surface3 = Color(0xFF1F2D45),
+    surface4 = Color(0xFF2B3C59),
+    outline = Color(0xFF2A3A57),
+    outlineStrong = Color(0xFF475C82),
+    onSurface = Color(0xFFF1F5FC),
+    onSurfaceMuted = Color(0xFF96A7C4),
+    accent = Color(0xFF6CA8FF),
+    accentDim = Color(0xFF3B7EE8),
+    onAccent = Color(0xFF081D42),
+    brass = Color(0xFFE9B949),
+    brassInk = Color(0xFF33240A),
+    onFill = Color(0xFFF4F7FC),
+    shadow = Color(0x8C000000),
+)
+
+private val RoyalNavyLightScaffold = ScaffoldColors(
+    background = Color(0xFFD8E1EE),
+    surface1 = Color(0xFFF2F6FC),
+    surface2 = Color(0xFFFFFFFF),
+    surface3 = Color(0xFFEEF3FA),
+    surface4 = Color(0xFFE2E9F4),
+    outline = Color(0xFFC2CEE0),
+    outlineStrong = Color(0xFF98ACC7),
+    onSurface = Color(0xFF0D1422),
+    onSurfaceMuted = Color(0xFF4B5B73),
+    accent = Color(0xFF1D5CD6),
+    accentDim = Color(0xFF3474EB),
+    onAccent = Color(0xFFFFFFFF),
+    brass = Color(0xFFB58300),
+    brassInk = Color(0xFFFFFFFF),
+    onFill = Color(0xFF131924),
+    shadow = Color(0x3810203B),
+)
+
+private val AmberGoldDarkScaffold = ScaffoldColors(
+    background = Color(0xFF120D08),
+    surface1 = Color(0xFF1B140E),
+    surface2 = Color(0xFF251C14),
+    surface3 = Color(0xFF30241A),
+    surface4 = Color(0xFF3F3124),
+    outline = Color(0xFF3D3024),
+    outlineStrong = Color(0xFF63503E),
+    onSurface = Color(0xFFFAF5EE),
+    onSurfaceMuted = Color(0xFFB8A795),
+    accent = Color(0xFFF5B841),
+    accentDim = Color(0xFFD9951E),
+    onAccent = Color(0xFF331F04),
+    brass = Color(0xFFFFD166),
+    brassInk = Color(0xFF332206),
+    onFill = Color(0xFFFAF6F0),
+    shadow = Color(0x8C000000),
+)
+
+private val AmberGoldLightScaffold = ScaffoldColors(
+    background = Color(0xFFE8DFD3),
+    surface1 = Color(0xFFFAF6F0),
+    surface2 = Color(0xFFFFFFFF),
+    surface3 = Color(0xFFF5EFE6),
+    surface4 = Color(0xFFECE3D6),
+    outline = Color(0xFFD6C8B6),
+    outlineStrong = Color(0xFFB5A188),
+    onSurface = Color(0xFF1C140C),
+    onSurfaceMuted = Color(0xFF635342),
+    accent = Color(0xFFB46900),
+    accentDim = Color(0xFFD18113),
+    onAccent = Color(0xFFFFFFFF),
+    brass = Color(0xFFA06400),
+    brassInk = Color(0xFFFFFFFF),
+    onFill = Color(0xFF1C150E),
+    shadow = Color(0x382B1D0E),
+)
+
+private val CyberNeonDarkScaffold = ScaffoldColors(
+    background = Color(0xFF0A0714),
+    surface1 = Color(0xFF130E24),
+    surface2 = Color(0xFF1C1533),
+    surface3 = Color(0xFF261D45),
+    surface4 = Color(0xFF34295C),
+    outline = Color(0xFF352A5C),
+    outlineStrong = Color(0xFF5A4994),
+    onSurface = Color(0xFFF4F1FC),
+    onSurfaceMuted = Color(0xFFA59AC4),
+    accent = Color(0xFF4CE8FF),
+    accentDim = Color(0xFF1FC2E3),
+    onAccent = Color(0xFF042733),
+    brass = Color(0xFFFF6BD6),
+    brassInk = Color(0xFF330829),
+    onFill = Color(0xFFF6F3FC),
+    shadow = Color(0x8C000000),
+)
+
+private val CyberNeonLightScaffold = ScaffoldColors(
+    background = Color(0xFFE0DAF0),
+    surface1 = Color(0xFFF6F3FC),
+    surface2 = Color(0xFFFFFFFF),
+    surface3 = Color(0xFFF1ECF9),
+    surface4 = Color(0xFFE6DFF5),
+    outline = Color(0xFFCABFE3),
+    outlineStrong = Color(0xFFA393C9),
+    onSurface = Color(0xFF140E26),
+    onSurfaceMuted = Color(0xFF554A73),
+    accent = Color(0xFF6D28D9),
+    accentDim = Color(0xFF8B5CF6),
+    onAccent = Color(0xFFFFFFFF),
+    brass = Color(0xFFC026A0),
+    brassInk = Color(0xFFFFFFFF),
+    onFill = Color(0xFF171126),
+    shadow = Color(0x38201247),
+)
+
+private val RubyVelvetDarkScaffold = ScaffoldColors(
+    background = Color(0xFF14090C),
+    surface1 = Color(0xFF1F0F14),
+    surface2 = Color(0xFF2B161C),
+    surface3 = Color(0xFF381D25),
+    surface4 = Color(0xFF4A2732),
+    outline = Color(0xFF472530),
+    outlineStrong = Color(0xFF703E4E),
+    onSurface = Color(0xFFFCF2F5),
+    onSurfaceMuted = Color(0xFFC29CA8),
+    accent = Color(0xFFFF7A99),
+    accentDim = Color(0xFFE04C70),
+    onAccent = Color(0xFF3B0816),
+    brass = Color(0xFFEAB34D),
+    brassInk = Color(0xFF332208),
+    onFill = Color(0xFFFCF4F6),
+    shadow = Color(0x8C000000),
+)
+
+private val RubyVelvetLightScaffold = ScaffoldColors(
+    background = Color(0xFFECE0E4),
+    surface1 = Color(0xFFFCF6F8),
+    surface2 = Color(0xFFFFFFFF),
+    surface3 = Color(0xFFF7EEF1),
+    surface4 = Color(0xFFEFE1E6),
+    outline = Color(0xFFD9C1C9),
+    outlineStrong = Color(0xFFB896A2),
+    onSurface = Color(0xFF210E14),
+    onSurfaceMuted = Color(0xFF6B4B55),
+    accent = Color(0xFFB91C4A),
+    accentDim = Color(0xFFD93664),
+    onAccent = Color(0xFFFFFFFF),
+    brass = Color(0xFFB58300),
+    brassInk = Color(0xFFFFFFFF),
+    onFill = Color(0xFF211015),
+    shadow = Color(0x3836101B),
+)
+
+fun DesignPalette.scaffold(isDark: Boolean): ScaffoldColors = when (this) {
+    DesignPalette.EMERALD -> if (isDark) DarkScaffold else LightScaffold
+    DesignPalette.ROYAL_NAVY -> if (isDark) RoyalNavyDarkScaffold else RoyalNavyLightScaffold
+    DesignPalette.AMBER_GOLD -> if (isDark) AmberGoldDarkScaffold else AmberGoldLightScaffold
+    DesignPalette.CYBER_NEON -> if (isDark) CyberNeonDarkScaffold else CyberNeonLightScaffold
+    DesignPalette.RUBY_VELVET -> if (isDark) RubyVelvetDarkScaffold else RubyVelvetLightScaffold
+}
+
+fun DesignPalette.seedColor(vivid: Boolean): Color = when (this) {
+    DesignPalette.EMERALD -> if (vivid) VividDesignSeed else DesignSeed
+    DesignPalette.ROYAL_NAVY -> if (vivid) Color(0xFF2563EB) else Color(0xFF1D4ED8)
+    DesignPalette.AMBER_GOLD -> if (vivid) Color(0xFFF59E0B) else Color(0xFFB46900)
+    DesignPalette.CYBER_NEON -> if (vivid) Color(0xFF06B6D4) else Color(0xFF6D28D9)
+    DesignPalette.RUBY_VELVET -> if (vivid) Color(0xFFE11D48) else Color(0xFFB91C4A)
+}
+
+fun DesignPalette.swatchColor(isDark: Boolean): Color = scaffold(isDark).accent
+
+fun designColorsFor(palette: DesignPalette, isDark: Boolean, vivid: Boolean): DesignColors {
+    val semantic = when {
+        isDark -> if (vivid) VividDarkSemantic else DarkSemantic
+        else -> if (vivid) VividLightSemantic else LightSemantic
+    }
+    val boardCells = when {
+        isDark -> if (vivid) VividDarkBoardCells else DarkBoardCells
+        else -> if (vivid) VividLightBoardCells else LightBoardCells
+    }
+    return DesignColors(
+        scaffold = palette.scaffold(isDark),
+        semantic = semantic,
+        boardCells = boardCells,
+        isDark = isDark,
+    )
+}
 
 val DarkDesignColors = DesignColors(DarkScaffold, DarkSemantic, DarkBoardCells, isDark = true)
 val LightDesignColors = DesignColors(LightScaffold, LightSemantic, LightBoardCells, isDark = false)

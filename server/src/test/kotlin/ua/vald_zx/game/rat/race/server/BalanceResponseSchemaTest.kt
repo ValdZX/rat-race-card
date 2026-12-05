@@ -29,7 +29,7 @@ class BalanceResponseSchemaTest {
 
         assertEquals(expected, schema.properties.keys.toList())
         assertEquals(expected, schema.required)
-        assertEquals(listOf("salaries", "currency", "shares", "dials", "worldBible"), expected)
+        assertEquals(listOf("salaries", "currency", "shares", "dials", "worldBible", "style"), expected)
         assertEquals("json_schema", anchorResponseFormat.getValue("type").jsonPrimitive.content)
         assertTrue(
             anchorResponseFormat.getValue("json_schema").jsonObject

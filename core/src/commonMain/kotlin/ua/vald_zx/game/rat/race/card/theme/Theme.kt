@@ -7,15 +7,12 @@ import androidx.compose.ui.graphics.Color
 import com.materialkolor.DynamicMaterialTheme
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicMaterialThemeState
-import ua.vald_zx.game.rat.race.card.design.DarkDesignColors
-import ua.vald_zx.game.rat.race.card.design.DesignSeed
-import ua.vald_zx.game.rat.race.card.design.LightDesignColors
+import ua.vald_zx.game.rat.race.card.currentDesignPalette
 import ua.vald_zx.game.rat.race.card.design.LocalDesignColors
 import ua.vald_zx.game.rat.race.card.design.LocalDesignTypography
-import ua.vald_zx.game.rat.race.card.design.VividDarkDesignColors
-import ua.vald_zx.game.rat.race.card.design.VividDesignSeed
-import ua.vald_zx.game.rat.race.card.design.VividLightDesignColors
+import ua.vald_zx.game.rat.race.card.design.designColorsFor
 import ua.vald_zx.game.rat.race.card.design.designTypography
+import ua.vald_zx.game.rat.race.card.design.seedColor
 import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
 
 val LocalThemeIsDark = compositionLocalOf { mutableStateOf(true) }
@@ -29,6 +26,7 @@ fun AppTheme(
     val isDarkState = remember { mutableStateOf(forceDark ?: systemInDarkTheme) }
     val isDark by isDarkState
     val vivid = vividPaletteEnabled.value
+    val palette = currentDesignPalette.value
 
     val typography = montserratTypography()
     val colors = when {
@@ -37,15 +35,12 @@ fun AppTheme(
     }
     val colorPalette = remember { colors.copy() }
     colorPalette.update(colors)
-    val designColors = when {
-        isDark -> if (vivid) VividDarkDesignColors else DarkDesignColors
-        else -> if (vivid) VividLightDesignColors else LightDesignColors
-    }
+    val designColors = designColorsFor(palette = palette, isDark = isDark, vivid = vivid)
 
     val dynamicThemeState = rememberDynamicMaterialThemeState(
         isDark = isDark,
         style = if (vivid) PaletteStyle.Vibrant else PaletteStyle.TonalSpot,
-        primary = if (vivid) VividDesignSeed else DesignSeed,
+        primary = palette.seedColor(vivid),
     )
     CompositionLocalProvider(
         LocalThemeIsDark provides isDarkState,

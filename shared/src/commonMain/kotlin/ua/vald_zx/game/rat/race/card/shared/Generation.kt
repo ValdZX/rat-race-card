@@ -146,12 +146,21 @@ data class EconomyDials(
 }
 
 @Serializable
+data class GeneratedWorldStyle(
+    val accentHex: String,
+    val brassHex: String,
+    val surfaceHex: String,
+    val soundPack: String = "classic",
+)
+
+@Serializable
 data class GeneratedAnchor(
     val salaries: List<Long>,
     val currency: String,
     val shares: List<GeneratedShare>,
     val dials: EconomyDials,
     val worldBible: List<String> = emptyList(),
+    val style: GeneratedWorldStyle? = null,
 )
 
 @Serializable
