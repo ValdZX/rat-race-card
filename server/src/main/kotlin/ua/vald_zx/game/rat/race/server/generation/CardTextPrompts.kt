@@ -163,6 +163,7 @@ internal fun StringBuilder.appendRetryInstructions(
 internal fun worldPrompt(world: BoardGeneration, worldBible: List<String> = emptyList()) = buildString {
     append("Game world: ")
     append(listOfNotNull(
+        world.prompt.ifBlank { null }?.let { "concept: $it" },
         world.theme.ifBlank { null }?.let { "theme: $it" },
         world.locality.ifBlank { null }?.let { "location: $it" },
         world.epoch.ifBlank { null }?.let { "era: $it" },

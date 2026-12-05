@@ -18,17 +18,10 @@ import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
 import ua.vald_zx.game.rat.race.card.screen.design.DesignBoardList
-import ua.vald_zx.game.rat.race.card.screen.design.DesignNewBoardDialog
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.board.BoardScreen
 import ua.vald_zx.game.rat.race.card.screen.board.InitPlayerScreen
-import ua.vald_zx.game.rat.race.card.screen.board.cards.decks
 import ua.vald_zx.game.rat.race.card.shared.BoardId
-import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
-import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
-import ua.vald_zx.game.rat.race.card.shared.InflationSettings
-import ua.vald_zx.game.rat.race.card.shared.OuterCircleConditions
-import ua.vald_zx.game.rat.race.card.shared.VictoryConditions
 import ua.vald_zx.game.rat.race.card.screen.rules.RulesScreen
 
 class BoardListScreen : Screen, RoutedScreen {
@@ -41,7 +34,6 @@ class BoardListScreen : Screen, RoutedScreen {
         val navigator = LocalNavigator.currentOrThrow
         var boardList by remember { mutableStateOf(emptyList<BoardId>()) }
         var isProgressVisible by remember { mutableStateOf(true) }
-        var newBoardDialog by remember { mutableStateOf(false) }
         var boardToDelete by remember { mutableStateOf<BoardId?>(null) }
         val coroutineScope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
@@ -84,36 +76,6 @@ class BoardListScreen : Screen, RoutedScreen {
                 }
             }
         }
-        val createBoard: (String, Long, Long, Boolean, OuterCircleConditions, VictoryConditions, BoardGeneration, InflationSettings, GameDifficulty) -> Unit =
-            { name, loanLimit, businessLimit, transportBonus, outerCircle, victory, generation, inflation, difficulty ->
-                coroutineScope.launch {
-                    isProgressVisible = true
-                    try {
-                        val board = withTimeout(20.seconds) {
-                            connection.service().createBoard(
-                                name = name,
-                                loanLimit = loanLimit,
-                                businessLimit = businessLimit,
-                                decks = decks.map { (type, map) -> type to map.size }.toMap(),
-                                outerCircleConditions = outerCircle,
-                                victoryConditions = victory,
-                                transportMovementBonusEnabled = transportBonus,
-                                generation = generation,
-                                inflation = inflation,
-                                difficulty = difficulty,
-                            )
-                        }
-                        navigator.push(InitPlayerScreen(board))
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (error: Throwable) {
-                        Napier.e("Creating board failed", error)
-                        navigator.replace(LoadOnlineScreen())
-                    } finally {
-                        isProgressVisible = false
-                    }
-                }
-            }
         val cloneBoard: (BoardId) -> Unit = { board ->
             coroutineScope.launch {
                 isProgressVisible = true
@@ -136,7 +98,7 @@ class BoardListScreen : Screen, RoutedScreen {
             boards = boardList,
             isLoading = isProgressVisible,
             onBack = { navigator.pop() },
-            onCreate = { newBoardDialog = true },
+            onCreate = { navigator.push(CreateBoardScreen()) },
             onOpen = openBoard,
             onDelete = { boardToDelete = it },
             onClone = cloneBoard,
@@ -162,9 +124,6 @@ class BoardListScreen : Screen, RoutedScreen {
                 onDismissAction = dismissDelete,
                 onDismissRequest = dismissDelete,
             )
-        }
-        if (newBoardDialog) {
-            DesignNewBoardDialog(onDismiss = { newBoardDialog = false }, onCreate = createBoard)
         }
     }
 }

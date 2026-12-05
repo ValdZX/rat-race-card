@@ -241,6 +241,7 @@ class RaceRatServiceImpl(
         require(decks.keys.containsAll(activeDecks)) { "All active feature decks are required" }
         require(decks.values.all { it in 1..500 }) { "Deck size must be between 1 and 500" }
         val world = generation.copy(
+            prompt = generation.prompt.sanitizedWorldPrompt(),
             theme = generation.theme.sanitizedWorldField(),
             locality = generation.locality.sanitizedWorldField(),
             epoch = generation.epoch.sanitizedWorldField(),
@@ -1951,9 +1952,17 @@ internal fun Player.withRecentChanges(previous: Player): Player {
 }
 
 private const val MAX_WORLD_FIELD_LENGTH = 60
+private const val MAX_WORLD_PROMPT_LENGTH = 240
 
 private fun String.sanitizedWorldField(): String =
     filterNot(Char::isISOControl).trim().take(MAX_WORLD_FIELD_LENGTH).trim()
+
+private fun String.sanitizedWorldPrompt(): String =
+    map { if (it.isISOControl()) ' ' else it }.joinToString("")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(MAX_WORLD_PROMPT_LENGTH)
+        .trim()
 
 internal fun Board.differsOnlyByGenerationProgress(previous: Board): Boolean =
     previous.copy(generationProgress = generationProgress) == this &&

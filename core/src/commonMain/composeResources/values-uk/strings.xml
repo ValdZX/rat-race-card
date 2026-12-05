@@ -643,4 +643,28 @@
     <string name="rules_victory_debrief">Перемагає перший, хто виконав усі умови. Після гри відкривається розбір: куди пішли гроші, скільки з'їли відсотки й інфляція.</string>
     <string name="rules_players_title">Між гравцями</string>
     <string name="rules_players_body">Перекази грошей, обмін активами, аукціони й короткі повідомлення над фішкою. Боти — консерватор і спекулянт — займуть вільні місця.</string>
+    <string name="board_mode_ai">AI-світ</string>
+    <string name="board_mode_classic">Класика</string>
+    <string name="world_idea_label">Ідея світу</string>
+    <string name="world_idea_placeholder">Напр.: Кіберпанк-Київ 2077 з корпораціями дронів і підпільним фінтехом</string>
+    <string name="world_idea_hint">Опишіть місце, епоху чи атмосферу однією фразою — AI створить економіку, картки та стиль. Порожнє поле = сучасне місто.</string>
+    <string name="world_presets_label">Готові ідеї</string>
+    <string name="world_surprise_me">Випадкова ідея</string>
+    <string name="advanced_settings">Розширені налаштування</string>
+    <string name="world_preset_cyber_kyiv_title">Кіберпанк-Київ</string>
+    <string name="world_preset_cyber_kyiv_prompt">Київ 2077 року: неонові мегакорпорації, автономні дрони, підпільний фінтех та кіберклініки</string>
+    <string name="world_preset_odesa_title">Одеса 1920-х</string>
+    <string name="world_preset_odesa_prompt">Стара Одеса 1920-х: морський порт, торгові доми, джазові кав'ярні, контрабанда та трамваї</string>
+    <string name="world_preset_mars_title">Колонія на Марсі</string>
+    <string name="world_preset_mars_prompt">Перша колонія на Марсі 2095 року: видобуток води, гідропонні куполи, кисневі облігації та орбітальні рейси</string>
+    <string name="world_preset_arcane_london_title">Магічний Лондон</string>
+    <string name="world_preset_arcane_london_prompt">Вікторіанський магічний Лондон: алхімічні мануфактури, дирижаблі, гільдії чарівників та банки гоблінів</string>
+    <string name="world_preset_medieval_port_title">Середньовічний порт</string>
+    <string name="world_preset_medieval_port_prompt">Ганзейський торговий порт XIV століття: кораблі зі спеціями, верфі, гільдії ремісників та морські каравани</string>
+    <string name="world_preset_silicon_valley_title">Кремнієва долина 90-х</string>
+    <string name="world_preset_silicon_valley_prompt">Каліфорнія 1990-х: гаражні стартапи, бум доткомів, венчурні фонди та перші дата-центри</string>
+    <string name="world_preset_neo_tokyo_title">Нео-Токіо 2060</string>
+    <string name="world_preset_neo_tokyo_prompt">Токіо 2060 року: лабораторії робототехніки, вертикальні ферми, швидкісні маглеви та корпоративні клани</string>
+    <string name="world_preset_carpathians_title">Карпатський курорт</string>
+    <string name="world_preset_carpathians_prompt">Сучасні Карпати: бутік-готелі, гірськолижні підйомники, крафтові сироварні та екотуризм</string>
 </resources>

@@ -9,13 +9,14 @@ val generatedLocales = listOf("uk", "en")
 @Serializable
 data class BoardGeneration(
     val enabled: Boolean = false,
+    val prompt: String = "",
     val theme: String = "",
     val locality: String = "",
     val epoch: String = "",
     val seed: Long = 0,
 ) {
     val describesWorld: Boolean
-        get() = theme.isNotBlank() || locality.isNotBlank() || epoch.isNotBlank()
+        get() = prompt.isNotBlank() || theme.isNotBlank() || locality.isNotBlank() || epoch.isNotBlank()
 }
 
 @Serializable

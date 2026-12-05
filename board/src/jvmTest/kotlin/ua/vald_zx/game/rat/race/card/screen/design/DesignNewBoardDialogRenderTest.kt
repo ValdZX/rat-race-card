@@ -2,8 +2,7 @@ package ua.vald_zx.game.rat.race.card.screen.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
@@ -12,9 +11,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -22,6 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.shared.BoardGeneration
 import ua.vald_zx.game.rat.race.card.shared.InflationSettings
 import ua.vald_zx.game.rat.race.card.shared.OuterCircleConditions
 import ua.vald_zx.game.rat.race.card.shared.VictoryConditions
@@ -43,25 +42,27 @@ class DesignNewBoardDialogRenderTest {
         val transportBonus: Boolean,
         val outerCircle: OuterCircleConditions,
         val victory: VictoryConditions,
+        val generation: BoardGeneration,
         val inflation: InflationSettings,
     )
 
     @Test
-    fun formDefaultsTravelToTheServerCall() = runComposeUiTest {
+    fun classicFormDefaultsTravelToTheServerCall() = runComposeUiTest {
         var created: Created? = null
         setContent {
             AppTheme(forceDark = true) {
                 Box(
                     Modifier
                         .width(420.dp)
+                        .height(780.dp)
                         .background(Design.scaffold.background)
-                        .testTag("dialog")
-                        .padding(12.dp)
+                        .testTag("screen")
                 ) {
-                    DesignNewBoardDialog(
-                        onDismiss = {},
-                        onCreate = { name, loan, business, bonus, outer, victory, _, inflation, _ ->
-                            created = Created(name, loan, business, bonus, outer, victory, inflation)
+                    DesignCreateBoard(
+                        initialMode = BoardCreationMode.CLASSIC,
+                        onBack = {},
+                        onCreate = { name, loan, business, bonus, outer, victory, generation, inflation, _ ->
+                            created = Created(name, loan, business, bonus, outer, victory, generation, inflation)
                         },
                     )
                 }
@@ -73,6 +74,7 @@ class DesignNewBoardDialogRenderTest {
         assertNull(created)
 
         onAllNodes(hasSetTextAction()).onFirst().performTextInput("Пʼятничні перегони")
+        onNodeWithText("Advanced settings").performScrollTo().performClick()
         onNodeWithText("Plane required").performScrollTo().performClick()
         onNodeWithText("Create Table").performClick()
 
@@ -87,6 +89,7 @@ class DesignNewBoardDialogRenderTest {
         assertEquals(20_000_000L, result.victory.minimumAccountBalance)
         assertTrue(result.victory.dreamRequired)
         assertEquals(false, result.victory.planeRequired)
+        assertEquals(false, result.generation.enabled)
         assertEquals(InflationSettings(), result.inflation)
     }
 
@@ -95,11 +98,17 @@ class DesignNewBoardDialogRenderTest {
         var created: Created? = null
         setContent {
             AppTheme(forceDark = true) {
-                Box(Modifier.width(420.dp).background(Design.scaffold.background).padding(12.dp)) {
-                    DesignNewBoardDialog(
-                        onDismiss = {},
-                        onCreate = { name, loan, business, bonus, outer, victory, _, inflation, _ ->
-                            created = Created(name, loan, business, bonus, outer, victory, inflation)
+                Box(
+                    Modifier
+                        .width(420.dp)
+                        .height(780.dp)
+                        .background(Design.scaffold.background)
+                ) {
+                    DesignCreateBoard(
+                        initialMode = BoardCreationMode.CLASSIC,
+                        onBack = {},
+                        onCreate = { name, loan, business, bonus, outer, victory, generation, inflation, _ ->
+                            created = Created(name, loan, business, bonus, outer, victory, generation, inflation)
                         },
                     )
                 }
@@ -108,6 +117,7 @@ class DesignNewBoardDialogRenderTest {
         waitForIdle()
 
         onAllNodes(hasSetTextAction()).onFirst().performTextInput("Інфляційна партія")
+        onNodeWithText("Advanced settings").performScrollTo().performClick()
         onNodeWithText("Enable inflation").performScrollTo().performClick()
         onNodeWithText("Create Table").performClick()
 
@@ -118,18 +128,50 @@ class DesignNewBoardDialogRenderTest {
     }
 
     @Test
-    fun dialogRenders() = runComposeUiTest {
+    fun aiPresetAutoFillsNameAndPrompt() = runComposeUiTest {
+        var created: Created? = null
         setContent {
             AppTheme(forceDark = true) {
                 Box(
                     Modifier
                         .width(420.dp)
-                        .fillMaxWidth()
+                        .height(780.dp)
                         .background(Design.scaffold.background)
-                        .testTag("dialog")
-                        .padding(12.dp)
                 ) {
-                    DesignNewBoardDialog(onDismiss = {}, onCreate = { _, _, _, _, _, _, _, _, _ -> })
+                    DesignCreateBoard(
+                        initialMode = BoardCreationMode.AI_WORLD,
+                        onBack = {},
+                        onCreate = { name, loan, business, bonus, outer, victory, generation, inflation, _ ->
+                            created = Created(name, loan, business, bonus, outer, victory, generation, inflation)
+                        },
+                    )
+                }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("Mars Colony").performScrollTo().performClick()
+        onNodeWithText("Create Table").performClick()
+
+        val result = requireNotNull(created)
+        assertEquals("Mars Colony", result.name)
+        assertTrue(result.generation.enabled)
+        assertTrue(result.generation.describesWorld)
+        assertTrue(result.generation.prompt.contains("Mars"))
+    }
+
+    @Test
+    fun screenRenders() = runComposeUiTest {
+        setContent {
+            AppTheme(forceDark = true) {
+                Box(
+                    Modifier
+                        .width(420.dp)
+                        .height(780.dp)
+                        .background(Design.scaffold.background)
+                        .testTag("screen")
+                ) {
+                    DesignCreateBoard(onBack = {}, onCreate = { _, _, _, _, _, _, _, _, _ -> })
                 }
             }
         }

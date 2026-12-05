@@ -110,6 +110,7 @@ private val balanceLogger = KtorSimpleLogger("BalanceLlm")
 
 private fun anchorWorldPrompt(world: BoardGeneration) = buildString {
     val described = listOfNotNull(
+        world.prompt.ifBlank { null }?.let { "World concept: $it." },
         world.theme.ifBlank { null }?.let { "Theme: $it." },
         world.locality.ifBlank { null }?.let { "Location: $it." },
         world.epoch.ifBlank { null }?.let { "Era: $it." },
