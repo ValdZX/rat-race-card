@@ -115,6 +115,14 @@ object Storage {
         return stored
     }
 
+    suspend fun clearLedger(boardId: String) {
+        ledgerLock.withLock { ledgers.remove(boardId) }
+        persistenceScope.launch {
+            runCatching { db.removeLedger(boardId) }
+                .onFailure { log.warn("Ledger clear failed: ${it.message}") }
+        }
+    }
+
     private fun cachePlayer(player: Player) {
         val state = players[player.id]
         if (state != null) state.value = player

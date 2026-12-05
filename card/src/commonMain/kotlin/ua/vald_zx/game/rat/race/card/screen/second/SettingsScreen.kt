@@ -41,7 +41,6 @@ import ua.vald_zx.game.rat.race.card.musicEnabled
 import ua.vald_zx.game.rat.race.card.soundEnabled
 import ua.vald_zx.game.rat.race.card.updateMusicEnabled
 import ua.vald_zx.game.rat.race.card.theme.LocalThemeIsDark
-import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
 
 class SettingsScreen : Screen {
     @OptIn(ExperimentalMaterialApi::class)
@@ -217,18 +216,6 @@ class SettingsScreen : Screen {
                         },
                     )
                     SoundPackSelector()
-                    DesignToggleRow(
-                        label = stringResource(Res.string.vivid_palette),
-                        checked = vividPaletteEnabled.value,
-                        onCheckedChange = { enabled ->
-                            vividPaletteEnabled.value = enabled
-                            coroutineScope.launch {
-                                appKStore.update { stored ->
-                                    (stored ?: AppDataStorageBean("", null)).copy(vividPalette = enabled)
-                                }
-                            }
-                        },
-                    )
                     DesignPaletteSelector()
                     DesignToggleRow(
                         label = "TTS",

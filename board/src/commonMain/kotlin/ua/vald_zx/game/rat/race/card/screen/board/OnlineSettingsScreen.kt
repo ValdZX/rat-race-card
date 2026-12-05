@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import io.github.sudarshanmhasrup.localina.api.LocaleUpdater
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -36,11 +37,11 @@ import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.musicEnabled
 import ua.vald_zx.game.rat.race.card.soundEnabled
 import ua.vald_zx.game.rat.race.card.updateMusicEnabled
-import ua.vald_zx.game.rat.race.card.vividPaletteEnabled
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
+import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.design.DesignPaletteSelector
 import ua.vald_zx.game.rat.race.card.design.DesignToggleRow
 import ua.vald_zx.game.rat.race.card.design.SoundPackSelector
@@ -57,10 +58,17 @@ import ua.vald_zx.game.rat.race.card.resources.bot_add_conservative
 import ua.vald_zx.game.rat.race.card.resources.bot_add_speculator
 import ua.vald_zx.game.rat.race.card.resources.bot_remove
 import ua.vald_zx.game.rat.race.card.resources.bots_section
+import ua.vald_zx.game.rat.race.card.resources.cancel
 import ua.vald_zx.game.rat.race.card.resources.music_background
+import ua.vald_zx.game.rat.race.card.resources.rebirth_player
+import ua.vald_zx.game.rat.race.card.resources.rebirth_player_confirm_body
+import ua.vald_zx.game.rat.race.card.resources.rebirth_player_confirm_title
+import ua.vald_zx.game.rat.race.card.resources.restart_game
+import ua.vald_zx.game.rat.race.card.resources.restart_game_confirm_body
+import ua.vald_zx.game.rat.race.card.resources.restart_game_confirm_title
 import ua.vald_zx.game.rat.race.card.resources.sound
-import ua.vald_zx.game.rat.race.card.resources.vivid_palette
 import ua.vald_zx.game.rat.race.card.resources.world_style_toggle
+import ua.vald_zx.game.rat.race.card.resources.yes
 import ua.vald_zx.game.rat.race.card.shared.BotProfile
 import ua.vald_zx.game.rat.race.card.shared.isBot
 import ua.vald_zx.game.rat.race.card.shared.pointerColors
@@ -144,19 +152,6 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
             )
 
             SoundPackSelector()
-
-            DesignToggleRow(
-                label = stringResource(Res.string.vivid_palette),
-                checked = vividPaletteEnabled.value,
-                onCheckedChange = { enabled ->
-                    vividPaletteEnabled.value = enabled
-                    coroutineScope.launch {
-                        appKStore.update { stored ->
-                            (stored ?: AppDataStorageBean("", null)).copy(vividPalette = enabled)
-                        }
-                    }
-                },
-            )
 
             DesignToggleRow(
                 label = stringResource(Res.string.auto_take_card),
@@ -277,6 +272,56 @@ class OnlineSettingsScreen(private val vm: BoardViewModel) : Screen {
                             runCatching { connection.service().continueGeneration() }
                         }
                     },
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = Design.scaffold.outline,
+            )
+            var rebirthDialog by remember { mutableStateOf(false) }
+            var restartDialog by remember { mutableStateOf(false) }
+            val bottomSheetNavigator = LocalBottomSheetNavigator.current
+            DesignButton(
+                text = stringResource(Res.string.rebirth_player),
+                kind = DesignButtonKind.Tonal,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { rebirthDialog = true },
+            )
+            DesignButton(
+                text = stringResource(Res.string.restart_game),
+                kind = DesignButtonKind.Brass,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { restartDialog = true },
+            )
+            if (rebirthDialog) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.rebirth_player_confirm_title),
+                    message = stringResource(Res.string.rebirth_player_confirm_body),
+                    onDismissRequest = { rebirthDialog = false },
+                    confirmLabel = stringResource(Res.string.yes),
+                    onConfirm = {
+                        rebirthDialog = false
+                        bottomSheetNavigator.hide()
+                        vm.rebirth()
+                    },
+                    dismissLabel = stringResource(Res.string.cancel),
+                    onDismissAction = { rebirthDialog = false },
+                )
+            }
+            if (restartDialog) {
+                DesignMessageDialog(
+                    title = stringResource(Res.string.restart_game_confirm_title),
+                    message = stringResource(Res.string.restart_game_confirm_body),
+                    onDismissRequest = { restartDialog = false },
+                    confirmLabel = stringResource(Res.string.yes),
+                    onConfirm = {
+                        restartDialog = false
+                        vm.restartBoard()
+                        bottomSheetNavigator.hide()
+                    },
+                    dismissLabel = stringResource(Res.string.cancel),
+                    onDismissAction = { restartDialog = false },
                 )
             }
 

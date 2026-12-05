@@ -667,4 +667,10 @@
     <string name="player_track_outer">Outer circle</string>
     <string name="player_bot_badge">Bot</string>
     <string name="toggle_outer_rail">Collapse outer circle</string>
+    <string name="restart_game">Start over</string>
+    <string name="restart_game_confirm_title">Start the game over?</string>
+    <string name="restart_game_confirm_body">All players will return to Start with fresh starting cash, assets and debts will be cleared, and the world and decks will stay the same.</string>
+    <string name="rebirth_player">Rebirth</string>
+    <string name="rebirth_player_confirm_title">Rebirth as a new character?</string>
+    <string name="rebirth_player_confirm_body">Your current character will be reset so you can pick a new profession and start from scratch on this board. Other players will continue playing.</string>
 </resources>

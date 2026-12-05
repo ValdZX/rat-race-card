@@ -162,6 +162,7 @@ sealed class BoardUiAction {
     data class InflationRaised(val index: EconomyIndex) : BoardUiAction()
     data class ScamResolved(val paid: Long, val received: Long) : BoardUiAction()
     data class MarketCrashed(val sector: String, val lostValue: Long) : BoardUiAction()
+    data class Reborn(val board: Board) : BoardUiAction()
 }
 
 class BoardViewModel(
@@ -990,6 +991,20 @@ class BoardViewModel(
     fun removeBot(botId: String) {
         safeLaunch {
             removeBot(botId)
+        }
+    }
+
+    fun restartBoard() {
+        safeLaunch {
+            restartBoard()
+        }
+    }
+
+    fun rebirth() {
+        safeLaunch {
+            val updatedBoard = rebirth()
+            observationJob?.cancel()
+            _actions.send(Reborn(updatedBoard))
         }
     }
 

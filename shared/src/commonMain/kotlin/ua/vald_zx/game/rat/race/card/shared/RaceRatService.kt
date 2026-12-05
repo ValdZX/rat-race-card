@@ -236,6 +236,8 @@ interface RaceRatService {
     suspend fun declineTrade(offerId: String)
     suspend fun addBot(profile: BotProfile = BotProfile.CONSERVATIVE): Player
     suspend fun removeBot(botId: String)
+    suspend fun restartBoard()
+    suspend fun rebirth(): Board
     suspend fun enterOuterCircle()
     suspend fun buyDream()
     suspend fun selectDream(dreamId: String)

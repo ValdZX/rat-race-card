@@ -133,4 +133,74 @@ class CloneBoardTest {
             inProgress.cloneWorld("c2", "Copy", LocalDateTime(2026, 1, 2, 0, 0))
         }
     }
+
+    @Test
+    fun restartingBoardPreservesPlayersAndWorldWhileResettingProgress() {
+        val board = Board(
+            id = "b1",
+            name = "Kyiv 2077",
+            revision = 9,
+            loanLimit = 10_000,
+            businessLimit = 5,
+            createDateTime = LocalDateTime(2026, 1, 1, 0, 0),
+            cards = mapOf(BoardCardType.SmallBusiness to listOf(1)),
+            discard = mapOf(BoardCardType.SmallBusiness to listOf(2)),
+            takenCard = CardLink(BoardCardType.SmallBusiness, 3),
+            playerIds = setOf("p1", "bot-1"),
+            activePlayerId = "p1",
+            moveCount = 24,
+            winnerId = "p1",
+            purchasedDreamIds = setOf("d1"),
+            economy = EconomyIndex(period = 4, priceIndexPercent = 120),
+            dreams = listOf(Dream("d1", "Dream", "Desc", 1_000_000)),
+        )
+        val player = Player(
+            id = "p1",
+            boardId = "b1",
+            attrs = PlayerAttributes(color = 0xFF00FF00),
+            card = PlayerCard(name = "Влад", profession = "Інженер", salary = 5_000),
+            location = PlayerLocation(position = 18, trackId = CoreTrackIds.Outer),
+            cash = 999_000,
+            deposit = 500_000,
+            loan = 4_000,
+            businesses = listOf(
+                Business(type = BusinessType.WORK, name = "Інженер", price = 0, profit = 5_000),
+                Business(type = BusinessType.SMALL, name = "Кав'ярня", price = 10_000, profit = 1_500),
+            ),
+            cars = 1,
+            apartment = 1,
+            babies = 2,
+            isMarried = true,
+            deputies = 3,
+            selectedDreamId = "d1",
+            purchasedDreamIds = setOf("d1"),
+        )
+
+        val resetBoard = board.resetForRestart(Random(7))
+        val resetPlayer = player.resetForRestart(resetBoard)
+
+        assertEquals("b1", resetBoard.id)
+        assertEquals(10L, resetBoard.revision)
+        assertEquals(setOf("p1", "bot-1"), resetBoard.playerIds)
+        assertEquals(setOf(1, 2, 3), resetBoard.cards.getValue(BoardCardType.SmallBusiness).toSet())
+        assertTrue(resetBoard.discard.isEmpty())
+        assertEquals(0, resetBoard.moveCount)
+        assertNull(resetBoard.winnerId)
+        assertNull(resetBoard.takenCard)
+        assertTrue(resetBoard.purchasedDreamIds.isEmpty())
+        assertEquals(EconomyIndex(), resetBoard.economy)
+
+        assertEquals(PlayerLocation(), resetPlayer.location)
+        assertEquals(5_000L, resetPlayer.cash)
+        assertEquals(0L, resetPlayer.deposit)
+        assertEquals(0L, resetPlayer.loan)
+        assertEquals(1, resetPlayer.businesses.size)
+        assertEquals(BusinessType.WORK, resetPlayer.businesses.single().type)
+        assertEquals(0L, resetPlayer.cars)
+        assertEquals(0L, resetPlayer.babies)
+        assertEquals(false, resetPlayer.isMarried)
+        assertEquals(0, resetPlayer.deputies)
+        assertEquals("d1", resetPlayer.selectedDreamId)
+        assertTrue(resetPlayer.purchasedDreamIds.isEmpty())
+    }
 }

@@ -414,6 +414,10 @@ class BoardScreen(
                         BoardUiAction.ServerRequestFailed -> {
                             serverRequestFailedDialog = true
                         }
+
+                        is BoardUiAction.Reborn -> {
+                            navigator.replace(InitPlayerScreen(event.board))
+                        }
                     }
                 }
             }

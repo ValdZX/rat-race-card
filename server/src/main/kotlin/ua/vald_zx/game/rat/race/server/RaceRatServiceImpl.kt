@@ -1632,27 +1632,7 @@ class RaceRatServiceImpl(
                 require(target.isBot && target.boardId == boardId) { "Target player is not a bot on this board" }
             }
             val wasActive = currentBoard.activePlayerId == botId
-            val remainingIds = currentBoard.playerIds - botId
-            Storage.updateBoard(
-                currentBoard.copy(
-                    revision = currentBoard.revision + 1,
-                    playerIds = remainingIds,
-                    processedPlayerIds = currentBoard.processedPlayerIds - botId,
-                    economyLapPlayerIds = currentBoard.economyLapPlayerIds - botId,
-                    tradeOffers = currentBoard.tradeOffers.filterNot { it.sellerId == botId || it.buyerId == botId },
-                    bidList = currentBoard.bidList.filterNot { it.playerId == botId },
-                    pendingInteractions = currentBoard.pendingInteractions.filterNot { it.playerId == botId },
-                    auction = if (wasActive) null else currentBoard.auction,
-                    partnershipOffer = currentBoard.partnershipOffer?.takeUnless {
-                        it.ownerId == botId || it.partnerId == botId
-                    },
-                    activePlayerId = if (wasActive) "" else currentBoard.activePlayerId,
-                    canRoll = if (wasActive) true else currentBoard.canRoll,
-                    canTakeCard = if (wasActive) emptyList() else currentBoard.canTakeCard,
-                    takenCard = if (wasActive) null else currentBoard.takenCard,
-                    diceRolling = if (wasActive) false else currentBoard.diceRolling,
-                )
-            )
+            Storage.updateBoard(currentBoard.withoutPlayer(botId))
             Storage.removePlayer(botId)
             playerMutexes.remove(botId)
             wasActive
@@ -1660,6 +1640,42 @@ class RaceRatServiceImpl(
         if (needsTurnAdvance) {
             invalidateNextPlayer("")
         }
+    }
+
+    override suspend fun rebirth(): Board {
+        val boardId = boardIdState.value
+        val targetId = playerId
+        val (updatedBoard, needsTurnAdvance) = boardMutex(boardId).withLock {
+            val currentBoard = Storage.getBoard(boardId)
+            val wasActive = currentBoard.activePlayerId == targetId
+            val updated = currentBoard.withoutPlayer(targetId)
+            Storage.updateBoard(updated)
+            Storage.removePlayer(targetId)
+            playerMutexes.remove(targetId)
+            updated to wasActive
+        }
+        if (needsTurnAdvance) {
+            invalidateNextPlayer("")
+        }
+        return Storage.getBoardOrNull(boardId) ?: updatedBoard
+    }
+
+    override suspend fun restartBoard() {
+        val boardId = boardIdState.value
+        boardMutex(boardId).withLock {
+            val currentBoard = Storage.getBoard(boardId)
+            val resetBoard = currentBoard.resetForRestart(
+                random = kotlin.random.Random(clock.nowEpochMilliseconds()),
+            )
+            Storage.clearLedger(boardId)
+            Storage.updateBoard(resetBoard)
+            resetBoard.playerIds.forEach { pid ->
+                val existing = Storage.getPlayerOrNull(pid) ?: return@forEach
+                val resetPlayer = existing.resetForRestart(resetBoard)
+                publishPlayerChange(resetPlayer)
+            }
+        }
+        invalidateNextPlayer("")
     }
 
     private suspend fun Board.players(): List<Player> {
@@ -1715,6 +1731,83 @@ internal fun Board.cloneWorld(
         generatedBalance = generatedBalance,
         contentPackVersions = contentPackVersions,
     )
+}
+
+internal fun Board.withoutPlayer(targetId: String): Board {
+    val wasActive = activePlayerId == targetId
+    return copy(
+        revision = revision + 1,
+        playerIds = playerIds - targetId,
+        processedPlayerIds = processedPlayerIds - targetId,
+        economyLapPlayerIds = economyLapPlayerIds - targetId,
+        tradeOffers = tradeOffers.filterNot { it.sellerId == targetId || it.buyerId == targetId },
+        bidList = bidList.filterNot { it.playerId == targetId },
+        pendingInteractions = pendingInteractions.filterNot { it.playerId == targetId },
+        auction = if (wasActive) null else auction,
+        partnershipOffer = partnershipOffer?.takeUnless { it.ownerId == targetId || it.partnerId == targetId },
+        activePlayerId = if (wasActive) "" else activePlayerId,
+        canRoll = if (wasActive) true else canRoll,
+        canTakeCard = if (wasActive) emptyList() else canTakeCard,
+        takenCard = if (wasActive) null else takenCard,
+        diceRolling = if (wasActive) false else diceRolling,
+    )
+}
+
+internal fun Board.resetForRestart(
+    random: kotlin.random.Random = kotlin.random.Random.Default,
+): Board {
+    val resetCards = cards.mapValues { (type, deck) ->
+        val cardIds = generatedCards[type]?.keys?.takeIf { it.isNotEmpty() }?.toList()
+            ?: (deck + discard[type].orEmpty() + listOfNotNull(takenCard?.takeIf { it.type == type }?.id)).distinct()
+        cardIds.shuffled(random)
+    }
+    return copy(
+        revision = revision + 1,
+        cards = resetCards,
+        discard = emptyMap(),
+        dice = 1,
+        diceRolling = false,
+        canRoll = true,
+        canTakeCard = emptyList(),
+        takenCard = null,
+        activeCardDefinitionId = null,
+        pendingInteractions = emptyList(),
+        sharesCount = null,
+        auction = null,
+        bidList = emptyList(),
+        processedPlayerIds = emptySet(),
+        tradeOffers = emptyList(),
+        partnershipOffer = null,
+        purchasedDreamIds = emptySet(),
+        winnerId = null,
+        moveCount = 0,
+        economy = EconomyIndex(),
+        economyLapPlayerIds = emptySet(),
+        activePlayerId = "",
+    )
+}
+
+internal fun Player.resetForRestart(board: Board): Player {
+    val base = Player(
+        id = id,
+        boardId = board.id,
+        attrs = attrs,
+        card = card,
+        config = (board.generatedBalance?.playerConfig() ?: Config()).withEconomyIndex(EconomyIndex()),
+        businesses = listOf(
+            Business(
+                type = BusinessType.WORK,
+                name = card.profession,
+                price = 0,
+                profit = card.salary,
+            )
+        ),
+        isInactive = isInactive,
+        selectedDreamId = selectedDreamId?.takeIf { id -> board.dreams.any { it.id == id } },
+        botProfile = botProfile,
+    )
+    val initialCash = base.cashFlow().coerceAtLeast(card.salary)
+    return base.copy(cash = initialCash)
 }
 
 internal suspend fun boardIdList(nowMillis: Long): List<BoardId> = Storage.boards().map { board ->

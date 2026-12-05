@@ -280,6 +280,10 @@ fun InitPreview(
 
                         override suspend fun removeBot(botId: String) = Unit
 
+                        override suspend fun restartBoard() = Unit
+
+                        override suspend fun rebirth(): Board = error("Not for preview")
+
                         override suspend fun enterOuterCircle() = Unit
 
                         override suspend fun buyDream() = Unit
