@@ -667,4 +667,9 @@
     <string name="world_preset_neo_tokyo_prompt">Токіо 2060 року: лабораторії робототехніки, вертикальні ферми, швидкісні маглеви та корпоративні клани</string>
     <string name="world_preset_carpathians_title">Карпатський курорт</string>
     <string name="world_preset_carpathians_prompt">Сучасні Карпати: бутік-готелі, гірськолижні підйомники, крафтові сироварні та екотуризм</string>
+    <string name="players_panel_title">Гравці</string>
+    <string name="player_track_inner">Внутрішнє коло</string>
+    <string name="player_track_outer">Зовнішнє коло</string>
+    <string name="player_bot_badge">Бот</string>
+    <string name="toggle_outer_rail">Згорнути зовнішнє коло</string>
 </resources>

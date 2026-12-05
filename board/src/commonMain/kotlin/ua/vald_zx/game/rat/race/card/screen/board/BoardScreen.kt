@@ -164,8 +164,11 @@ class BoardScreen(
         ) {
             Box {
                 BottomSheetNavigator {
-                    Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
-                        BoardScreenContent(vm)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
+                            BoardScreenContent(vm)
+                        }
+                        BoardPlayersOverlay(vm)
                     }
                     BottomSheet(state = scaffoldState) {
                         PlayerSheetContainer(scaffoldState) {

@@ -662,4 +662,9 @@
     <string name="world_preset_neo_tokyo_prompt">Tokyo 2060: robotics labs, vertical farms, maglev logistics and rival corporate clans</string>
     <string name="world_preset_carpathians_title">Carpathian Resort</string>
     <string name="world_preset_carpathians_prompt">Modern Carpathian mountains: boutique hotels, ski lifts, craft cheeseries and eco-tourism</string>
+    <string name="players_panel_title">Players</string>
+    <string name="player_track_inner">Inner circle</string>
+    <string name="player_track_outer">Outer circle</string>
+    <string name="player_bot_badge">Bot</string>
+    <string name="toggle_outer_rail">Collapse outer circle</string>
 </resources>

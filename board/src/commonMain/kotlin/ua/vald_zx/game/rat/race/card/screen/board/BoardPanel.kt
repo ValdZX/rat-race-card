@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -31,13 +32,15 @@ import ua.vald_zx.game.rat.race.card.screen.design.TokenBubbleState
 import ua.vald_zx.game.rat.race.card.theme.LocalThemeIsDark
 import ua.vald_zx.game.rat.race.card.shared.activeDeckTypes
 
+val railInactiveTrackEnabled = mutableStateOf(false)
+
 @Composable
 fun BoxWithConstraintsScope.rememberBoardLayout(vm: BoardViewModel, isVertical: Boolean): BoardLayout? {
     val maxWidth = maxWidth
     val maxHeight = maxHeight
     val state = vm.uiState.collectAsState().value
     val board = state.board
-    val liveTrackId = state.player.location.trackId
+    val liveTrackId = if (railInactiveTrackEnabled.value) state.player.location.trackId else null
     val layers = remember(board.tracks, board.trackDefinitions, board.generatedPlaces) { boardLayersOf(board) }
     val deckTypes = remember(board.contentPackVersions) { board.activeDeckTypes() }
     return remember(isVertical, maxWidth, maxHeight, layers, deckTypes, liveTrackId) {

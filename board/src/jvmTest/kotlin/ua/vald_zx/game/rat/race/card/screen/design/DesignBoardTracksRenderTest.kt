@@ -96,7 +96,6 @@ class DesignBoardTracksRenderTest {
         val layout = calculateBoardLayout(
             DpSize(760.dp, 520.dp),
             isVertical = false,
-            liveTrackId = playerTrack,
         )!!
         setContent {
             AppTheme(forceDark = dark) {
@@ -106,7 +105,7 @@ class DesignBoardTracksRenderTest {
                         .background(if (dark) Design.scaffold.background else Color(0xFFFFB370))
                         .testTag("board")
                 ) {
-                    StaticTracks(layout)
+                    StaticTracks(layout, playerTrack)
                 }
             }
         }
@@ -123,20 +122,19 @@ class DesignBoardTracksRenderTest {
     }
 
     @Composable
-    private fun BoxScope.StaticTracks(layout: BoardLayout) {
+    private fun BoxScope.StaticTracks(layout: BoardLayout, playerTrack: TrackId) {
         layout.routes.forEach { route ->
-            if (route.isRail) {
-                DesignTrackRail(route) {}
-            } else {
-                DesignTrackForTest(route, CellSurface.Tile)
-            }
+            DesignTrackForTest(
+                layout = route,
+                surface = if (route.trackId == playerTrack) CellSurface.Tile else CellSurface.Engraved,
+            )
         }
     }
 
     @Test
     fun phoneSizedCellsKeepAReadableLabel() = runComposeUiTest {
         val size = DpSize(360.dp, 420.dp)
-        val layout = calculateBoardLayout(size, isVertical = true, liveTrackId = CoreTrackIds.Inner)!!
+        val layout = calculateBoardLayout(size, isVertical = true)!!
         assertTrue(
             layout.outerRoute.cellSize.width < 30.dp,
             "тест має сенс лише поки клітинка на телефоні справді дрібна",
@@ -144,7 +142,7 @@ class DesignBoardTracksRenderTest {
         setContent {
             AppTheme(forceDark = false) {
                 Box(Modifier.size(size).testTag("phone")) {
-                    StaticTracks(layout)
+                    StaticTracks(layout, CoreTrackIds.Inner)
                 }
             }
         }
