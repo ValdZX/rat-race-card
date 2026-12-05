@@ -39,6 +39,9 @@ internal object BotTurnRunner {
     private val partnershipAttemptedCard = ConcurrentHashMap<String, CardLink>()
     private val lastP2pProposalMove = ConcurrentHashMap<String, Int>()
 
+    suspend fun <T> withBoardLock(boardId: String, block: suspend () -> T): T =
+        boardLocks.computeIfAbsent(boardId) { Mutex() }.withLock { block() }
+
     suspend fun runLoop() {
         while (currentCoroutineContext().isActive) {
             delay(BOT_POLL_INTERVAL)
@@ -63,6 +66,10 @@ internal object BotTurnRunner {
     private suspend fun tickBoard(boardId: String) {
         val board = Storage.getBoardOrNull(boardId) ?: return
         if (board.winnerId != null) return
+        val hasActiveHuman = board.playerIds
+            .mapNotNull { Storage.getPlayerOrNull(it) }
+            .any { !it.isBot && !it.isInactive }
+        if (!hasActiveHuman) return
 
         resolveIncomingBotTrades(board)
         resolveBotPartnership(board)

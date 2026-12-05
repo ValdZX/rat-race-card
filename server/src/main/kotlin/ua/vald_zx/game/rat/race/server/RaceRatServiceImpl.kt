@@ -801,7 +801,9 @@ class RaceRatServiceImpl(
         val id = playerId
         var updatedPlayer: Player? = null
         playerMutex(id).withLock {
-            val previousPlayer = player()
+            val currentBoard = Storage.getBoardOrNull(boardIdState.value) ?: return@withLock
+            if (id !in currentBoard.playerIds) return@withLock
+            val previousPlayer = Storage.getPlayerOrNull(id) ?: return@withLock
             val changed = previousPlayer.change()
             val newPlayer = changed.withRecentChanges(previousPlayer)
             Storage.updatePlayer(newPlayer)
@@ -1623,19 +1625,26 @@ class RaceRatServiceImpl(
 
     override suspend fun removeBot(botId: String) {
         val boardId = boardIdState.value
-        val needsTurnAdvance = boardMutex(boardId).withLock {
-            val currentBoard = Storage.getBoard(boardId)
-            val target = Storage.getPlayerOrNull(botId)
-            if (target == null) {
-                if (botId !in currentBoard.playerIds) return
-            } else {
-                require(target.isBot && target.boardId == boardId) { "Target player is not a bot on this board" }
+        val needsTurnAdvance = BotTurnRunner.withBoardLock(boardId) {
+            boardMutex(boardId).withLock {
+                playerMutex(botId).withLock {
+                    val currentBoard = Storage.getBoard(boardId)
+                    val target = Storage.getPlayerOrNull(botId)
+                    if (target == null) {
+                        if (botId !in currentBoard.playerIds) return@withLock false
+                    } else {
+                        require(target.isBot && target.boardId == boardId) { "Target player is not a bot on this board" }
+                    }
+                    val wasActive = currentBoard.activePlayerId == botId
+                    val updated = currentBoard.withoutPlayer(botId)
+                    Storage.updateBoardImmediate(updated)
+                    Storage.removePlayer(botId)
+                    LOGGER.info("Removed bot $botId from board $boardId (remaining=${updated.playerIds.size})")
+                    wasActive
+                }
+            }.also {
+                playerMutexes.remove(botId)
             }
-            val wasActive = currentBoard.activePlayerId == botId
-            Storage.updateBoard(currentBoard.withoutPlayer(botId))
-            Storage.removePlayer(botId)
-            playerMutexes.remove(botId)
-            wasActive
         }
         if (needsTurnAdvance) {
             invalidateNextPlayer("")
@@ -1645,14 +1654,19 @@ class RaceRatServiceImpl(
     override suspend fun rebirth(): Board {
         val boardId = boardIdState.value
         val targetId = playerId
-        val (updatedBoard, needsTurnAdvance) = boardMutex(boardId).withLock {
-            val currentBoard = Storage.getBoard(boardId)
-            val wasActive = currentBoard.activePlayerId == targetId
-            val updated = currentBoard.withoutPlayer(targetId)
-            Storage.updateBoard(updated)
-            Storage.removePlayer(targetId)
-            playerMutexes.remove(targetId)
-            updated to wasActive
+        val (updatedBoard, needsTurnAdvance) = BotTurnRunner.withBoardLock(boardId) {
+            boardMutex(boardId).withLock {
+                playerMutex(targetId).withLock {
+                    val currentBoard = Storage.getBoard(boardId)
+                    val wasActive = currentBoard.activePlayerId == targetId
+                    val updated = currentBoard.withoutPlayer(targetId)
+                    Storage.updateBoardImmediate(updated)
+                    Storage.removePlayer(targetId)
+                    updated to wasActive
+                }
+            }.also {
+                playerMutexes.remove(targetId)
+            }
         }
         if (needsTurnAdvance) {
             invalidateNextPlayer("")

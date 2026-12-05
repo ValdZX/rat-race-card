@@ -133,18 +133,22 @@ private suspend fun runStatusSweep() {
 }
 
 private suspend fun reconcileBoardActivity(board: Board, players: List<Player>) {
-    val humans = players.filterNot { it.isBot }
-    val allInactive = humans.isEmpty() || humans.all { it.isInactive }
-    val updated = when {
-        allInactive && board.allInactiveSinceEpochMs == null ->
-            board.copy(allInactiveSinceEpochMs = System.currentTimeMillis())
+    boardMutex(board.id).withLock {
+        val current = Storage.getBoardOrNull(board.id) ?: return
+        val currentPlayers = current.playerIds.mapNotNull { Storage.getPlayerOrNull(it) }
+        val humans = currentPlayers.filterNot { it.isBot }
+        val allInactive = humans.isEmpty() || humans.all { it.isInactive }
+        val updated = when {
+            allInactive && current.allInactiveSinceEpochMs == null ->
+                current.copy(allInactiveSinceEpochMs = System.currentTimeMillis())
 
-        !allInactive && board.allInactiveSinceEpochMs != null ->
-            board.copy(allInactiveSinceEpochMs = null)
+            !allInactive && current.allInactiveSinceEpochMs != null ->
+                current.copy(allInactiveSinceEpochMs = null)
 
-        else -> return
+            else -> return
+        }
+        Storage.updateBoard(updated)
     }
-    Storage.updateBoard(updated)
 }
 
 private val globalEventBusMap = ConcurrentHashMap<String, MutableSharedFlow<GlobalEvent>>()

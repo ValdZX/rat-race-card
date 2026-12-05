@@ -21,6 +21,7 @@ import ua.vald_zx.game.rat.race.card.shared.EconomyIndex
 import ua.vald_zx.game.rat.race.card.shared.LedgerEntry
 import ua.vald_zx.game.rat.race.card.shared.LedgerReason
 import ua.vald_zx.game.rat.race.card.shared.Player
+import ua.vald_zx.game.rat.race.card.shared.isBot
 import ua.vald_zx.game.rat.race.card.shared.MAX_LEDGER_ENTRIES
 import ua.vald_zx.game.rat.race.card.shared.ledgerEntry
 import ua.vald_zx.game.rat.race.card.shared.sameFinancialStateAs
@@ -136,15 +137,18 @@ object Storage {
     }
 
     private suspend fun recalculateBoardActivity(boardId: String) {
-        val board = getBoardOrNull(boardId) ?: return
-        val boardPlayers = board.playerIds.mapNotNull { getPlayerOrNull(it) }
-        val allInactive = boardPlayers.all { it.isInactive }
+        val state = boards[boardId] ?: return
+        val board = state.value
+        val humans = board.playerIds.mapNotNull { getPlayerOrNull(it) }.filterNot { it.isBot }
+        val allInactive = humans.isEmpty() || humans.all { it.isInactive }
+        val now = Clock.System.now().toEpochMilliseconds()
+        val latest = state.value
         val updated = when {
-            allInactive && board.allInactiveSinceEpochMs == null ->
-                board.copy(allInactiveSinceEpochMs = Clock.System.now().toEpochMilliseconds())
+            allInactive && latest.allInactiveSinceEpochMs == null ->
+                latest.copy(allInactiveSinceEpochMs = now)
 
-            !allInactive && board.allInactiveSinceEpochMs != null ->
-                board.copy(allInactiveSinceEpochMs = null)
+            !allInactive && latest.allInactiveSinceEpochMs != null ->
+                latest.copy(allInactiveSinceEpochMs = null)
 
             else -> null
         }
@@ -179,6 +183,17 @@ object Storage {
     suspend fun updateBoard(board: Board) {
         cacheBoard(board)
         boardWriteQueue.enqueue(board.id, board)
+        updateBoardList()
+    }
+
+    suspend fun updateBoardImmediate(board: Board) {
+        cacheBoard(board)
+        boardWriteQueue.cancel(board.id)
+        runCatching { db.updateBoard(board) }
+            .onFailure {
+                log.error("Failed immediate board persist for ${board.id}, queueing retry", it)
+                boardWriteQueue.enqueue(board.id, board)
+            }
         updateBoardList()
     }
 
@@ -249,6 +264,7 @@ object Storage {
         suspend fun cancel(key: String) {
             val worker = lock.withLock {
                 pending.remove(key)
+                undelivered.remove(key)
                 workers.remove(key)
             }
             worker?.cancelAndJoin()

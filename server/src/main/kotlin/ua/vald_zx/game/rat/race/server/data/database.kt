@@ -72,6 +72,7 @@ suspend fun MongoDatabase.boards(): List<Board> =
 
 suspend fun MongoDatabase.removeBoard(id: String) {
     boardCollection().deleteOne(Filters.eq("_id", id))
+    playerCollection().deleteMany(Filters.eq("boardId", id))
 }
 
 suspend fun MongoDatabase.removePlayer(id: String) {
