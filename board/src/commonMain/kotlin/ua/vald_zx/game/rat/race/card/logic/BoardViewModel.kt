@@ -583,10 +583,11 @@ class BoardViewModel(
     }
 
     private fun invalidatePlayers(playerIds: Set<String>) {
+        _players.value = _players.value.filter { it.id in playerIds }
         safeLaunch {
             val localIds = _players.value.map { player -> player.id }.toSet()
             if (localIds != playerIds) {
-                _players.value = getPlayers()
+                _players.value = getPlayers().filter { it.id in playerIds }
             }
         }
     }

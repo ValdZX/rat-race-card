@@ -80,7 +80,7 @@ internal object BotTurnRunner {
         }
 
         val activeId = freshBoard.activePlayerId
-        if (activeId.isBlank() || freshBoard.diceRolling) return
+        if (activeId.isBlank() || activeId !in freshBoard.playerIds || freshBoard.diceRolling) return
         val activePlayer = Storage.getPlayerOrNull(activeId) ?: return
         val profile = activePlayer.botProfile ?: return
 

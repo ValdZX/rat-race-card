@@ -1625,16 +1625,27 @@ class RaceRatServiceImpl(
         val boardId = boardIdState.value
         val needsTurnAdvance = boardMutex(boardId).withLock {
             val currentBoard = Storage.getBoard(boardId)
-            val target = Storage.getPlayerOrNull(botId) ?: return
-            require(target.isBot && target.boardId == boardId) { "Target player is not a bot on this board" }
+            val target = Storage.getPlayerOrNull(botId)
+            if (target == null) {
+                if (botId !in currentBoard.playerIds) return
+            } else {
+                require(target.isBot && target.boardId == boardId) { "Target player is not a bot on this board" }
+            }
             val wasActive = currentBoard.activePlayerId == botId
             val remainingIds = currentBoard.playerIds - botId
             Storage.updateBoard(
                 currentBoard.copy(
+                    revision = currentBoard.revision + 1,
                     playerIds = remainingIds,
                     processedPlayerIds = currentBoard.processedPlayerIds - botId,
                     economyLapPlayerIds = currentBoard.economyLapPlayerIds - botId,
                     tradeOffers = currentBoard.tradeOffers.filterNot { it.sellerId == botId || it.buyerId == botId },
+                    bidList = currentBoard.bidList.filterNot { it.playerId == botId },
+                    pendingInteractions = currentBoard.pendingInteractions.filterNot { it.playerId == botId },
+                    auction = if (wasActive) null else currentBoard.auction,
+                    partnershipOffer = currentBoard.partnershipOffer?.takeUnless {
+                        it.ownerId == botId || it.partnerId == botId
+                    },
                     activePlayerId = if (wasActive) "" else currentBoard.activePlayerId,
                     canRoll = if (wasActive) true else currentBoard.canRoll,
                     canTakeCard = if (wasActive) emptyList() else currentBoard.canTakeCard,
@@ -1642,6 +1653,8 @@ class RaceRatServiceImpl(
                     diceRolling = if (wasActive) false else currentBoard.diceRolling,
                 )
             )
+            Storage.removePlayer(botId)
+            playerMutexes.remove(botId)
             wasActive
         }
         if (needsTurnAdvance) {
@@ -1823,32 +1836,36 @@ private data class StuckRollCandidate(val revision: Long, val since: Long)
 private val stuckRollCandidates = ConcurrentHashMap<String, StuckRollCandidate>()
 
 suspend fun nextPlayer(board: Board) {
-    val activePlayers = board.activePlayers(Storage.players(board.id))
-    if (activePlayers.isEmpty()) return
-    val nextPlayerId = board.nextActivePlayer(activePlayers)?.id ?: return
-    Storage.getPlayerOrNull(board.activePlayerId)?.let { outgoing ->
-        if (outgoing.investmentPosition != null) {
-            publishPlayerChange(outgoing.copy(investmentPosition = null))
+    val (updatedBoard, nextPlayerId, nextPlayerInRest) = boardMutex(board.id).withLock {
+        val currentBoard = Storage.getBoardOrNull(board.id) ?: return
+        val activePlayers = currentBoard.activePlayers(Storage.players(currentBoard.id))
+        if (activePlayers.isEmpty()) return
+        val chosenNextId = currentBoard.nextActivePlayer(activePlayers)?.id ?: return
+        Storage.getPlayerOrNull(currentBoard.activePlayerId)?.let { outgoing ->
+            if (outgoing.investmentPosition != null) {
+                publishPlayerChange(outgoing.copy(investmentPosition = null))
+            }
         }
+        val next = currentBoard.discardPileB().copy(
+            activePlayerId = chosenNextId,
+            moveCount = currentBoard.moveCount + 1,
+            canRoll = true,
+            diceRolling = false,
+            takenCard = null,
+            activeCardDefinitionId = null,
+            pendingInteractions = emptyList(),
+            sharesCount = null,
+            canTakeCard = emptyList(),
+            auction = null,
+            bidList = emptyList()
+        )
+        Storage.updateBoard(next)
+        val inRest = activePlayers.find { it.id == chosenNextId }?.inRest ?: 0
+        Triple(next, chosenNextId, inRest)
     }
-    val updatedBoard = board.discardPileB().copy(
-        activePlayerId = nextPlayerId,
-        moveCount = board.moveCount + 1,
-        canRoll = true,
-        diceRolling = false,
-        takenCard = null,
-        activeCardDefinitionId = null,
-        pendingInteractions = emptyList(),
-        sharesCount = null,
-        canTakeCard = emptyList(),
-        auction = null,
-        bidList = emptyList()
-    )
-    Storage.updateBoard(updatedBoard)
-    val nextPlayer = activePlayers.find { it.id == nextPlayerId }
-    if ((nextPlayer?.inRest ?: 0) > 0) {
-        val player = Storage.getPlayer(nextPlayerId)
-        publishPlayerChange(player.copy(inRest = player.inRest - 1))
+    if (nextPlayerInRest > 0) {
+        val player = Storage.getPlayerOrNull(nextPlayerId) ?: return
+        publishPlayerChange(player.copy(inRest = (player.inRest - 1).coerceAtLeast(0)))
         nextPlayer(updatedBoard)
     }
 }

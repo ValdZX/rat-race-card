@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.sync.withLock
 import kotlinx.rpc.krpc.ktor.server.Krpc
 import kotlinx.rpc.krpc.ktor.server.rpc
 import kotlinx.rpc.krpc.serialization.json.json
@@ -255,16 +256,19 @@ private suspend fun markPlayerInactive(playerId: String) {
     if (player.isInactive) return
     publishPlayerChange(player.copy(isInactive = true))
 
-    val board = Storage.getBoardOrNull(player.boardId) ?: return
-    val sanitizedBoard = board.copy(
-        bidList = board.bidList.filterNot { bid -> bid.playerId == playerId },
-        processedPlayerIds = board.processedPlayerIds - playerId,
-    )
-    if (sanitizedBoard != board) {
-        Storage.updateBoard(sanitizedBoard)
+    val boardForAdvance = boardMutex(player.boardId).withLock {
+        val board = Storage.getBoardOrNull(player.boardId) ?: return
+        val sanitizedBoard = board.copy(
+            bidList = board.bidList.filterNot { bid -> bid.playerId == playerId },
+            processedPlayerIds = board.processedPlayerIds - playerId,
+        )
+        if (sanitizedBoard != board) {
+            Storage.updateBoard(sanitizedBoard)
+        }
+        sanitizedBoard.takeIf { it.activePlayerId == playerId }
     }
-    if (sanitizedBoard.activePlayerId == playerId) {
-        nextPlayer(sanitizedBoard)
+    if (boardForAdvance != null) {
+        nextPlayer(boardForAdvance)
     }
 }
 
