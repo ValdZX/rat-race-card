@@ -3,6 +3,7 @@ package ua.vald_zx.game.rat.race.card.screen.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,7 +100,6 @@ internal fun DeckSlot(
     val isDraw = kind == CardDeckSlotKind.DRAW
     val minSize = min(size.width, size.height)
     val textScale = responsiveBoardTextScale(minSize, deckTextBaseline)
-    val shape = if (minSize >= 56.dp) DesignShapes.xl else DesignShapes.sm
 
     Box(
         modifier = Modifier
@@ -113,12 +113,18 @@ internal fun DeckSlot(
             .optionalModifier(canTake) { clickableSingle(onClick = onClick) },
         contentAlignment = Alignment.Center,
     ) {
-        if (canTake) {
-            DesignActivePulse(shape = shape, color = tone.edge)
-        }
         val hasCards = isDraw && count > 0
         val stackDepth = if (hasCards) (count - 1).coerceIn(0, MAX_STACK_DEPTH) else 0
         val stackStep = (minSize * STACK_STEP_FRACTION).coerceIn(1.dp, 3.dp)
+        val cornerRadius = cardCornerRadius(minSize - stackStep * stackDepth)
+        val shape = RoundedCornerShape(cornerRadius)
+        if (canTake) {
+            DesignActivePulse(
+                shape = shape,
+                color = tone.edge,
+                modifier = Modifier.matchParentSize().stackLayerPadding(0, stackDepth, stackStep),
+            )
+        }
         for (layer in stackDepth downTo 1) {
             Box(
                 modifier = Modifier
@@ -135,7 +141,7 @@ internal fun DeckSlot(
                 .stackLayerPadding(0, stackDepth, stackStep)
                 .then(
                     if (hasCards) {
-                        Modifier.cardBackSurface(tone, shape, inset = minSize / 14, edgeWidth = if (canTake) 2.dp else 1.dp)
+                        Modifier.cardBackSurface(tone, cornerRadius, inset = minSize / 14, edgeWidth = if (canTake) 2.dp else 1.dp)
                     } else {
                         Modifier
                             .clip(shape)
