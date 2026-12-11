@@ -1,8 +1,7 @@
 package ua.vald_zx.game.rat.race.card.design
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,7 +18,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -27,10 +28,25 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
+import ua.vald_zx.game.rat.race.card.playUiTap
 
 enum class DesignButtonKind { Filled, Tonal, Brass, Text }
 
-private const val PRESS_MS = 90
+private const val PRESSED_SCALE = 0.96f
+
+@Composable
+fun Modifier.pressScale(interaction: MutableInteractionSource, enabled: Boolean = true): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (enabled && pressed) PRESSED_SCALE else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 900f),
+        label = "PressScale",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
 
 @Composable
 fun DesignButton(
@@ -39,49 +55,29 @@ fun DesignButton(
     kind: DesignButtonKind = DesignButtonKind.Filled,
     enabled: Boolean = true,
     disabledReason: String? = null,
-    height: Dp = 48.dp,
+    height: Dp = 50.dp,
     fontSize: TextUnit = 15.sp,
-    padding: Dp = 20.dp,
+    padding: Dp = 22.dp,
     onClick: () -> Unit,
 ) {
-    val colors = Design.colors
-    val type = Design.type
-    val shape: Shape = when (kind) {
-        DesignButtonKind.Brass -> androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-        DesignButtonKind.Text -> androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-        else -> DesignShapes.md
-    }
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val depth by animateDpAsState(
-        targetValue = if (!enabled) 0.dp else if (pressed) 1.dp else 4.dp,
-        animationSpec = tween(PRESS_MS),
-        label = "PlinthDepth",
-    )
-    val shift by animateDpAsState(
-        targetValue = if (enabled && pressed) 3.dp else 0.dp,
-        animationSpec = tween(PRESS_MS),
-        label = "PressShift",
-    )
-
     val onButtonClick: () -> Unit = {
-        ua.vald_zx.game.rat.race.card.playUiTap()
+        playUiTap()
         onClick()
     }
 
     if (!enabled && disabledReason != null) {
         Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            ButtonSurface(Modifier.fillMaxWidth(), text, kind, colors, type, enabled, depth, shift, shape, height, fontSize, padding, onButtonClick)
+            ButtonSurface(Modifier.fillMaxWidth(), text, kind, enabled, height, fontSize, padding, onButtonClick)
             Text(
                 text = disabledReason,
-                style = type.micro,
-                color = colors.scaffold.onSurfaceMuted,
+                style = Design.type.micro,
+                color = Design.scaffold.onSurfaceMuted,
                 modifier = Modifier.padding(top = 6.dp),
                 textAlign = TextAlign.Center,
             )
         }
     } else {
-        ButtonSurface(modifier, text, kind, colors, type, enabled, depth, shift, shape, height, fontSize, padding, onButtonClick)
+        ButtonSurface(modifier, text, kind, enabled, height, fontSize, padding, onButtonClick)
     }
 }
 
@@ -90,32 +86,30 @@ private fun ButtonSurface(
     modifier: Modifier,
     text: String,
     kind: DesignButtonKind,
-    colors: DesignColors,
-    type: DesignTypography,
     enabled: Boolean,
-    depth: Dp,
-    shift: Dp,
-    shape: Shape,
     height: Dp,
     fontSize: TextUnit,
     padding: Dp,
     onClick: () -> Unit,
 ) {
+    val colors = Design.colors
+    val shape: Shape = DesignShapes.full
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .offset(y = shift)
-            .plinthFor(kind, colors, enabled, depth, shape)
+            .pressScale(interaction, enabled)
+            .glowFor(kind, colors, enabled, shape)
             .clip(shape)
             .fillFor(kind, colors, enabled)
             .borderFor(kind, colors, enabled, shape)
             .height(height)
-            .clickableSingle(enabled = enabled, onClick = onClick)
+            .clickableSingle(enabled = enabled, interactionSource = interaction, onClick = onClick)
             .padding(horizontal = padding),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = type.subtitle,
+            style = Design.type.subtitle,
             color = contentColorFor(kind, colors, enabled),
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -131,40 +125,40 @@ fun DesignIconButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
+    tint: Color = Color.Unspecified,
     onClick: () -> Unit,
 ) {
     val colors = Design.colors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(size)
-            .clip(DesignShapes.sm)
-            .background(colors.scaffold.surface3)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.sm)
-            .clickableSingle(onClick = onClick),
+            .pressScale(interaction)
+            .clip(DesignShapes.full)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.full)
+            .clickableSingle(interactionSource = interaction, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = colors.scaffold.accent,
-            modifier = Modifier.size(size * 0.64f),
+            tint = tint.takeOrElse { colors.scaffold.onSurface },
+            modifier = Modifier.size(size * 0.52f),
         )
     }
 }
 
-private fun Modifier.plinthFor(
+private fun Modifier.glowFor(
     kind: DesignButtonKind,
     colors: DesignColors,
     enabled: Boolean,
-    depth: Dp,
     shape: Shape,
-): Modifier {
-    if (!enabled || !kind.isRaised) return this
-    val color = when (kind) {
-        DesignButtonKind.Brass -> colors.scaffold.brass.darken()
-        else -> colors.scaffold.accentDim
-    }
-    return plinth(color, depth, shape)
+): Modifier = when {
+    !enabled -> this
+    kind == DesignButtonKind.Filled -> glow(colors.scaffold.accent, shape)
+    kind == DesignButtonKind.Brass -> glow(colors.scaffold.brass, shape)
+    else -> this
 }
 
 private fun Modifier.fillFor(
@@ -173,26 +167,23 @@ private fun Modifier.fillFor(
     enabled: Boolean,
 ): Modifier {
     if (!enabled) {
-        val tint = when (kind) {
-            DesignButtonKind.Filled -> colors.scaffold.accent
-            DesignButtonKind.Brass -> colors.scaffold.brass
-            else -> return background(colors.recessedSurface)
+        return when (kind) {
+            DesignButtonKind.Text -> this
+            else -> background(colors.inertSurface)
         }
-        return background(lerp(colors.scaffold.surface2, tint, INERT_TINT))
     }
     return when (kind) {
-        DesignButtonKind.Filled -> background(colors.scaffold.accent)
+        DesignButtonKind.Filled -> background(colors.accentBrush)
         DesignButtonKind.Brass -> background(
-            Brush.verticalGradient(listOf(colors.scaffold.brass, colors.scaffold.brass.darken()))
+            Brush.horizontalGradient(listOf(colors.scaffold.brass, lerp(colors.scaffold.brass, colors.scaffold.accentAlt, 0.22f)))
         )
-
-        DesignButtonKind.Tonal -> background(colors.recessedSurface)
+        DesignButtonKind.Tonal -> background(colors.surfaceSheen)
         DesignButtonKind.Text -> this
     }
 }
 
-private val DesignColors.recessedSurface: Color
-    get() = if (isDark) scaffold.surface2 else scaffold.surface4
+private val DesignColors.inertSurface: Color
+    get() = if (isDark) scaffold.surface3 else scaffold.surface4
 
 private fun Modifier.borderFor(
     kind: DesignButtonKind,
@@ -200,12 +191,8 @@ private fun Modifier.borderFor(
     enabled: Boolean,
     shape: Shape,
 ): Modifier = when {
-    !enabled && kind.isRaised ->
-        border(BorderStroke(1.5.dp, lerp(colors.scaffold.outlineStrong, colors.scaffold.accentDim, INERT_TINT)), shape)
-
-    !enabled || kind == DesignButtonKind.Tonal ->
-        border(BorderStroke(1.5.dp, colors.scaffold.outlineStrong), shape)
-
+    enabled && kind == DesignButtonKind.Tonal -> hairline(colors, shape)
+    !enabled && kind != DesignButtonKind.Text -> border(1.dp, colors.scaffold.outline, shape)
     else -> this
 }
 
@@ -217,13 +204,6 @@ private fun contentColorFor(
     !enabled -> colors.scaffold.onSurfaceMuted
     kind == DesignButtonKind.Filled -> colors.scaffold.onAccent
     kind == DesignButtonKind.Brass -> colors.scaffold.brassInk
+    kind == DesignButtonKind.Text -> colors.scaffold.accent
     else -> colors.scaffold.onSurface
 }
-
-private val DesignButtonKind.isRaised: Boolean
-    get() = this == DesignButtonKind.Filled || this == DesignButtonKind.Brass
-
-private const val INERT_TINT = 0.28f
-
-private fun Color.darken(factor: Float = 0.72f) =
-    Color(red * factor, green * factor, blue * factor, alpha)

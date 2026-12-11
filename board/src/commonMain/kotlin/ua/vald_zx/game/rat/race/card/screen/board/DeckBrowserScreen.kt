@@ -34,6 +34,7 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -60,7 +61,7 @@ class DeckBrowserScreen(private val vm: BoardViewModel) : Screen {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Design.scaffold.background)
+                .auroraBackdrop(Design.colors)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
             Row(

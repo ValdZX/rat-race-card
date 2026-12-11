@@ -678,4 +678,10 @@
     <string name="rebirth_player">Переродитись</string>
     <string name="rebirth_player_confirm_title">Переродитись новим персонажем?</string>
     <string name="rebirth_player_confirm_body">Вашого поточного персонажа буде скинуто — ви зможете обрати нову професію й почати з нуля на цій дошці. Інші гравці продовжать гру.</string>
+    <string name="section_money">Гроші</string>
+    <string name="new_profession_card">Нова картка професії</string>
+    <string name="profession_card_hint">Перенесіть цифри зі своєї картки професії. Їх можна буде змінити пізніше.</string>
+    <string name="section_life">Життя</string>
+    <string name="income_and_expenses">Доходи та витрати</string>
+    <string name="actions_title">Дії</string>
 </resources>

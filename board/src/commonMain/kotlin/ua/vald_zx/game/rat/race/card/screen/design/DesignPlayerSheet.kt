@@ -74,7 +74,7 @@ fun DesignPlayerSheet(vm: BoardViewModel, scaffoldState: BottomSheetState) {
             .levelSheet(colors, DesignShapes.sheetTop)
             .clip(DesignShapes.sheetTop)
             .background(colors.scaffold.surface1)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.sheetTop)
+            .hairline(colors, DesignShapes.sheetTop)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -378,8 +378,8 @@ private fun PendingSalary(vm: BoardViewModel, player: Player) {
             .fillMaxWidth()
             .padding(top = 8.dp)
             .clip(DesignShapes.md)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.md)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -824,8 +824,8 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
         modifier = Modifier
             .fillMaxWidth()
             .clip(DesignShapes.lg)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.lg)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = {

@@ -56,6 +56,10 @@ import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.design.LocalDesignColors
 import ua.vald_zx.game.rat.race.card.design.toDesignColors
 import ua.vald_zx.game.rat.race.card.design.DesignShapes
+import ua.vald_zx.game.rat.race.card.design.accentBrush
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
+import ua.vald_zx.game.rat.race.card.design.levelCard
+import ua.vald_zx.game.rat.race.card.design.surfaceSheen
 import ua.vald_zx.game.rat.race.card.logic.BoardConnectionState
 import ua.vald_zx.game.rat.race.card.logic.BoardUiAction
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
@@ -1015,23 +1019,20 @@ private fun RainbowOuterCircleButton(
 
 @Composable
 fun BackSide() {
+    val colors = Design.colors
     Box(
         modifier = Modifier.fillMaxSize()
-            .shadow(30.dp, shape = RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF45465C))
-            .border(
-                width = 6.dp,
-                shape = RoundedCornerShape(16.dp),
-                brush = Brush.horizontalGradient(SkittlesRainbow)
-            )
+            .levelCard(colors, DesignShapes.xl)
+            .clip(DesignShapes.xl)
+            .background(colors.surfaceSheen)
+            .auroraBackdrop(colors)
+            .border(width = 3.dp, brush = colors.accentBrush, shape = DesignShapes.xl)
     ) {
         Image(
             painter = painterResource(Res.drawable.logo),
             contentDescription = null,
             modifier = Modifier.align(Alignment.Center)
         )
-
     }
 }
 

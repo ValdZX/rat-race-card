@@ -310,8 +310,8 @@ internal fun DesignPlayersPanel(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(DesignShapes.sm)
-                    .background(colors.scaffold.surface2)
-                    .border(1.dp, colors.scaffold.outline, DesignShapes.sm)
+                    .background(colors.surfaceSheen)
+                    .hairline(colors, DesignShapes.sm)
                     .clickableSingle(onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) {

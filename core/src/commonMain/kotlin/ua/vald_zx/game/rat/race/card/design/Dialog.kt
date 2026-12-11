@@ -1,13 +1,14 @@
 package ua.vald_zx.game.rat.race.card.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -36,11 +37,13 @@ fun DesignDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .levelCard(colors, DesignShapes.dialog)
                 .clip(DesignShapes.dialog)
                 .background(colors.scaffold.surface1)
-                .border(1.dp, colors.scaffold.outline, DesignShapes.dialog)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .background(colors.dialogSheen)
+                .hairline(colors, DesignShapes.dialog)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (title != null) {
                 Text(
@@ -57,7 +60,7 @@ fun DesignDialog(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -111,3 +114,9 @@ fun DesignMessageDialog(
         )
     }
 }
+
+private val DesignColors.dialogSheen: Brush
+    get() = Brush.verticalGradient(
+        listOf(scaffold.accent.copy(alpha = if (isDark) 0.07f else 0.04f), Color.Transparent),
+        endY = 260f,
+    )

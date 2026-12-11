@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
 
@@ -25,14 +26,13 @@ fun DesignToggleRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(DesignShapes.md)
-            .background(colors.scaffold.surface2)
-            .border(
-                width = if (checked) 1.5.dp else 1.dp,
-                color = if (checked) colors.scaffold.accentDim else colors.scaffold.outline,
-                shape = DesignShapes.md,
+            .background(colors.surfaceSheen)
+            .then(
+                if (checked) Modifier.border(1.dp, colors.scaffold.accent.copy(alpha = 0.55f), DesignShapes.md)
+                else Modifier.hairline(colors, DesignShapes.md)
             )
             .clickableSingle { onCheckedChange(!checked) }
-            .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -48,10 +48,10 @@ fun DesignToggleRow(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.scaffold.onAccent,
                 checkedTrackColor = colors.scaffold.accent,
-                checkedBorderColor = colors.scaffold.accentDim,
+                checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = colors.scaffold.onSurfaceMuted,
-                uncheckedTrackColor = colors.scaffold.surface3,
-                uncheckedBorderColor = colors.scaffold.outlineStrong,
+                uncheckedTrackColor = colors.trackSurface,
+                uncheckedBorderColor = colors.scaffold.outline,
             ),
         )
     }

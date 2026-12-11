@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
@@ -45,9 +46,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import ua.vald_zx.game.rat.race.card.design.Design
-import ua.vald_zx.game.rat.race.card.design.DesignShapes
 import ua.vald_zx.game.rat.race.card.design.AmountQuickOption
+import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.DesignButton
+import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
+import ua.vald_zx.game.rat.race.card.design.DesignChip
+import ua.vald_zx.game.rat.race.card.design.DesignIconButton
+import ua.vald_zx.game.rat.race.card.design.DesignShapes
+import ua.vald_zx.game.rat.race.card.design.fieldSurface
+import ua.vald_zx.game.rat.race.card.design.glow
+import ua.vald_zx.game.rat.race.card.design.hairline
+import ua.vald_zx.game.rat.race.card.design.pressScale
+import ua.vald_zx.game.rat.race.card.design.accentBrush
+import ua.vald_zx.game.rat.race.card.design.surfaceSheen
+import ua.vald_zx.game.rat.race.card.playUiTap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -64,37 +76,63 @@ import ua.vald_zx.game.rat.race.card.formatAmount
 @Composable
 fun Button(
     text: String,
-    containerColor: Color = ButtonDefaults.elevatedButtonColors().containerColor,
+    containerColor: Color = Color.Unspecified,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit
-) = ElevatedButton(
-    modifier = modifier
-        .padding(horizontal = 8.dp, vertical = 4.dp)
-        .widthIn(min = 240.dp),
-    onClick = onClick,
-    enabled = enabled,
-    content = {
-        Text(text)
-    },
-    colors = ButtonDefaults.elevatedButtonColors().copy(containerColor = containerColor)
-)
+) {
+    val colors = Design.colors
+    val interaction = remember { MutableInteractionSource() }
+    val tint = containerColor.takeIf { it.isSpecified }
+    Row(
+        modifier = modifier
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .widthIn(min = 240.dp)
+            .height(52.dp)
+            .pressScale(interaction, enabled)
+            .clip(DesignShapes.full)
+            .background(colors.surfaceSheen)
+            .optionalModifier(tint != null) {
+                background(Brush.horizontalGradient(listOf(tint!!.copy(alpha = 0.16f), Color.Transparent)))
+                    .border(1.dp, tint.copy(alpha = 0.45f), DesignShapes.full)
+            }
+            .optionalModifier(tint == null) { hairline(colors, DesignShapes.full) }
+            .clickableSingle(enabled = enabled, interactionSource = interaction) {
+                playUiTap()
+                onClick()
+            }
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        if (tint != null) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(tint))
+        }
+        Text(
+            text = text,
+            style = Design.type.subtitle,
+            color = if (enabled) colors.scaffold.onSurface else colors.scaffold.onSurfaceMuted,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
 
 @Composable
 fun TextButton(
     text: String,
-    containerColor: Color = ButtonDefaults.elevatedButtonColors().containerColor,
+    containerColor: Color = Color.Unspecified,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit
-) = TextButton(
+) = DesignButton(
+    text = text,
     modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-    onClick = onClick,
+    kind = DesignButtonKind.Text,
     enabled = enabled,
-    content = {
-        Text(text)
-    },
-    colors = ButtonDefaults.elevatedButtonColors().copy(containerColor = containerColor)
+    height = 40.dp,
+    padding = 14.dp,
+    onClick = onClick,
 )
 
 @Composable
@@ -102,51 +140,43 @@ fun RainbowButton(
     text: String,
     onClick: () -> Unit
 ) {
-    val currentFontSizePx = with(LocalDensity.current) { 50.dp.toPx() }
-    val currentFontSizeDoublePx = currentFontSizePx * 2
-
+    val colors = Design.colors
+    val sweepPx = with(LocalDensity.current) { 120.dp.toPx() }
     val infiniteTransition = rememberInfiniteTransition()
     val offset by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = currentFontSizeDoublePx,
-        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing))
+        targetValue = sweepPx * 2,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing))
     )
-    Button(
-        modifier = Modifier,
-        onClick = onClick,
-        content = {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .widthIn(min = 240.dp)
-                    .clip(CircleShape)
-                    .drawWithCache {
-                        val brush = Brush.linearGradient(
-                            SkittlesRainbow,
-                            start = Offset(offset, offset),
-                            end = Offset(offset + currentFontSizePx, offset + currentFontSizePx),
-                            tileMode = TileMode.Mirror
-                        )
-
-                        onDrawBehind {
-                            drawRect(
-                                brush = brush,
-                                blendMode = BlendMode.SrcIn
-                            )
-                        }
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = text,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+    val rainbow = Brush.linearGradient(
+        SkittlesRainbow,
+        start = Offset(offset, 0f),
+        end = Offset(offset + sweepPx, sweepPx / 3),
+        tileMode = TileMode.Mirror,
+    )
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .widthIn(min = 240.dp)
+            .height(56.dp)
+            .pressScale(interaction)
+            .glow(colors.scaffold.accentAlt, DesignShapes.full, strength = 0.7f)
+            .clip(DesignShapes.full)
+            .background(colors.surfaceSheen)
+            .border(2.dp, rainbow, DesignShapes.full)
+            .clickableSingle(interactionSource = interaction) {
+                playUiTap()
+                onClick()
             }
-        },
-        colors = ButtonDefaults.buttonColors().copy(containerColor = Color.Transparent)
-    )
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        SmoothRainbowText(
+            text,
+            style = Design.type.subtitle,
+        )
+    }
 }
 
 @Composable
@@ -156,7 +186,7 @@ fun DetailsField(
     color: Color = Color.Unspecified,
 ) {
     SDetailsField(name, value, color, modifier = Modifier.fillMaxWidth())
-    HorizontalDivider()
+    HorizontalDivider(color = Design.scaffold.outline)
 }
 
 @Composable
@@ -171,26 +201,93 @@ fun SDetailsField(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .padding(8.dp)
+            .padding(horizontal = 8.dp, vertical = 10.dp)
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.bodySmall,
-            color = nameColor,
+            style = Design.type.label,
+            color = nameColor.takeIf { it.isSpecified } ?: Design.scaffold.onSurfaceMuted,
         )
-        Column {
+        Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = value.formatAmount(),
-                style = MaterialTheme.typography.bodyMedium
+                style = Design.type.subtitle,
+                color = Design.scaffold.onSurface,
             )
             additionalValue.forEach { item ->
                 Text(
                     text = "+ ${item.formatAmount()}",
-                    style = MaterialTheme.typography.bodySmall
+                    style = Design.type.monoMeta,
+                    color = Design.scaffold.onSurfaceMuted,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun LedgerRow(
+    name: @Composable () -> Unit,
+    marker: Color,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = Design.colors
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .padding(vertical = 3.dp)
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .pressScale(interaction, onClick != null)
+            .clip(DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .background(Brush.horizontalGradient(listOf(marker.copy(alpha = if (colors.isDark) 0.12f else 0.08f), Color.Transparent)))
+            .hairline(colors, DesignShapes.lg)
+            .optionalModifier(onClick != null) {
+                clickable(interactionSource = interaction, indication = null) { onClick?.invoke() }
+            }
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(marker))
+        Box(Modifier.weight(1f)) { name() }
+        content()
+    }
+}
+
+@Composable
+private fun LedgerName(name: String) {
+    Text(
+        text = name,
+        style = Design.type.label,
+        color = Design.scaffold.onSurfaceMuted,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun LedgerValue(value: String, color: Color = Design.scaffold.onSurface, style: TextStyle = Design.type.amountMd) {
+    Text(
+        text = value.formatAmount(),
+        style = style,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+    )
+}
+
+@Composable
+private fun LedgerAction(icon: ImageVector, onClick: () -> Unit) {
+    DesignIconButton(
+        icon = icon,
+        contentDescription = "",
+        size = 40.dp,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -201,28 +298,11 @@ fun PositiveField(
     onClick: () -> Unit = {},
     deposit: (() -> Unit)? = null
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 8.dp)
-    ) {
-        Text(name, color = MaterialTheme.colorScheme.primary)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value.formatAmount(), fontSize = fontSize)
-            if (deposit != null) {
-                IconButton(
-                    onClick = deposit,
-                    content = {
-                        Icon(Images.Deposit, contentDescription = null)
-                    }
-                )
-            }
-        }
+    val tone = Design.semantic.positive
+    LedgerRow(name = { LedgerName(name) }, marker = tone.edge, onClick = onClick) {
+        LedgerValue(value)
+        if (deposit != null) LedgerAction(Images.Deposit, deposit)
     }
-    HorizontalDivider()
 }
 
 @Composable
@@ -232,18 +312,10 @@ fun FundsField(
     fontSize: TextUnit = 16.sp,
     onClick: () -> Unit
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(8.dp),
-    ) {
-        Text(name, color = AppTheme.colors.funds)
-        Text(value.formatAmount(), fontSize = fontSize)
+    LedgerRow(name = { LedgerName(name) }, marker = Design.semantic.funds.edge, onClick = onClick) {
+        LedgerValue(value)
+        Spacer(Modifier.width(8.dp))
     }
-    HorizontalDivider()
 }
 
 @Composable
@@ -252,28 +324,11 @@ fun NegativeField(
     onClick: () -> Unit = {},
     repay: (() -> Unit)? = null
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 8.dp)
-    ) {
-        Text(name, color = MaterialTheme.colorScheme.tertiary)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value.formatAmount(), fontSize = fontSize)
-            if (repay != null) {
-                IconButton(
-                    onClick = repay,
-                    content = {
-                        Icon(Images.Repay, contentDescription = null)
-                    }
-                )
-            }
-        }
+    val tone = Design.semantic.negative
+    LedgerRow(name = { LedgerName(name) }, marker = tone.edge, onClick = onClick) {
+        LedgerValue(value, color = tone.edge)
+        if (repay != null) LedgerAction(Images.Repay, repay)
     }
-    HorizontalDivider()
 }
 
 @Composable
@@ -286,59 +341,38 @@ fun CashFlowField(
     onClick: (() -> Unit)? = null,
     salary: (() -> Unit)? = null
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .run {
-                if (onClick != null) {
-                    clickable(onClick = onClick)
-                } else this
-            }
-            .padding(start = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val semantic = Design.semantic
+    LedgerRow(
+        name = {
+            SmoothRainbowText(
+                name,
+                rainbow = rainbow,
+                style = Design.type.subtitle,
+            )
+        },
+        marker = Design.scaffold.accent,
+        onClick = onClick,
     ) {
-        SmoothRainbowText(
-            name,
-            rainbow = rainbow,
-            style = LocalTextStyle.current.copy(fontSize = fontSize),
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(end = 8.dp).weight(1f),
-            horizontalArrangement = Arrangement.End
-        ) {
-            Text(value.formatAmount(), fontSize = fontSize)
-            Column(modifier = Modifier.padding(start = 16.dp)) {
-                lastCashFlows.forEach { diffs ->
-                    val total = if (diffs > 0) {
-                        "+${diffs}"
-                    } else {
-                        diffs.toString()
-                    }
-                    Text(
-                        text = total,
-                        style = LocalTextStyle.current.copy(fontSize = 10.sp),
-                        color = if (diffs > 0) {
-                            AppTheme.colors.cash
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                        lineHeight = 10.sp
-                    )
-                }
-            }
-            if (salary != null) {
-                IconButton(
-                    onClick = salary,
-                    content = {
-                        Icon(Images.Salary, contentDescription = null)
-                    }
-                )
-            }
+        val isNegative = (value.toLongOrNull() ?: 0L) < 0
+        LedgerValue(value, color = if (isNegative) semantic.negative.edge else Design.scaffold.accent)
+        RecentDiffs(lastCashFlows, semantic.cash.edge, semantic.negative.edge)
+        if (salary != null) LedgerAction(Images.Salary, salary)
+    }
+}
+
+@Composable
+fun RecentDiffs(diffs: List<Long>, positive: Color, negative: Color) {
+    if (diffs.isEmpty()) return
+    Column(horizontalAlignment = Alignment.End) {
+        diffs.forEach { diff ->
+            Text(
+                text = if (diff > 0) "+$diff" else diff.toString(),
+                style = Design.type.monoMeta,
+                color = if (diff > 0) positive else negative,
+                lineHeight = 12.sp,
+            )
         }
     }
-    HorizontalDivider()
 }
 
 @Composable
@@ -349,36 +383,12 @@ fun BalanceField(
     add: (() -> Unit)? = null,
     sub: (() -> Unit)? = null,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 8.dp)
-    ) {
-        Text(name, color = AppTheme.colors.cash)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (sub != null) {
-                IconButton(
-                    onClick = sub,
-                    content = {
-                        Icon(Images.Substract, contentDescription = null)
-                    }
-                )
-            }
-            Text(value.formatAmount(), fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
-            if (add != null) {
-                IconButton(
-                    onClick = add,
-                    content = {
-                        Icon(Images.Add, contentDescription = null)
-                    }
-                )
-            }
-        }
+    val tone = Design.semantic.cash
+    LedgerRow(name = { LedgerName(name) }, marker = tone.edge, onClick = onClick) {
+        if (sub != null) LedgerAction(Images.Substract, sub)
+        LedgerValue(value, color = tone.edge, style = Design.type.amountLg)
+        if (add != null) LedgerAction(Images.Add, add)
     }
-    HorizontalDivider()
 }
 
 @Composable
@@ -389,13 +399,27 @@ fun NumberTextField(
     quickOptions: List<AmountQuickOption> = emptyList(),
 ) {
     val focusManager = LocalFocusManager.current
+    val colors = Design.colors
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth().onFocusSelectAll(input),
             label = { Text(inputLabel) },
+            shape = DesignShapes.md,
+            textStyle = Design.type.amountMd,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.scaffold.accent,
+                unfocusedBorderColor = colors.scaffold.outline,
+                focusedContainerColor = colors.scaffold.surface2,
+                unfocusedContainerColor = colors.fieldSurface,
+                focusedLabelColor = colors.scaffold.accent,
+                unfocusedLabelColor = colors.scaffold.onSurfaceMuted,
+                cursorColor = colors.scaffold.accent,
+                focusedTextColor = colors.scaffold.onSurface,
+                unfocusedTextColor = colors.scaffold.onSurface,
+            ),
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Next,
                 keyboardType = KeyboardType.Number
@@ -414,13 +438,13 @@ fun NumberTextField(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 visibleOptions.forEach { option ->
-                    OutlinedButton(
+                    DesignChip(
+                        text = option.label,
+                        selected = input.value.text == option.amount.toString(),
                         onClick = {
                             input.value = input.value.copy(text = option.amount.toString())
                         },
-                    ) {
-                        Text(option.label, maxLines = 1)
-                    }
+                    )
                 }
             }
         }
@@ -576,15 +600,12 @@ fun ExtendedButton(
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier,
-    shape: Shape = ButtonDefaults.elevatedShape,
-    colors: ButtonColors = ButtonDefaults.elevatedButtonColors(),
-    shadowElevation: Dp = 1.dp,
-    border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 22.dp),
     content: @Composable RowScope.() -> Unit
 ) {
+    val colors = Design.colors
     var target by remember { mutableStateOf(0f) }
-    val width by animateFloatAsState(
+    val progress by animateFloatAsState(
         target,
         animationSpec = tween(
             durationMillis = 600,
@@ -598,9 +619,13 @@ fun ExtendedButton(
         }
     )
     val interactionSource = remember { MutableInteractionSource() }
-    Surface(
+    Box(
         modifier = modifier
-            .height(intrinsicSize = IntrinsicSize.Min)
+            .height(52.dp)
+            .pressScale(interactionSource)
+            .glow(colors.scaffold.accent, DesignShapes.full)
+            .clip(DesignShapes.full)
+            .background(colors.accentBrush)
             .pointerInput(Unit) {
                 coroutineScope {
                     var startJob: Job
@@ -627,24 +652,14 @@ fun ExtendedButton(
                     }
                 }
             },
-        shape = shape,
-        border = border,
-        shadowElevation = shadowElevation,
-        color = colors.containerColor,
-        contentColor = colors.contentColor,
     ) {
         Box(
-            Modifier.indication(
-                interactionSource,
-                ripple(color = MaterialTheme.colorScheme.primary)
-            )
-        ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(width)
-                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
-            )
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(progress)
+                .background(colors.scaffold.brass.copy(alpha = 0.55f))
+        )
+        CompositionLocalProvider(LocalContentColor provides colors.scaffold.onAccent) {
             Row(
                 modifier = Modifier.padding(contentPadding).align(Alignment.Center),
                 horizontalArrangement = Arrangement.Center,

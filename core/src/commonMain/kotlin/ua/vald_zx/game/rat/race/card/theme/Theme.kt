@@ -3,12 +3,14 @@ package ua.vald_zx.game.rat.race.card.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.DynamicMaterialTheme
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicMaterialThemeState
 import ua.vald_zx.game.rat.race.card.currentDesignPalette
 import ua.vald_zx.game.rat.race.card.design.LocalDesignColors
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.design.LocalDesignTypography
 import ua.vald_zx.game.rat.race.card.design.designColorsFor
 import ua.vald_zx.game.rat.race.card.design.designTypography
@@ -54,7 +56,8 @@ fun AppTheme(
             animate = true,
             content = {
                 Surface(
-                    color = designColors.scaffold.background,
+                    modifier = Modifier.auroraBackdrop(designColors),
+                    color = Color.Transparent,
                     contentColor = designColors.scaffold.onSurface,
                     content = content,
                 )

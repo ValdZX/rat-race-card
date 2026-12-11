@@ -34,8 +34,8 @@ internal fun AssetRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(DesignShapes.md)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.md),
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

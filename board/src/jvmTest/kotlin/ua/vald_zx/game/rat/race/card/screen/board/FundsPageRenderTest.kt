@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import ua.vald_zx.game.rat.race.card.theme.AppTheme
 import ua.vald_zx.game.rat.race.card.screen.board.page.FundsPage
 import ua.vald_zx.game.rat.race.card.shared.Fund
 import ua.vald_zx.game.rat.race.card.shared.Player
@@ -36,7 +37,7 @@ class FundsPageRenderTest {
     @Test
     fun showsEveryFundWithItsRateAndTotal() = runComposeUiTest {
         setContent {
-            MaterialTheme {
+            AppTheme(forceDark = true) {
                 Box(
                     Modifier.size(360.dp, 320.dp)
                         .background(MaterialTheme.colorScheme.background)
@@ -61,7 +62,7 @@ class FundsPageRenderTest {
     @Test
     fun rendersWithoutTotalWhenThereAreNoFunds() = runComposeUiTest {
         setContent {
-            MaterialTheme {
+            AppTheme(forceDark = true) {
                 Box(Modifier.size(360.dp, 320.dp).testTag("page")) {
                     FundsPage(player())
                 }

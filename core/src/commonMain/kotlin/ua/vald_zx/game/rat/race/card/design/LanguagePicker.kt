@@ -1,6 +1,7 @@
 package ua.vald_zx.game.rat.race.card.design
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import ua.vald_zx.game.rat.race.card.AppLanguage
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
+import ua.vald_zx.game.rat.race.card.components.optionalModifier
 
 @Composable
 fun DesignLanguagePicker(
@@ -31,9 +33,9 @@ fun DesignLanguagePicker(
     val colors = Design.colors
     Row(
         modifier = modifier
-            .plinth(colors.scaffold.outlineStrong, 3.dp, DesignShapes.full)
             .clip(DesignShapes.full)
-            .background(colors.scaffold.surface2)
+            .background(colors.trackSurface)
+            .levelBed(colors, DesignShapes.full)
             .border(1.dp, colors.scaffold.outline, DesignShapes.full)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -56,10 +58,10 @@ private fun LanguageOption(
     onClick: () -> Unit,
 ) {
     val colors = Design.colors
-    val fill by animateColorAsState(
-        targetValue = if (selected) colors.scaffold.accent else Color.Transparent,
-        animationSpec = tween(160),
-        label = "LanguageFill",
+    val selection by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(180),
+        label = "LanguageSelection",
     )
     val ink by animateColorAsState(
         targetValue = if (selected) colors.scaffold.onAccent else colors.scaffold.onSurfaceMuted,
@@ -68,8 +70,9 @@ private fun LanguageOption(
     )
     Row(
         modifier = Modifier
+            .optionalModifier(selected) { glow(colors.scaffold.accent, DesignShapes.full, strength = 0.7f) }
             .clip(DesignShapes.full)
-            .background(fill)
+            .background(colors.accentBrush, alpha = selection)
             .clickableSingle(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),

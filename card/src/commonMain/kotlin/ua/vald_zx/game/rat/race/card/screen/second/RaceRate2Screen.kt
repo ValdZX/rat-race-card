@@ -1,56 +1,70 @@
 package ua.vald_zx.game.rat.race.card.screen.second
 
-import ua.vald_zx.game.rat.race.card.AppRoute
-import ua.vald_zx.game.rat.race.card.RoutedScreen
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import ua.vald_zx.game.rat.race.card.AppRoute
+import ua.vald_zx.game.rat.race.card.RoutedScreen
 import ua.vald_zx.game.rat.race.card.beans.Business
 import ua.vald_zx.game.rat.race.card.components.*
 import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.DesignButton
+import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
+import ua.vald_zx.game.rat.race.card.design.DesignCard
 import ua.vald_zx.game.rat.race.card.design.DesignIconButton
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
+import ua.vald_zx.game.rat.race.card.design.DesignMetric
 import ua.vald_zx.game.rat.race.card.design.DesignShapes
-import ua.vald_zx.game.rat.race.card.design.plinth
+import ua.vald_zx.game.rat.race.card.design.DesignTabs
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
+import ua.vald_zx.game.rat.race.card.design.formatSigned
+import ua.vald_zx.game.rat.race.card.design.hairline
+import ua.vald_zx.game.rat.race.card.design.levelCard
+import ua.vald_zx.game.rat.race.card.design.pressScale
+import ua.vald_zx.game.rat.race.card.design.surfaceSheen
+import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardAction
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardAction.ExtendBusiness
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardSideEffect
+import ua.vald_zx.game.rat.race.card.logic.RatRace2CardState
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardStore
 import ua.vald_zx.game.rat.race.card.logic.total
 import ua.vald_zx.game.rat.race.card.playCoin
 import ua.vald_zx.game.rat.race.card.resource.Images
+import ua.vald_zx.game.rat.race.card.resource.images.Add
 import ua.vald_zx.game.rat.race.card.resource.images.Menu
 import ua.vald_zx.game.rat.race.card.resource.images.Rat
 import ua.vald_zx.game.rat.race.card.resource.images.Settings
+import ua.vald_zx.game.rat.race.card.resource.images.Substract
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.second.page.*
-import ua.vald_zx.game.rat.race.card.splitDecimal
-import ua.vald_zx.game.rat.race.card.theme.AppTheme
 import ua.vald_zx.game.rat.race.card.tts
 import ua.vald_zx.game.rat.race.card.ttsIsUkraineSupported
-import ua.vald_zx.game.rat.race.card.formatAmount
 
 class RaceRate2Screen : Screen, RoutedScreen {
 
@@ -65,176 +79,74 @@ class RaceRate2Screen : Screen, RoutedScreen {
         val raceRate2store = koinInject<RatRace2CardStore>()
         val state by raceRate2store.observeState().collectAsState()
         val navigator = LocalNavigator.current
-        BottomSheetNavigator {
+        DesignBottomSheetNavigator {
             val bottomSheetNavigator = LocalBottomSheetNavigator.current
             val colors = Design.colors
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.scaffold.background)
+                    .auroraBackdrop(colors)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                DesignIconButton(
-                    icon = Images.Menu,
-                    contentDescription = "Menu",
-                    size = 40.dp,
-                    modifier = Modifier.align(Alignment.TopStart),
-                    onClick = { bottomSheetNavigator.show(AllActionsScreen()) },
+                CardTopBar(
+                    title = state.status(),
+                    subtitle = state.playerCard.name,
+                    connected = state.room.isNotEmpty(),
+                    onMenu = { bottomSheetNavigator.show(AllActionsScreen()) },
+                    onPlayers = { bottomSheetNavigator.show(PlayersScreen()) },
+                    onSettings = { navigator?.push(SettingsScreen()) },
                 )
-                DesignIconButton(
-                    icon = Images.Settings,
-                    contentDescription = "Settings",
-                    size = 40.dp,
-                    modifier = Modifier.align(Alignment.TopEnd),
-                    onClick = { navigator?.push(SettingsScreen()) },
+                HeroCard(
+                    total = state.total(),
+                    recentTotals = state.lastTotals,
+                    cashFlow = state.cashFlow(),
+                    recentCashFlows = state.lastCashFlows,
+                    onOpenStatistics = {
+                        if (raceRate2store.statistics != null) {
+                            bottomSheetNavigator.show(StatisticsScreen())
+                        }
+                    },
+                    onReceiveIncome = { raceRate2store.dispatch(RatRace2CardAction.GetSalary) },
                 )
-                Column(
-                    modifier = Modifier.padding(top = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = state.status(),
-                            maxLines = 2,
-                            style = Design.type.title,
-                            color = colors.scaffold.onSurface,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        IconButton(
-                            onClick = { bottomSheetNavigator.show(PlayersScreen()) },
-                            content = {
-                                Icon(
-                                    Images.Rat,
-                                    contentDescription = null,
-                                    tint = if (state.room.isNotEmpty()) colors.semantic.cash.edge else colors.semantic.negative.edge,
-                                )
-                            },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .padding(vertical = 8.dp)
-                            .plinth(colors.scaffold.outlineStrong, 3.dp, DesignShapes.md)
-                            .clip(DesignShapes.md)
-                            .background(colors.scaffold.surface2)
-                            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
-                            .clickable {
-                                if (raceRate2store.statistics != null) {
-                                    bottomSheetNavigator.show(StatisticsScreen())
-                                }
-                            }
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = state.total().formatAmount(),
-                            style = Design.type.amountLg,
-                            color = colors.scaffold.brass,
-                        )
-                        if (state.lastTotals.isNotEmpty()) {
-                            Column(modifier = Modifier.padding(start = 14.dp)) {
-                                state.lastTotals.forEach { totalDiff ->
-                                    val total = if (totalDiff > 0) "+$totalDiff" else totalDiff.toString()
-                                    Text(
-                                        text = total,
-                                        style = Design.type.monoMeta,
-                                        color = if (totalDiff > 0) {
-                                            colors.semantic.cash.edge
-                                        } else {
-                                            colors.semantic.negative.edge
-                                        },
-                                        lineHeight = 12.sp,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    CashFlowField(
-                        name = "Cash Flow",
-                        lastCashFlows = state.lastCashFlows,
-                        value = "${state.cashFlow()}",
-                        onClick = { raceRate2store.dispatch(RatRace2CardAction.GetSalary) },
-                        salary = { raceRate2store.dispatch(RatRace2CardAction.GetSalary) })
-                    BalanceField(
-                        name = stringResource(Res.string.cash),
-                        value = state.cash.formatAmount(),
-                        add = { bottomSheetNavigator.show(SideProfitScreen()) },
-                        sub = { bottomSheetNavigator.show(SideExpensesScreen()) },
-                        onClick = { bottomSheetNavigator.show(CashActionsScreen()) },
-                    )
-                    PositiveField(
-                        name = stringResource(Res.string.deposit),
-                        value = state.deposit.formatAmount(),
-                        onClick = { bottomSheetNavigator.show(DepositActionsScreen()) },
-                        deposit = { bottomSheetNavigator.show(ToDepositScreen()) },
-                    )
-                    NegativeField(
-                        name = stringResource(Res.string.loan),
-                        value = state.loan.formatAmount(),
-                        onClick = { bottomSheetNavigator.show(LoanActionsScreen()) },
-                        repay = {
-                            if (state.loan > 0) {
-                                bottomSheetNavigator.show(RepayCreditScreen())
-                            }
-                        },
-                    )
-                    if (state.config.hasFunds) {
-                        FundsField(
-                            name = stringResource(Res.string.funds),
-                            value = state.fundAmount().formatAmount()
-                        ) {
-                            bottomSheetNavigator.show(BuyFundScreen())
-                        }
-                    }
-                    val coroutineScope = rememberCoroutineScope()
-                    val titles = mutableListOf(
-                        stringResource(Res.string.status),
-                        stringResource(Res.string.business),
-                        stringResource(Res.string.shares),
-                        stringResource(Res.string.land)
-                    )
-                    if (state.config.hasFunds) {
-                        titles += stringResource(Res.string.funds)
-                    }
-                    val pagerState = rememberPagerState(pageCount = { titles.size })
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = pagerState.currentPage,
-                        edgePadding = 0.dp,
-                        minTabWidth = 0.dp,
-                        containerColor = Color.Transparent,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).wrapContentWidth(),
-                    ) {
-                        titles.forEachIndexed { index, title ->
-                            Tab(
-                                selected = pagerState.currentPage == index,
-                                onClick = {
-                                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                                },
-                                text = {
-                                    Text(
-                                        text = title,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                    }
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                    ) { page ->
-                        when (page) {
-                            0 -> StatePage(state)
-                            1 -> BusinessListPage(state)
-                            2 -> SharesPage(state)
-                            3 -> LandListPage(state)
-                            4 -> FundsPage(state)
-                        }
+                BalanceBoard(
+                    state = state,
+                    onCash = { bottomSheetNavigator.show(CashActionsScreen()) },
+                    onAddCash = { bottomSheetNavigator.show(SideProfitScreen()) },
+                    onSubtractCash = { bottomSheetNavigator.show(SideExpensesScreen()) },
+                    onDeposit = { bottomSheetNavigator.show(DepositActionsScreen()) },
+                    onLoan = { bottomSheetNavigator.show(LoanActionsScreen()) },
+                    onFunds = { bottomSheetNavigator.show(BuyFundScreen()) },
+                )
+                val coroutineScope = rememberCoroutineScope()
+                val titles = mutableListOf(
+                    stringResource(Res.string.status),
+                    stringResource(Res.string.business),
+                    stringResource(Res.string.shares),
+                    stringResource(Res.string.land)
+                )
+                if (state.config.hasFunds) {
+                    titles += stringResource(Res.string.funds)
+                }
+                val pagerState = rememberPagerState(pageCount = { titles.size })
+                DesignTabs(
+                    titles = titles,
+                    selected = pagerState.currentPage,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    onSelect = { index -> coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    pageSpacing = 16.dp,
+                ) { page ->
+                    when (page) {
+                        0 -> StatePage(state)
+                        1 -> BusinessListPage(state)
+                        2 -> SharesPage(state)
+                        3 -> LandListPage(state)
+                        4 -> FundsPage(state)
                     }
                 }
             }
@@ -440,6 +352,203 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     confirmLabel = stringResource(Res.string.ok),
                     onConfirm = { receivedCashDialog = 0 },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardTopBar(
+    title: String,
+    subtitle: String,
+    connected: Boolean,
+    onMenu: () -> Unit,
+    onPlayers: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val colors = Design.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        DesignIconButton(icon = Images.Menu, contentDescription = "Menu", size = 44.dp, onClick = onMenu)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = Design.type.title,
+                color = colors.scaffold.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = Design.type.label,
+                    color = colors.scaffold.onSurfaceMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        DesignIconButton(
+            icon = Images.Rat,
+            contentDescription = "Players",
+            size = 44.dp,
+            tint = if (connected) colors.semantic.cash.edge else colors.scaffold.onSurfaceMuted,
+            onClick = onPlayers,
+        )
+        DesignIconButton(icon = Images.Settings, contentDescription = "Settings", size = 44.dp, onClick = onSettings)
+    }
+}
+
+@Composable
+private fun HeroCard(
+    total: Long,
+    recentTotals: List<Long>,
+    cashFlow: Long,
+    recentCashFlows: List<Long>,
+    onOpenStatistics: () -> Unit,
+    onReceiveIncome: () -> Unit,
+) {
+    val colors = Design.colors
+    val semantic = Design.semantic
+    val interaction = remember { MutableInteractionSource() }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .levelCard(colors, DesignShapes.xl)
+            .clip(DesignShapes.xl)
+            .background(colors.surfaceSheen)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        colors.scaffold.brass.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
+                        colors.scaffold.accentAlt.copy(alpha = if (colors.isDark) 0.08f else 0.05f),
+                    )
+                )
+            )
+            .hairline(colors, DesignShapes.xl),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pressScale(interaction)
+                .clickable(interactionSource = interaction, indication = null, onClick = onOpenStatistics)
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(Res.string.total_assets),
+                    style = Design.type.label,
+                    color = colors.scaffold.onSurfaceMuted,
+                )
+                Text(
+                    text = total.formatAmount(),
+                    style = Design.type.amountXl,
+                    color = colors.scaffold.brass,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            RecentDiffs(recentTotals, semantic.cash.edge, semantic.negative.edge)
+        }
+        HorizontalDivider(color = colors.scaffold.outline, modifier = Modifier.padding(horizontal = 20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DesignMetric(
+                label = stringResource(Res.string.cash_flow),
+                value = cashFlow.formatSigned(),
+                valueColor = if (cashFlow < 0) semantic.negative.edge else colors.scaffold.accent,
+                valueStyle = Design.type.amountMd,
+            )
+            RecentDiffs(recentCashFlows, semantic.cash.edge, semantic.negative.edge)
+            Spacer(Modifier.weight(1f))
+            DesignButton(
+                text = stringResource(Res.string.receive_income),
+                kind = DesignButtonKind.Brass,
+                height = 44.dp,
+                fontSize = 14.sp,
+                padding = 18.dp,
+                onClick = onReceiveIncome,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BalanceBoard(
+    state: RatRace2CardState,
+    onCash: () -> Unit,
+    onAddCash: () -> Unit,
+    onSubtractCash: () -> Unit,
+    onDeposit: () -> Unit,
+    onLoan: () -> Unit,
+    onFunds: () -> Unit,
+) {
+    val semantic = Design.semantic
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BalanceTile(
+            label = stringResource(Res.string.cash),
+            amount = state.cash,
+            tone = semantic.cash.edge,
+            amountStyle = Design.type.amountLg,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onCash,
+        ) {
+            DesignIconButton(icon = Images.Substract, contentDescription = "", size = 40.dp, onClick = onSubtractCash)
+            DesignIconButton(icon = Images.Add, contentDescription = "", size = 40.dp, onClick = onAddCash)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val tileModifier = Modifier.weight(1f).fillMaxHeight()
+            BalanceTile(stringResource(Res.string.deposit), state.deposit, semantic.positive.edge, tileModifier, onClick = onDeposit)
+            BalanceTile(stringResource(Res.string.loan), state.loan, semantic.negative.edge, tileModifier, onClick = onLoan)
+            if (state.config.hasFunds) {
+                BalanceTile(stringResource(Res.string.funds), state.fundAmount(), semantic.funds.edge, tileModifier, onClick = onFunds)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BalanceTile(
+    label: String,
+    amount: Long,
+    tone: Color,
+    modifier: Modifier = Modifier,
+    amountStyle: TextStyle = Design.type.amountMd,
+    onClick: () -> Unit,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    DesignCard(
+        modifier = modifier,
+        tone = tone,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(6.dp).clip(DesignShapes.full).background(tone))
+                    Text(label, style = Design.type.label, color = Design.scaffold.onSurfaceMuted, maxLines = 1)
+                }
+                BasicText(
+                    text = amount.formatAmount(),
+                    style = amountStyle.copy(color = tone),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = amountStyle.fontSize),
+                )
+            }
+            if (actions != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
             }
         }
     }

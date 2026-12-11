@@ -4,13 +4,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 object DesignRadius {
-    val cell = 6.dp
+    val cell = 7.dp
     val xs = 10.dp
-    val sm = 12.dp
-    val md = 16.dp
-    val lg = 20.dp
-    val xl = 22.dp
-    val sheet = 28.dp
+    val sm = 14.dp
+    val md = 18.dp
+    val lg = 24.dp
+    val xl = 28.dp
+    val sheet = 32.dp
 }
 
 object DesignShapes {

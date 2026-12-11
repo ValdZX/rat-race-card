@@ -13,6 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -110,22 +113,22 @@ fun DesignPlaceCell(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .optionalModifier(waitingAmount != null) { plinth(colors.scaffold.brass, 3.dp, shape) }
+            .optionalModifier(waitingAmount != null) { glow(colors.scaffold.brass, shape) }
             .optionalModifier(!engraved && !compact) { levelTile(tone.edge, shape) }
             .clip(shape)
-            .optionalModifier(!engraved) { background(tone.fill) }
+            .optionalModifier(!engraved) { background(tone.tileSheen) }
             .optionalModifier(engraved) {
-                drawBehind { drawHatch(colors.scaffold.outlineStrong) }
+                background(colors.scaffold.onSurface.copy(alpha = GHOST_FILL_ALPHA))
             }
             .border(
                 width = when {
                     waitingAmount != null -> 2.dp
-                    engraved -> 1.25.dp
+                    engraved -> 1.dp
                     else -> 1.dp
                 },
                 color = when {
                     waitingAmount != null -> colors.scaffold.brass
-                    engraved -> colors.scaffold.outlineStrong
+                    engraved -> colors.scaffold.outline
                     else -> tone.edge
                 },
                 shape = shape,
@@ -279,23 +282,6 @@ private fun WaitingToken(amount: Long, textScale: Float, modifier: Modifier = Mo
 internal fun waitingAmountLabel(amount: Long): String =
     if (amount >= 0) "+${amount.formatAmount()}" else "−${(-amount).formatAmount()}"
 
-private fun DrawScope.drawHatch(color: Color) {
-    val step = 7.dp.toPx()
-    clipRect {
-        var x = -size.height
-        while (x < size.width + size.height) {
-            drawLine(
-                color = color,
-                start = Offset(x, size.height),
-                end = Offset(x + size.height, 0f),
-                strokeWidth = 1f,
-                alpha = 0.35f,
-            )
-            x += step
-        }
-    }
-}
-
 private class CellShape(private val family: CellFamily) : Shape {
     override fun createOutline(
         size: Size,
@@ -347,3 +333,9 @@ internal fun expandedLabelStyle(scale: Float = 1f) = Design.type.cellSm.scaleFor
     letterSpacing = 0.sp,
     textAlign = TextAlign.Center,
 )
+
+private val SemanticTone.tileSheen: Brush
+    get() = Brush.verticalGradient(listOf(lerp(fill, Color.White, TILE_SHEEN), fill))
+
+private const val TILE_SHEEN = 0.16f
+private const val GHOST_FILL_ALPHA = 0.04f

@@ -33,6 +33,7 @@ import ua.vald_zx.game.rat.race.card.components.GenderOptionStyle
 import ua.vald_zx.game.rat.race.card.components.MaleShape
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
+import ua.vald_zx.game.rat.race.card.components.optionalModifier
 import ua.vald_zx.game.rat.race.card.design.*
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.resource.Images
@@ -70,7 +71,7 @@ fun DesignBoardGenerationContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.scaffold.background)
+            .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -263,7 +264,7 @@ fun DesignInitPlayerContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.scaffold.background)
+            .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -326,7 +327,7 @@ private fun PlayerPreview(color: Color, playerName: String, gender: Gender) {
             .levelCard(colors, DesignShapes.lg)
             .clip(DesignShapes.lg)
             .background(colors.scaffold.surface1)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .hairline(colors, DesignShapes.lg)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -334,7 +335,7 @@ private fun PlayerPreview(color: Color, playerName: String, gender: Gender) {
         Box(
             modifier = Modifier
                 .size(72.dp)
-                .plinth(colors.scaffold.outlineStrong, 4.dp, DesignShapes.full)
+                .levelCard(colors, DesignShapes.full)
                 .clip(DesignShapes.full)
                 .background(color)
                 .border(3.dp, colors.scaffold.onSurface, DesignShapes.full),
@@ -399,7 +400,7 @@ private fun ColorSwatch(color: Long, selected: Boolean, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(diameter)
-                .plinth(colors.scaffold.outlineStrong, if (selected) 3.dp else 2.dp, DesignShapes.full)
+                .optionalModifier(selected) { glow(Color(color), DesignShapes.full) }
                 .clip(DesignShapes.full)
                 .background(Color(color))
                 .border(
@@ -445,15 +446,11 @@ private fun GenderTile(
     val colors = Design.colors
     Box(
         modifier = modifier
-            .plinth(
-                color = if (selected) colors.scaffold.accentDim else colors.scaffold.outline,
-                depth = if (selected) 4.dp else 2.dp,
-                shape = DesignShapes.lg,
-            )
+            .optionalModifier(selected) { glow(colors.scaffold.accent, DesignShapes.lg, strength = 0.6f) }
             .clip(DesignShapes.lg)
-            .background(if (selected) colors.scaffold.surface3 else colors.scaffold.surface2)
+            .background(if (selected) colors.scaffold.accent.copy(alpha = if (colors.isDark) 0.14f else 0.08f) else colors.scaffold.surface2)
             .border(
-                width = if (selected) 2.dp else 1.dp,
+                width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) colors.scaffold.accent else colors.scaffold.outline,
                 shape = DesignShapes.lg,
             )
@@ -497,7 +494,7 @@ fun DesignProfessionContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.scaffold.background)
+            .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -534,7 +531,7 @@ private fun ProfessionHeader(card: ProfessionCard, cashFlow: Long) {
             .levelCard(colors, DesignShapes.lg)
             .clip(DesignShapes.lg)
             .background(colors.scaffold.surface1)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .hairline(colors, DesignShapes.lg)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -585,8 +582,8 @@ private fun ExpenseRow(label: String, amount: Long) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(DesignShapes.sm)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.sm)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.sm)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

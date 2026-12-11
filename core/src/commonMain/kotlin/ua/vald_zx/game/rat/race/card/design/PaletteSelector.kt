@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -57,15 +58,18 @@ fun DesignPaletteSelector(modifier: Modifier = Modifier) {
         ) {
             DesignPalette.entries.forEach { palette ->
                 val isSelected = palette == selected
-                val swatch = palette.swatchColor(colors.isDark)
+                val swatch = palette.scaffold(colors.isDark)
                 Row(
                     modifier = Modifier
-                        .clip(DesignShapes.sm)
-                        .background(if (isSelected) colors.scaffold.accent else colors.scaffold.surface2)
+                        .clip(DesignShapes.full)
+                        .background(
+                            if (isSelected) colors.scaffold.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f)
+                            else colors.scaffold.surface3
+                        )
                         .border(
                             width = 1.dp,
                             color = if (isSelected) colors.scaffold.accent else colors.scaffold.outline,
-                            shape = DesignShapes.sm,
+                            shape = DesignShapes.full,
                         )
                         .clickableSingle {
                             currentDesignPalette.value = palette
@@ -76,21 +80,20 @@ fun DesignPaletteSelector(modifier: Modifier = Modifier) {
                                 }
                             }
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(12.dp)
+                            .size(20.dp)
                             .clip(DesignShapes.full)
-                            .background(if (isSelected) colors.scaffold.onAccent else swatch)
-                            .border(1.dp, colors.scaffold.outlineStrong, DesignShapes.full)
+                            .background(Brush.linearGradient(listOf(swatch.accent, swatch.accentAlt)))
                     )
                     Text(
                         text = palette.localizedName(),
                         style = Design.type.label,
-                        color = if (isSelected) colors.scaffold.onAccent else colors.scaffold.onSurface,
+                        color = if (isSelected) colors.scaffold.accent else colors.scaffold.onSurface,
                     )
                 }
             }
@@ -108,9 +111,9 @@ fun DesignPaletteCycleButton(
     Box(
         modifier = modifier
             .size(size)
-            .clip(DesignShapes.sm)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outlineStrong, DesignShapes.sm)
+            .clip(DesignShapes.full)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.full)
             .clickableSingle {
                 val next = currentDesignPalette.value.next()
                 currentDesignPalette.value = next
@@ -127,7 +130,7 @@ fun DesignPaletteCycleButton(
             imageVector = Icons.Rounded.Palette,
             contentDescription = stringResource(Res.string.design_palette),
             tint = colors.scaffold.accent,
-            modifier = Modifier.size(size * 0.56f),
+            modifier = Modifier.size(size * 0.52f),
         )
     }
 }

@@ -39,21 +39,22 @@ fun GeneratedWorldStyle.toScaffold(isDark: Boolean): ScaffoldColors? {
             onSurface = lerp(Color(0xFFF4F6FA), rawSurface, 0.06f),
             onSurfaceMuted = lerp(Color(0xFF9EA8B8), rawSurface, 0.16f),
             accent = accent,
+            accentAlt = accent.rotateHue(AURORA_HUE_SHIFT),
             accentDim = accentDim,
             onAccent = if (accent.luminance() > 0.42f) Color(0xFF0B1016) else Color(0xFFFFFFFF),
             brass = brass,
             brassInk = if (brass.luminance() > 0.42f) Color(0xFF261A06) else Color(0xFFFFFFFF),
             onFill = Color(0xFFF5F7FA),
-            shadow = Color(0x8C000000),
+            shadow = Color(0xA6000000),
         )
     } else {
-        val background = lerp(Color(0xFFDFE3E8), rawSurface, 0.14f)
+        val background = lerp(Color(0xFFF2F4F7), rawSurface, 0.08f)
         val surface1 = lerp(Color(0xFFF6F7F9), rawSurface, 0.06f)
         val surface2 = Color(0xFFFFFFFF)
-        val surface3 = lerp(Color(0xFFF1F3F6), rawSurface, 0.08f)
-        val surface4 = lerp(Color(0xFFE6E9EE), rawSurface, 0.12f)
-        val outline = lerp(Color(0xFFC8CED6), rawSurface, 0.18f)
-        val outlineStrong = lerp(Color(0xFFA0A9B5), rawSurface, 0.22f)
+        val surface3 = lerp(Color(0xFFEEF1F5), rawSurface, 0.08f)
+        val surface4 = lerp(Color(0xFFE3E7ED), rawSurface, 0.12f)
+        val outline = lerp(Color(0xFFDDE2E9), rawSurface, 0.14f)
+        val outlineStrong = lerp(Color(0xFFB9C1CD), rawSurface, 0.2f)
         val accent = if (rawAccent.luminance() > 0.32f) lerp(rawAccent, Color(0xFF0A0D12), 0.38f) else rawAccent
         val accentDim = lerp(accent, Color.White, 0.18f)
         val brass = if (rawBrass.luminance() > 0.38f) lerp(rawBrass, Color(0xFF261A06), 0.35f) else rawBrass
@@ -68,12 +69,13 @@ fun GeneratedWorldStyle.toScaffold(isDark: Boolean): ScaffoldColors? {
             onSurface = Color(0xFF10141A),
             onSurfaceMuted = lerp(Color(0xFF4F5866), rawSurface, 0.16f),
             accent = accent,
+            accentAlt = accent.rotateHue(AURORA_HUE_SHIFT),
             accentDim = accentDim,
             onAccent = if (accent.luminance() > 0.45f) Color(0xFF0B1016) else Color(0xFFFFFFFF),
             brass = brass,
             brassInk = Color(0xFFFFFFFF),
             onFill = Color(0xFF14181F),
-            shadow = Color(0x38101824),
+            shadow = Color(0x2E101824),
         )
     }
 }
@@ -81,4 +83,21 @@ fun GeneratedWorldStyle.toScaffold(isDark: Boolean): ScaffoldColors? {
 fun GeneratedWorldStyle.toDesignColors(base: DesignColors): DesignColors? {
     val worldScaffold = toScaffold(base.isDark) ?: return null
     return base.copy(scaffold = worldScaffold)
+}
+
+private const val AURORA_HUE_SHIFT = 38f
+
+internal fun Color.rotateHue(degrees: Float): Color {
+    val max = maxOf(red, green, blue)
+    val min = minOf(red, green, blue)
+    val delta = max - min
+    val hue = when {
+        delta == 0f -> 0f
+        max == red -> 60f * (((green - blue) / delta) % 6f)
+        max == green -> 60f * ((blue - red) / delta + 2f)
+        else -> 60f * ((red - green) / delta + 4f)
+    }
+    val saturation = if (max == 0f) 0f else delta / max
+    val shifted = ((hue + degrees) % 360f + 360f) % 360f
+    return Color.hsv(shifted, saturation, max, alpha)
 }

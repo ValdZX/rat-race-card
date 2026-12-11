@@ -29,7 +29,7 @@ fun DesignLoadOnline(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.scaffold.background)
+            .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -43,7 +43,7 @@ fun DesignLoadOnline(
                 .widthIn(max = 360.dp)
                 .clip(DesignShapes.lg)
                 .background(colors.scaffold.surface1)
-                .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+                .hairline(colors, DesignShapes.lg)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -1,18 +1,14 @@
 package ua.vald_zx.game.rat.race.card.screen
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -22,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,8 +70,7 @@ class SelectTypeScreen : Screen {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Design.colors.scaffold.background)
-                .background(screenBackground()),
+                .auroraBackdrop(Design.colors),
             contentAlignment = Alignment.Center
         ) {
             DesignIconDrift(Modifier.matchParentSize())
@@ -173,16 +169,17 @@ private fun AppHeader() {
     val colors = Design.colors
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
-                    .size(168.dp)
+                    .size(184.dp)
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                colors.scaffold.accent.copy(alpha = 0.22f),
+                                colors.scaffold.accent.copy(alpha = 0.26f),
+                                colors.scaffold.accentAlt.copy(alpha = 0.08f),
                                 colors.scaffold.background.copy(alpha = 0f),
                             )
                         ),
@@ -191,11 +188,13 @@ private fun AppHeader() {
             )
             Box(
                 modifier = Modifier
-                    .plinth(colors.scaffold.outlineStrong, 4.dp, CircleShape)
+                    .glow(colors.scaffold.accent, CircleShape)
                     .clip(CircleShape)
-                    .background(colors.scaffold.surface2)
-                    .border(1.dp, colors.scaffold.outline, CircleShape)
-                    .padding(14.dp),
+                    .background(colors.accentBrush)
+                    .padding(3.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceSheen)
+                    .padding(16.dp),
             ) {
                 Image(
                     painter = painterResource(Res.drawable.logo),
@@ -212,7 +211,7 @@ private fun AppHeader() {
         )
         Text(
             text = stringResource(Res.string.select_mode_title),
-            style = Design.type.label,
+            style = Design.type.body,
             color = colors.scaffold.onSurfaceMuted,
         )
     }
@@ -230,25 +229,19 @@ private fun ModeCard(
 ) {
     val colors = Design.colors
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val depth by animateDpAsState(
-        targetValue = if (!enabled) 0.dp else if (pressed) 1.dp else 5.dp,
-        animationSpec = tween(90),
-        label = "ModeCardDepth",
-    )
-    val shift by animateDpAsState(
-        targetValue = if (enabled && pressed) 4.dp else 0.dp,
-        animationSpec = tween(90),
-        label = "ModeCardShift",
-    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .offset(y = shift)
-            .plinth(tone.edge, depth, DesignShapes.lg)
-            .clip(DesignShapes.lg)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .pressScale(interaction, enabled)
+            .levelCard(colors, DesignShapes.xl)
+            .clip(DesignShapes.xl)
+            .background(colors.surfaceSheen)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(tone.edge.copy(alpha = if (colors.isDark) 0.14f else 0.08f), Color.Transparent)
+                )
+            )
+            .hairline(colors, DesignShapes.xl)
             .clickableSingle(enabled = enabled, interactionSource = interaction, onClick = onClick)
             .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -257,21 +250,21 @@ private fun ModeCard(
         Box(
             modifier = Modifier
                 .size(56.dp)
+                .glow(tone.edge, DesignShapes.md, strength = 0.7f)
                 .clip(DesignShapes.md)
-                .background(tone.fill)
-                .border(1.5.dp, tone.edge, DesignShapes.md),
+                .background(Brush.linearGradient(listOf(tone.edge, tone.fill))),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tone.edge,
-                modifier = Modifier.size(30.dp)
+                tint = Color.White,
+                modifier = Modifier.size(28.dp)
             )
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
                 text = title,
@@ -284,30 +277,27 @@ private fun ModeCard(
                 color = colors.scaffold.onSurfaceMuted,
             )
         }
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                strokeWidth = 2.dp,
-                color = colors.scaffold.accent,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = tone.edge,
-            )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(tone.edge.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = tone.edge,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = tone.edge,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun screenBackground(): Brush {
-    val colors = Design.colors
-    return Brush.verticalGradient(
-        listOf(
-            colors.scaffold.surface1,
-            colors.scaffold.background,
-            colors.scaffold.accentDim.copy(alpha = if (colors.isDark) 0.18f else 0.12f),
-        )
-    )
 }

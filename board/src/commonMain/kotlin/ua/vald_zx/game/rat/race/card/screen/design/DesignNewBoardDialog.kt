@@ -121,7 +121,7 @@ fun DesignCreateBoard(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.scaffold.background)
+            .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -485,8 +485,8 @@ private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(DesignShapes.lg)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.lg)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,

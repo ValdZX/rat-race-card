@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.design.surfaceSheen
+import ua.vald_zx.game.rat.race.card.design.hairline
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
@@ -61,8 +63,8 @@ private fun CorruptBusinessRow(business: Business, salePercentage: Long, onSell:
         modifier = Modifier
             .fillMaxWidth()
             .clip(DesignShapes.md)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.md)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

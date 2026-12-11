@@ -40,7 +40,7 @@ fun DesignBoardList(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.scaffold.background)
+            .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
@@ -115,10 +115,10 @@ private fun BoardRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .plinth(colors.scaffold.outlineStrong, 3.dp, DesignShapes.lg)
+            .levelCard(colors, DesignShapes.lg)
             .clip(DesignShapes.lg)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.lg)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

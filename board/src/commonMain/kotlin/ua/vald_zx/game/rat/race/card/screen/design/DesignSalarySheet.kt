@@ -157,10 +157,10 @@ private fun GameTile(title: String, hint: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .plinth(colors.scaffold.outlineStrong, 3.dp, DesignShapes.lg)
+            .levelCard(colors, DesignShapes.lg)
             .clip(DesignShapes.lg)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.lg)
             .clickableSingle(onClick = onClick)
             .padding(14.dp),
     ) {

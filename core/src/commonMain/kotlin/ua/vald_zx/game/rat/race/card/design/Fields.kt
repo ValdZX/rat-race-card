@@ -3,12 +3,15 @@ package ua.vald_zx.game.rat.race.card.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,37 +30,45 @@ fun ValueField(
 ) {
     val colors = Design.colors
     val type = Design.type
-    val accentBar = tone?.edge ?: colors.scaffold.outlineStrong
+    val marker = tone?.edge ?: colors.scaffold.outlineStrong
     val numberColor = tone?.edge ?: colors.scaffold.onSurface
     Row(
         modifier = modifier
-            .height(64.dp)
-            .clip(DesignShapes.md)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.md),
+            .height(68.dp)
+            .clip(DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(marker.copy(alpha = if (colors.isDark) 0.10f else 0.07f), Color.Transparent)
+                )
+            )
+            .hairline(colors, DesignShapes.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .padding(vertical = 12.dp)
-                .padding(start = 4.dp)
-                .width(4.dp)
-                .fillMaxHeight()
-                .clip(DesignShapes.xs)
-                .background(accentBar)
-        )
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                text = label,
-                style = type.micro,
-                color = colors.scaffold.onSurfaceMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(DesignShapes.full)
+                        .background(marker)
+                )
+                Text(
+                    text = label,
+                    style = type.label,
+                    color = colors.scaffold.onSurfaceMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 text = amount.formatSigned(signed),
                 style = type.amountMd,
@@ -67,7 +78,7 @@ fun ValueField(
             )
         }
         if (trailing != null) {
-            Box(Modifier.padding(end = 10.dp)) { trailing() }
+            Box(Modifier.padding(end = 12.dp)) { trailing() }
         }
     }
 }
@@ -99,10 +110,10 @@ fun BrassToken(
     Row(
         modifier = modifier
             .height(24.dp)
-            .clip(DesignShapes.sm)
+            .glow(colors.scaffold.brass, DesignShapes.full, strength = 0.6f)
+            .clip(DesignShapes.full)
             .background(colors.scaffold.brass)
-            .border(1.5.dp, colors.scaffold.onFill, DesignShapes.sm)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -120,28 +131,32 @@ fun DesignChip(
     onClick: () -> Unit,
 ) {
     val colors = Design.colors
-    val shape = DesignShapes.sm
+    val shape = DesignShapes.full
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .then(if (selected) Modifier.plinth(colors.scaffold.accentDim, 3.dp, shape) else Modifier)
+            .pressScale(interaction)
             .clip(shape)
-            .background(if (selected) colors.scaffold.accent else colors.scaffold.surface3)
+            .background(
+                if (selected) colors.scaffold.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f)
+                else colors.scaffold.surface3
+            )
             .border(
-                width = if (selected) 2.dp else 1.dp,
+                width = 1.dp,
                 color = if (selected) colors.scaffold.accent else colors.scaffold.outline,
                 shape = shape,
             )
             .then(
-                if (repeatable) Modifier.clickable(onClick = onClick)
-                else Modifier.clickableSingle(onClick = onClick)
+                if (repeatable) Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                else Modifier.clickableSingle(interactionSource = interaction, onClick = onClick)
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = Design.type.label,
-            color = if (selected) colors.scaffold.onAccent else colors.scaffold.onSurface,
+            color = if (selected) colors.scaffold.accent else colors.scaffold.onSurface,
             maxLines = 1,
         )
     }
@@ -153,17 +168,12 @@ fun DesignFormError(
     modifier: Modifier = Modifier,
 ) {
     val tone = Design.semantic.negative
-    Row(
-        modifier = modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Box(
+        modifier = modifier
+            .clip(DesignShapes.sm)
+            .background(tone.edge.copy(alpha = 0.12f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Box(
-            Modifier
-                .width(3.dp)
-                .fillMaxHeight()
-                .clip(DesignShapes.full)
-                .background(tone.edge)
-        )
         Text(
             text = message,
             style = Design.type.label,

@@ -424,10 +424,17 @@ private fun BoxScope.DesignTrack(
             .alpha(bedAlpha)
             .drawBehind {
                 if (blendBedEdges) {
-                    drawBlendedBed(colors.scaffold.surface4, layout.cellSize.width.toPx())
+                    drawBlendedBed(colors.boardBed, layout.cellSize.width.toPx())
                 } else {
-                    drawRect(colors.scaffold.surface4)
+                    drawRect(colors.boardBed)
                 }
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(colors.scaffold.accent.copy(alpha = BED_GLOW_ALPHA), Color.Transparent),
+                        center = center,
+                        radius = size.minDimension * 0.62f,
+                    )
+                )
             }
     )
     Box(
@@ -799,3 +806,8 @@ internal fun PlaceType.shortLabel(): String = when (this) {
     is PlaceType.Desire -> stringResource(Res.string.desire)
     is PlaceType.Custom -> type.value
 }
+
+private val DesignColors.boardBed: Color
+    get() = if (isDark) scaffold.surface3 else scaffold.surface4
+
+private const val BED_GLOW_ALPHA = 0.07f

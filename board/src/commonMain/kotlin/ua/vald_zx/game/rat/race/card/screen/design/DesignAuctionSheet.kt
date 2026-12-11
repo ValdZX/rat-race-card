@@ -223,8 +223,8 @@ private fun LotHeader(auction: Auction, minBid: Long) {
             .fillMaxWidth()
             .levelCard(colors, DesignShapes.lg)
             .clip(DesignShapes.lg)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.lg)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.lg)
             .padding(14.dp),
     ) {
         Text(
@@ -301,8 +301,8 @@ private fun BidRow(bid: Bid, auction: Auction, sellEnabled: Boolean, onSell: (Bi
         modifier = Modifier
             .fillMaxWidth()
             .clip(DesignShapes.md)
-            .background(colors.scaffold.surface2)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
+            .background(colors.surfaceSheen)
+            .hairline(colors, DesignShapes.md)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.design.hairline
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
@@ -57,7 +58,7 @@ internal fun DesignTokenBubble(
             .levelSheet(colors, DesignShapes.md)
             .clip(DesignShapes.md)
             .background(colors.scaffold.surface1)
-            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
+            .hairline(colors, DesignShapes.md)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

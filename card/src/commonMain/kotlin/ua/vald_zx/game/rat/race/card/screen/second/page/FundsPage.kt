@@ -1,14 +1,11 @@
 package ua.vald_zx.game.rat.race.card.screen.second.page
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
@@ -16,8 +13,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.components.ExtendedButton
-import ua.vald_zx.game.rat.race.card.components.SDetailsField
+import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.DesignIconButton
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
+import ua.vald_zx.game.rat.race.card.design.DesignMetric
+import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardAction
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardState
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardStore
@@ -30,46 +30,46 @@ import ua.vald_zx.game.rat.race.card.screen.second.SellFundScreen
 fun FundsPage(state: RatRace2CardState) {
     val raceRate2store = koinInject<RatRace2CardStore>()
     val bottomSheetNavigator = LocalBottomSheetNavigator.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(state.funds) { fund ->
-                Column(modifier = Modifier.padding(top = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SDetailsField(
-                            name = stringResource(Res.string.fund_at),
-                            value = "${fund.rate}%",
-                            modifier = Modifier.weight(1f)
-                        )
-                        SDetailsField(
-                            name = stringResource(Res.string.amount),
-                            value = fund.amount.toString(),
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { bottomSheetNavigator.show(SellFundScreen(fund)) }) {
-                            Text(stringResource(Res.string.withdraw))
-                        }
-                    }
-                    HorizontalDivider()
+    var capitalizationConfirm by remember { mutableStateOf(false) }
+    var capitalizationStarConfirm by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        AssetPage(
+            isEmpty = state.funds.isEmpty(),
+            emptyIcon = Icons.Rounded.PieChart,
+            emptyText = stringResource(Res.string.no_assets),
+            actions = {
+                DesignIconButton(
+                    icon = Images.Plus,
+                    contentDescription = stringResource(Res.string.invest),
+                    size = 52.dp,
+                    onClick = { bottomSheetNavigator.show(BuyFundScreen()) },
+                )
+                if (state.funds.isNotEmpty()) {
+                    ExtendedButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { capitalizationConfirm = true },
+                        onLongClick = { capitalizationStarConfirm = true },
+                        content = { Text(stringResource(Res.string.capitalize), style = Design.type.subtitle) },
+                    )
                 }
-            }
-        }
-        var capitalizationConfirm by remember { mutableStateOf(false) }
-        var capitalizationStarConfirm by remember { mutableStateOf(false) }
-        Row {
-            ElevatedButton(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                onClick = { bottomSheetNavigator.show(BuyFundScreen()) },
-                content = { Icon(Images.Plus, contentDescription = null) }
-            )
-            if (state.funds.isNotEmpty()) {
-                ExtendedButton(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp).weight(1f),
-                    onClick = { capitalizationConfirm = true },
-                    onLongClick = { capitalizationStarConfirm = true },
-                    content = { Text(stringResource(Res.string.capitalize)) },
+            },
+        ) {
+            items(state.funds) { fund ->
+                AssetCard(
+                    title = "${stringResource(Res.string.fund_at)} ${fund.rate}%",
+                    tone = Design.semantic.funds.edge,
+                    metrics = {
+                        DesignMetric(
+                            label = stringResource(Res.string.amount),
+                            value = fund.amount.formatAmount(),
+                            valueColor = Design.semantic.funds.edge,
+                            valueStyle = Design.type.amountMd,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AssetCardAction(stringResource(Res.string.withdraw)) {
+                            bottomSheetNavigator.show(SellFundScreen(fund))
+                        }
+                    },
                 )
             }
         }

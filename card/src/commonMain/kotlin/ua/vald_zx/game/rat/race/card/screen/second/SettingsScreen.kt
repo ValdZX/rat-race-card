@@ -17,7 +17,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -27,6 +26,7 @@ import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.applyAppLanguage
 import ua.vald_zx.game.rat.race.card.beans.Config
 import ua.vald_zx.game.rat.race.card.clientVersion
+import ua.vald_zx.game.rat.race.card.components.DesignBottomSheetNavigator
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.currentAppLanguage
 import ua.vald_zx.game.rat.race.card.design.*
@@ -53,12 +53,12 @@ class SettingsScreen : Screen {
         val colors = Design.colors
         val coroutineScope = rememberCoroutineScope()
 
-        BottomSheetNavigator {
+        DesignBottomSheetNavigator {
             val bottomSheetNavigator = LocalBottomSheetNavigator.current
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.scaffold.background)
+                    .auroraBackdrop(colors)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 contentAlignment = Alignment.TopCenter,
@@ -162,8 +162,8 @@ class SettingsScreen : Screen {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(DesignShapes.md)
-                            .background(colors.scaffold.surface2)
-                            .border(1.dp, colors.scaffold.outline, DesignShapes.md)
+                            .background(colors.surfaceSheen)
+                            .hairline(colors, DesignShapes.md)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(

@@ -50,9 +50,9 @@ fun DesignTextField(
         if (label != null) {
             Text(
                 text = label,
-                style = type.micro,
-                color = colors.scaffold.onSurfaceMuted,
-                modifier = Modifier.padding(bottom = 6.dp),
+                style = type.label,
+                color = if (focused) colors.scaffold.accent else colors.scaffold.onSurfaceMuted,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             )
         }
         BasicTextField(
@@ -69,7 +69,7 @@ fun DesignTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (focused) Modifier.plinth(colors.scaffold.accentDim, 4.dp, DesignShapes.md)
+                    if (focused) Modifier.glow(colors.scaffold.accent, DesignShapes.md, strength = 0.6f)
                     else Modifier
                 )
                 .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
@@ -78,10 +78,14 @@ fun DesignTextField(
                     else Modifier.heightIn(min = if (singleLine) 60.dp else 104.dp)
                 )
                 .clip(DesignShapes.md)
-                .background(colors.scaffold.surface2)
+                .background(if (focused) colors.scaffold.surface2 else colors.fieldSurface)
                 .border(
-                    width = 1.5.dp,
-                    color = if (active) colors.scaffold.outlineStrong else colors.scaffold.outline,
+                    width = if (focused) 1.5.dp else 1.dp,
+                    color = when {
+                        focused -> colors.scaffold.accent
+                        active -> colors.scaffold.outlineStrong
+                        else -> colors.scaffold.outline
+                    },
                     shape = DesignShapes.md,
                 ),
             decorationBox = { inner ->
@@ -114,3 +118,6 @@ fun DesignTextField(
         )
     }
 }
+
+val DesignColors.fieldSurface
+    get() = if (isDark) scaffold.surface1 else scaffold.surface3

@@ -1,63 +1,66 @@
 package ua.vald_zx.game.rat.race.card.screen.second.page
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import org.jetbrains.compose.resources.stringResource
-import ua.vald_zx.game.rat.race.card.resources.Res
-import ua.vald_zx.game.rat.race.card.resources.buy
-import ua.vald_zx.game.rat.race.card.resources.purchase_price
-import ua.vald_zx.game.rat.race.card.components.Button
-import ua.vald_zx.game.rat.race.card.components.SDetailsField
+import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.DesignButton
+import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
+import ua.vald_zx.game.rat.race.card.design.DesignMetric
+import ua.vald_zx.game.rat.race.card.formatAmount
 import ua.vald_zx.game.rat.race.card.label
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardState
+import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.second.BuySharesScreen
 import ua.vald_zx.game.rat.race.card.screen.second.SellSharesScreen
-import ua.vald_zx.game.rat.race.card.theme.AppTheme
+import ua.vald_zx.game.rat.race.card.splitDecimal
 
 @Composable
 fun SharesPage(state: RatRace2CardState) {
     val bottomSheetNavigator = LocalBottomSheetNavigator.current
-    Column {
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(state.sharesList) { shares ->
-                Column(modifier = Modifier.padding(top = 8.dp)) {
-                    Text(shares.type.label(), style = MaterialTheme.typography.titleSmall)
-                    Row {
-                        SDetailsField(
-                            name = "Кількість",
-                            value = shares.count.toString(),
-                            modifier = Modifier.weight(1f)
-                        )
-                        SDetailsField(
-                            name = stringResource(Res.string.purchase_price),
-                            value = shares.buyPrice.toString(),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    HorizontalDivider()
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(stringResource(Res.string.buy), modifier = Modifier.weight(1f)) {
+    AssetPage(
+        isEmpty = state.sharesList.isEmpty(),
+        emptyIcon = Icons.AutoMirrored.Rounded.ShowChart,
+        emptyText = stringResource(Res.string.no_assets),
+        actions = {
+            DesignButton(stringResource(Res.string.buy), modifier = Modifier.weight(1f)) {
                 bottomSheetNavigator.show(BuySharesScreen())
             }
             if (state.sharesList.isNotEmpty()) {
-                Button("Продати", AppTheme.colors.action, modifier = Modifier.weight(1f)) {
+                DesignButton(stringResource(Res.string.sell), kind = DesignButtonKind.Tonal, modifier = Modifier.weight(1f)) {
                     bottomSheetNavigator.show(SellSharesScreen())
                 }
             }
+        },
+    ) {
+        items(state.sharesList) { shares ->
+            AssetCard(
+                title = shares.type.label(),
+                tone = Design.semantic.action.edge,
+                metrics = {
+                    DesignMetric(
+                        label = stringResource(Res.string.quantity),
+                        value = shares.count.splitDecimal(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DesignMetric(
+                        label = stringResource(Res.string.purchase_price),
+                        value = shares.buyPrice.formatAmount(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DesignMetric(
+                        label = stringResource(Res.string.total),
+                        value = shares.price.formatAmount(),
+                        valueColor = Design.semantic.action.edge,
+                        modifier = Modifier.weight(1f),
+                    )
+                },
+            )
         }
     }
 }

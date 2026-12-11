@@ -14,6 +14,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
@@ -38,7 +39,7 @@ class ImportScreen : Screen {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.scaffold.background)
+                .auroraBackdrop(colors)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(20.dp),
             contentAlignment = Alignment.TopCenter,

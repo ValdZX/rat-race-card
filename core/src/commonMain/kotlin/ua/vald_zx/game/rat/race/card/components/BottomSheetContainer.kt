@@ -5,22 +5,42 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.DesignColors
+import ua.vald_zx.game.rat.race.card.design.DesignIconButton
+import ua.vald_zx.game.rat.race.card.design.DesignShapes
 import ua.vald_zx.game.rat.race.card.noIme
 import ua.vald_zx.game.rat.race.card.resources.Res
 import ua.vald_zx.game.rat.race.card.resources.close
+
+@OptIn(ExperimentalMaterialApi::class)
+@Composable
+fun DesignBottomSheetNavigator(content: @Composable (BottomSheetNavigator) -> Unit) {
+    val colors = Design.colors
+    BottomSheetNavigator(
+        scrimColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.32f),
+        sheetShape = DesignShapes.sheetTop,
+        sheetElevation = 0.dp,
+        sheetBackgroundColor = colors.scaffold.surface1,
+        sheetContentColor = colors.scaffold.onSurface,
+        content = content,
+    )
+}
 
 @Composable
 fun BottomSheetContainer(
@@ -28,6 +48,7 @@ fun BottomSheetContainer(
     onClose: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = Design.colors
     val density = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
     val screenHeight = with(density) { windowInfo.containerSize.height.toDp() }
@@ -35,34 +56,41 @@ fun BottomSheetContainer(
     Column(
         modifier = Modifier
             .heightIn(max = screenHeight - statusBarHeight)
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.scaffold.surface1)
+            .background(colors.sheetSheen)
             .navigationBarsPadding()
             .optionalModifier(!noIme) { imePadding() }
-            .padding(16.dp)
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp, top = 10.dp)
             .fillMaxWidth(),
     ) {
-        onClose?.let { close ->
-            Box(modifier = Modifier.fillMaxWidth()) {
-                IconButton(
-                    modifier = Modifier.align(Alignment.CenterEnd),
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 20.dp)) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(DesignShapes.full)
+                    .background(colors.scaffold.outlineStrong)
+            )
+            onClose?.let { close ->
+                DesignIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = stringResource(Res.string.close),
+                    size = 36.dp,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(top = 6.dp),
                     onClick = close,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(Res.string.close),
-                    )
-                }
+                )
             }
         }
         Column(
             modifier = Modifier
+                .padding(top = 8.dp)
                 .weight(1f, fill = false)
                 .optionalModifier(verticalScrollState != null) {
                     verticalScroll(verticalScrollState!!)
                 }
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             content()
             if (noIme) {
@@ -71,6 +99,12 @@ fun BottomSheetContainer(
         }
     }
 }
+
+private val DesignColors.sheetSheen: Brush
+    get() = Brush.verticalGradient(
+        listOf(scaffold.accent.copy(alpha = if (isDark) 0.06f else 0.035f), Color.Transparent),
+        endY = 320f,
+    )
 
 @Composable
 fun ClosableBottomSheetContainer(

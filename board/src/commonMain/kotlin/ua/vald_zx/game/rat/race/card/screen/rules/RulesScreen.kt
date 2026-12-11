@@ -21,6 +21,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.design.Design
@@ -44,7 +45,7 @@ class RulesScreen(private val presentation: RulesPresentation = RulesPresentatio
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Design.scaffold.background)
+                        .auroraBackdrop(Design.colors)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .verticalScroll(scroll)
                         .padding(16.dp),
