@@ -1,8 +1,10 @@
 package ua.vald_zx.game.rat.race.card.screen.second.page
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,22 +26,24 @@ fun AssetPage(
     emptyIcon: ImageVector,
     emptyText: String,
     actions: @Composable RowScope.() -> Unit,
-    content: LazyListScope.() -> Unit,
+    content: LazyGridScope.() -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(ASSET_CARD_MIN_WIDTH),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (isEmpty) {
-                item { DesignEmptyState(icon = emptyIcon, text = emptyText) }
+                item(span = { GridItemSpan(maxLineSpan) }) { DesignEmptyState(icon = emptyIcon, text = emptyText) }
             } else {
                 content()
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            modifier = Modifier.widthIn(max = ACTION_BAR_MAX_WIDTH).fillMaxWidth().align(Alignment.CenterHorizontally).padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = actions,
@@ -101,3 +105,6 @@ fun AssetCardAction(text: String, modifier: Modifier = Modifier, onClick: () -> 
         onClick = onClick,
     )
 }
+
+private val ASSET_CARD_MIN_WIDTH = 300.dp
+private val ACTION_BAR_MAX_WIDTH = 560.dp

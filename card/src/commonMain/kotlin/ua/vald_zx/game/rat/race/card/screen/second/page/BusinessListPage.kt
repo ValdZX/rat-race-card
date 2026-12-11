@@ -1,7 +1,7 @@
 package ua.vald_zx.game.rat.race.card.screen.second.page
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.runtime.Composable

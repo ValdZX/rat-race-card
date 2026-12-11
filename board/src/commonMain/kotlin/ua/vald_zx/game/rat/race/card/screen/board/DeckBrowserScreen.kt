@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
+import ua.vald_zx.game.rat.race.card.components.DesignBottomSheetNavigator
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
@@ -57,7 +57,7 @@ class DeckBrowserScreen(private val vm: BoardViewModel) : Screen {
         var selectedType by remember { mutableStateOf(BoardCardType.Chance) }
         val cardIds = state.board.deckCardIds(selectedType)
 
-        BottomSheetNavigator {
+        DesignBottomSheetNavigator {
         Column(
             modifier = Modifier
                 .fillMaxSize()

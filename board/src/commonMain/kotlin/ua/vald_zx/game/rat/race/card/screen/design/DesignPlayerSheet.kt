@@ -58,8 +58,6 @@ private const val SHEET_SCREEN_SHARE = 0.72f
 
 @Composable
 fun DesignPlayerSheet(vm: BoardViewModel, scaffoldState: BottomSheetState) {
-    val state by vm.uiState.collectAsState()
-    val player = state.player
     val colors = Design.colors
     val bottomSheetNavigator = LocalBottomSheetNavigator.current
     val coroutineScope = rememberCoroutineScope()
@@ -85,7 +83,7 @@ fun DesignPlayerSheet(vm: BoardViewModel, scaffoldState: BottomSheetState) {
             }
             .padding(horizontal = 16.dp),
     ) {
-        Column(Modifier.fillMaxHeight()) {
+        PlayerSheetBody(vm, stackedSummary = false) {
             SheetHandle(
                 isCollapsed = scaffoldState.currentDetent == HalfExpanded,
                 onToggle = {
@@ -98,6 +96,66 @@ fun DesignPlayerSheet(vm: BoardViewModel, scaffoldState: BottomSheetState) {
                 onOpenSettings = { bottomSheetNavigator.show(OnlineSettingsScreen(vm)) },
                 onOpenRules = { bottomSheetNavigator.show(RulesScreen(RulesPresentation.Sheet)) },
             )
+        }
+    }
+}
+
+@Composable
+fun DesignPlayerSidePanel(vm: BoardViewModel, modifier: Modifier = Modifier) {
+    val colors = Design.colors
+    val bottomSheetNavigator = LocalBottomSheetNavigator.current
+    Box(
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+            .padding(top = 12.dp, end = 12.dp, bottom = 12.dp)
+            .levelCard(colors, DesignShapes.xl)
+            .clip(DesignShapes.xl)
+            .background(colors.scaffold.surface1)
+            .hairline(colors, DesignShapes.xl)
+            .padding(horizontal = 16.dp),
+    ) {
+        PlayerSheetBody(vm, stackedSummary = true) { player ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlayerHeader(player, modifier = Modifier.weight(1f))
+                SheetIconButton(
+                    icon = Icons.Outlined.Info,
+                    description = stringResource(Res.string.rules),
+                    onClick = { bottomSheetNavigator.show(RulesScreen(RulesPresentation.Sheet)) },
+                )
+                SheetIconButton(
+                    icon = Images.Settings,
+                    description = stringResource(Res.string.online_settings),
+                    onClick = { bottomSheetNavigator.show(OnlineSettingsScreen(vm)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerSheetBody(
+    vm: BoardViewModel,
+    stackedSummary: Boolean,
+    header: @Composable (Player) -> Unit,
+) {
+    val state by vm.uiState.collectAsState()
+    val player = state.player
+    val bottomSheetNavigator = LocalBottomSheetNavigator.current
+    val coroutineScope = rememberCoroutineScope()
+    Column(Modifier.fillMaxHeight()) {
+        header(player)
+        if (stackedSummary) {
+            BalanceRow(
+                player = player,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                onRepay = { bottomSheetNavigator.show(RepayCreditScreen(vm)) },
+            )
+        } else {
             Row(
                 modifier = Modifier.height(collapsedSheetContentHeight - collapsedSheetHandleHeight),
                 verticalAlignment = Alignment.CenterVertically,
@@ -109,20 +167,20 @@ fun DesignPlayerSheet(vm: BoardViewModel, scaffoldState: BottomSheetState) {
                     onRepay = { bottomSheetNavigator.show(RepayCreditScreen(vm)) },
                 )
             }
-            PendingSalary(vm, player)
-            val pageCount = if (player.config.hasFunds) 6 else 5
-            val pagerState = rememberPagerState(pageCount = { pageCount })
-            TabsRow(player, pagerState.currentPage) { page ->
-                coroutineScope.launch { pagerState.animateScrollToPage(page) }
-            }
-            DesignSheetPages(
-                player = player,
-                board = state.board,
-                pagerState = pagerState,
-                modifier = Modifier.weight(1f),
-                onDeposit = { bottomSheetNavigator.show(ToDepositScreen(vm)) },
-            )
         }
+        PendingSalary(vm, player)
+        val pageCount = if (player.config.hasFunds) 6 else 5
+        val pagerState = rememberPagerState(pageCount = { pageCount })
+        TabsRow(player, pagerState.currentPage) { page ->
+            coroutineScope.launch { pagerState.animateScrollToPage(page) }
+        }
+        DesignSheetPages(
+            player = player,
+            board = state.board,
+            pagerState = pagerState,
+            modifier = Modifier.weight(1f),
+            onDeposit = { bottomSheetNavigator.show(ToDepositScreen(vm)) },
+        )
     }
 }
 
@@ -264,12 +322,18 @@ private fun YouChip() {
 }
 
 @Composable
-internal fun BalanceRow(player: Player, onRepay: () -> Unit = {}) {
+internal fun BalanceRow(
+    player: Player,
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(10.dp),
+    onRepay: () -> Unit = {},
+) {
     val colors = Design.colors
     val type = Design.type
     Row(
+        modifier = modifier,
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = horizontalArrangement,
     ) {
         AmountBlock(
             label = stringResource(Res.string.cash),

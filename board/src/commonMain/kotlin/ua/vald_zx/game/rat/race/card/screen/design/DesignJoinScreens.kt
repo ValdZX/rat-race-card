@@ -68,136 +68,139 @@ fun DesignBoardGenerationContent(
     }
     val elapsed = progress.elapsedMillisAt(nowEpochMs).formatElapsedTime()
     val estimatedRemaining = progress.estimatedRemainingMillisAt(nowEpochMs)?.formatElapsedTime()
-    Column(
+    ReadableColumnBox(
         modifier = Modifier
             .fillMaxSize()
             .auroraBackdrop(colors)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        NavigationBackButton(onClick = onBack)
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = stringResource(
-                if (progress.isRunning) Res.string.generating_board_title
-                else Res.string.generation_waiting_title
-            ),
-            style = Design.type.title,
-            color = colors.scaffold.onSurface,
-        )
-        Text(
-            text = generationStageText(progress),
-            style = Design.type.body,
-            color = colors.scaffold.onSurfaceMuted,
-        )
-        progress.retryAtEpochMs?.let { retryAt ->
-            val remainingSeconds = ((retryAt - nowEpochMs).coerceAtLeast(0) + 999) / 1_000
-            Text(
-                text = stringResource(
-                    Res.string.generation_rate_limit_wait,
-                    progress.retryProvider,
-                    remainingSeconds.times(1_000).formatElapsedTime(),
-                ),
-                style = Design.type.body,
-                color = colors.scaffold.accent,
-            )
-        }
-        LinearProgressIndicator(
-            progress = { progress.fraction },
-            modifier = Modifier.fillMaxWidth().height(8.dp).clip(DesignShapes.xs),
-            color = colors.scaffold.accent,
-            trackColor = colors.scaffold.surface2,
-        )
-        if (progress.total > 1) {
-            Text(
-                text = "${progress.completed} / ${progress.total}",
-                style = Design.type.monoMeta,
-                color = colors.scaffold.onSurfaceMuted,
-            )
-        }
-        Text(
-            text = stringResource(Res.string.generation_elapsed_time, elapsed),
-            style = Design.type.monoMeta,
-            color = colors.scaffold.onSurfaceMuted,
-        )
-        estimatedRemaining?.let { remaining ->
-            Text(
-                text = stringResource(Res.string.generation_estimated_remaining, remaining),
-                style = Design.type.monoMeta,
-                color = colors.scaffold.onSurfaceMuted,
-            )
-        }
-        Text(
-            text = stringResource(
-                Res.string.generation_token_usage,
-                progress.totalTokens.splitDecimal(),
-                progress.inputTokens.splitDecimal(),
-                progress.outputTokens.splitDecimal(),
-            ),
-            style = Design.type.monoMeta,
-            color = colors.scaffold.onSurfaceMuted,
-        )
-        Text(
-            text = stringResource(Res.string.generation_request_count, progress.requestCount),
-            style = Design.type.monoMeta,
-            color = colors.scaffold.onSurfaceMuted,
-        )
-        if (progress.failedRequestCount > 0) {
-            Text(
-                text = stringResource(Res.string.generation_failed_request_count, progress.failedRequestCount),
-                style = Design.type.monoMeta,
-                color = colors.scaffold.onSurfaceMuted,
-            )
-        }
-        val quotaResetAt = progress.quotaResetAtEpochMs
-        if (
-            progress.quotaLimit > 0 &&
-            progress.quotaType != GenerationQuotaType.UNKNOWN &&
-            (quotaResetAt == null || quotaResetAt > nowEpochMs)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            NavigationBackButton(onClick = onBack)
+            Spacer(Modifier.weight(1f))
             Text(
                 text = stringResource(
-                    Res.string.generation_quota_usage,
-                    generationQuotaName(progress.quotaType),
-                    progress.quotaRemaining.splitDecimal(),
-                    progress.quotaLimit.splitDecimal(),
+                    if (progress.isRunning) Res.string.generating_board_title
+                    else Res.string.generation_waiting_title
                 ),
-                style = Design.type.monoMeta,
+                style = Design.type.title,
+                color = colors.scaffold.onSurface,
+            )
+            Text(
+                text = generationStageText(progress),
+                style = Design.type.body,
                 color = colors.scaffold.onSurfaceMuted,
             )
-            quotaResetAt?.let { resetAt ->
-                val resetIn = (resetAt - nowEpochMs).coerceAtLeast(0).formatElapsedTime()
+            progress.retryAtEpochMs?.let { retryAt ->
+                val remainingSeconds = ((retryAt - nowEpochMs).coerceAtLeast(0) + 999) / 1_000
                 Text(
-                    text = stringResource(Res.string.generation_quota_reset_in, resetIn),
+                    text = stringResource(
+                        Res.string.generation_rate_limit_wait,
+                        progress.retryProvider,
+                        remainingSeconds.times(1_000).formatElapsedTime(),
+                    ),
+                    style = Design.type.body,
+                    color = colors.scaffold.accent,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { progress.fraction },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(DesignShapes.xs),
+                color = colors.scaffold.accent,
+                trackColor = colors.scaffold.surface2,
+            )
+            if (progress.total > 1) {
+                Text(
+                    text = "${progress.completed} / ${progress.total}",
                     style = Design.type.monoMeta,
                     color = colors.scaffold.onSurfaceMuted,
                 )
             }
-        }
-        if (progress.isFailed) {
             Text(
-                text = progress.error.ifBlank { stringResource(Res.string.generation_failed) },
-                style = Design.type.body,
-                color = Design.semantic.negative.edge,
+                text = stringResource(Res.string.generation_elapsed_time, elapsed),
+                style = Design.type.monoMeta,
+                color = colors.scaffold.onSurfaceMuted,
             )
+            estimatedRemaining?.let { remaining ->
+                Text(
+                    text = stringResource(Res.string.generation_estimated_remaining, remaining),
+                    style = Design.type.monoMeta,
+                    color = colors.scaffold.onSurfaceMuted,
+                )
+            }
+            Text(
+                text = stringResource(
+                    Res.string.generation_token_usage,
+                    progress.totalTokens.splitDecimal(),
+                    progress.inputTokens.splitDecimal(),
+                    progress.outputTokens.splitDecimal(),
+                ),
+                style = Design.type.monoMeta,
+                color = colors.scaffold.onSurfaceMuted,
+            )
+            Text(
+                text = stringResource(Res.string.generation_request_count, progress.requestCount),
+                style = Design.type.monoMeta,
+                color = colors.scaffold.onSurfaceMuted,
+            )
+            if (progress.failedRequestCount > 0) {
+                Text(
+                    text = stringResource(Res.string.generation_failed_request_count, progress.failedRequestCount),
+                    style = Design.type.monoMeta,
+                    color = colors.scaffold.onSurfaceMuted,
+                )
+            }
+            val quotaResetAt = progress.quotaResetAtEpochMs
+            if (
+                progress.quotaLimit > 0 &&
+                progress.quotaType != GenerationQuotaType.UNKNOWN &&
+                (quotaResetAt == null || quotaResetAt > nowEpochMs)
+            ) {
+                Text(
+                    text = stringResource(
+                        Res.string.generation_quota_usage,
+                        generationQuotaName(progress.quotaType),
+                        progress.quotaRemaining.splitDecimal(),
+                        progress.quotaLimit.splitDecimal(),
+                    ),
+                    style = Design.type.monoMeta,
+                    color = colors.scaffold.onSurfaceMuted,
+                )
+                quotaResetAt?.let { resetAt ->
+                    val resetIn = (resetAt - nowEpochMs).coerceAtLeast(0).formatElapsedTime()
+                    Text(
+                        text = stringResource(Res.string.generation_quota_reset_in, resetIn),
+                        style = Design.type.monoMeta,
+                        color = colors.scaffold.onSurfaceMuted,
+                    )
+                }
+            }
+            if (progress.isFailed) {
+                Text(
+                    text = progress.error.ifBlank { stringResource(Res.string.generation_failed) },
+                    style = Design.type.body,
+                    color = Design.semantic.negative.edge,
+                )
+            }
+            if (!progress.isRunning) {
+                DesignButton(
+                    text = stringResource(Res.string.continue_generation),
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 52.dp,
+                    onClick = onContinue,
+                )
+                DesignButton(
+                    text = stringResource(Res.string.restart_generation),
+                    modifier = Modifier.fillMaxWidth(),
+                    kind = DesignButtonKind.Tonal,
+                    height = 52.dp,
+                    onClick = onRestart,
+                )
+            }
+            Spacer(Modifier.weight(1f))
         }
-        if (!progress.isRunning) {
-            DesignButton(
-                text = stringResource(Res.string.continue_generation),
-                modifier = Modifier.fillMaxWidth(),
-                height = 52.dp,
-                onClick = onContinue,
-            )
-            DesignButton(
-                text = stringResource(Res.string.restart_generation),
-                modifier = Modifier.fillMaxWidth(),
-                kind = DesignButtonKind.Tonal,
-                height = 52.dp,
-                onClick = onRestart,
-            )
-        }
-        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -261,59 +264,62 @@ fun DesignInitPlayerContent(
     LaunchedEffect(Unit) {
         if (colorState.value !in pointerColors) colorState.value = pointerColors.first()
     }
-    Column(
+    ReadableColumnBox(
         modifier = Modifier
             .fillMaxSize()
             .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            NavigationBackButton(onClick = onBack)
-            Text(
-                text = stringResource(Res.string.create_player_title),
-                style = Design.type.title,
-                color = colors.scaffold.onSurface,
-                modifier = Modifier.padding(start = 8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NavigationBackButton(onClick = onBack)
+                Text(
+                    text = stringResource(Res.string.create_player_title),
+                    style = Design.type.title,
+                    color = colors.scaffold.onSurface,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            PlayerPreview(
+                color = Color(colorState.value),
+                playerName = playerName,
+                gender = gender,
+            )
+            DesignTextField(
+                value = playerName,
+                onValueChange = onNameChange,
+                label = stringResource(Res.string.player_name),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DesignSectionTitle(stringResource(Res.string.player_token_color))
+            ColorSwatches(
+                selected = colorState.value,
+                onSelect = { colorState.value = it },
+            )
+            DesignSectionTitle(stringResource(Res.string.gender_label))
+            GenderTiles(
+                gender = gender,
+                color = Color(colorState.value),
+                onGenderChange = onGenderChange,
+            )
+            Spacer(Modifier.height(2.dp))
+            DesignButton(
+                text = stringResource(Res.string.next),
+                enabled = playerName.isNotEmpty(),
+                disabledReason = stringResource(Res.string.enter_name_first),
+                modifier = Modifier.fillMaxWidth(),
+                height = 52.dp,
+                onClick = onNext,
             )
         }
-        PlayerPreview(
-            color = Color(colorState.value),
-            playerName = playerName,
-            gender = gender,
-        )
-        DesignTextField(
-            value = playerName,
-            onValueChange = onNameChange,
-            label = stringResource(Res.string.player_name),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DesignSectionTitle(stringResource(Res.string.player_token_color))
-        ColorSwatches(
-            selected = colorState.value,
-            onSelect = { colorState.value = it },
-        )
-        DesignSectionTitle(stringResource(Res.string.gender_label))
-        GenderTiles(
-            gender = gender,
-            color = Color(colorState.value),
-            onGenderChange = onGenderChange,
-        )
-        Spacer(Modifier.height(2.dp))
-        DesignButton(
-            text = stringResource(Res.string.next),
-            enabled = playerName.isNotEmpty(),
-            disabledReason = stringResource(Res.string.enter_name_first),
-            modifier = Modifier.fillMaxWidth(),
-            height = 52.dp,
-            onClick = onNext,
-        )
     }
 }
 
@@ -491,33 +497,36 @@ fun DesignProfessionContent(
     val colors = Design.colors
     val expenses = card.rent + card.food + card.cloth + card.transport + card.phone
     val cashFlow = card.salary - expenses
-    Column(
+    ReadableColumnBox(
         modifier = Modifier
             .fillMaxSize()
             .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
-        NavigationBackButton(onClick = onBack)
-        ProfessionHeader(card, cashFlow)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            NavigationBackButton(onClick = onBack)
+            ProfessionHeader(card, cashFlow)
 
-        DesignSectionTitle(stringResource(Res.string.expenses))
-        ExpenseRow(stringResource(Res.string.rent), card.rent)
-        ExpenseRow(stringResource(Res.string.food), card.food)
-        ExpenseRow(stringResource(Res.string.cloth), card.cloth)
-        ExpenseRow(stringResource(Res.string.transport), card.transport)
-        ExpenseRow(stringResource(Res.string.phone), card.phone)
+            DesignSectionTitle(stringResource(Res.string.expenses))
+            ExpenseRow(stringResource(Res.string.rent), card.rent)
+            ExpenseRow(stringResource(Res.string.food), card.food)
+            ExpenseRow(stringResource(Res.string.cloth), card.cloth)
+            ExpenseRow(stringResource(Res.string.transport), card.transport)
+            ExpenseRow(stringResource(Res.string.phone), card.phone)
 
-        Spacer(Modifier.height(4.dp))
-        DesignButton(
-            text = stringResource(if (isLoading) Res.string.connecting_to_server else Res.string.next),
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth(),
-            height = 52.dp,
-            onClick = onNext,
-        )
+            Spacer(Modifier.height(4.dp))
+            DesignButton(
+                text = stringResource(if (isLoading) Res.string.connecting_to_server else Res.string.next),
+                enabled = !isLoading,
+                modifier = Modifier.fillMaxWidth(),
+                height = 52.dp,
+                onClick = onNext,
+            )
+        }
     }
 }
 

@@ -32,7 +32,6 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.core.screen.ScreenKey
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.bottomSheet.BottomSheetNavigator
 import cafe.adriel.voyager.navigator.bottomSheet.LocalBottomSheetNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.composables.core.BottomSheet
@@ -51,7 +50,10 @@ import ua.vald_zx.game.rat.race.card.components.EButton
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.components.SkittlesRainbow
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
+import ua.vald_zx.game.rat.race.card.design.AdaptiveBox
 import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.WindowLayout
+import ua.vald_zx.game.rat.race.card.components.DesignBottomSheetNavigator
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.design.LocalDesignColors
 import ua.vald_zx.game.rat.race.card.design.toDesignColors
@@ -74,6 +76,9 @@ import ua.vald_zx.game.rat.race.card.screen.design.*
 import ua.vald_zx.game.rat.race.card.shared.*
 import kotlin.math.absoluteValue
 import ua.vald_zx.game.rat.race.card.formatAmount
+
+private val WindowLayout.usesBoardSidePanel: Boolean
+    get() = useTwoPanes && width > height
 
 val navigationBarHeightState = mutableStateOf(0.dp)
 val statusBarHeightState = mutableStateOf(0.dp)
@@ -167,16 +172,31 @@ class BoardScreen(
             LocalDesignColors provides effectiveColors,
         ) {
             Box {
-                BottomSheetNavigator {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
-                            BoardScreenContent(vm)
-                        }
-                        BoardPlayersOverlay(vm)
-                    }
-                    BottomSheet(state = scaffoldState) {
-                        PlayerSheetContainer(scaffoldState) {
-                            DesignPlayerSheet(vm, scaffoldState)
+                DesignBottomSheetNavigator {
+                    AdaptiveBox(modifier = Modifier.fillMaxSize()) { layout ->
+                        if (layout.usesBoardSidePanel) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                    BoardScreenContent(vm)
+                                    BoardPlayersOverlay(vm)
+                                }
+                                DesignPlayerSidePanel(
+                                    vm = vm,
+                                    modifier = Modifier.width(layout.sidePaneWidth).fillMaxHeight(),
+                                )
+                            }
+                        } else {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
+                                    BoardScreenContent(vm)
+                                }
+                                BoardPlayersOverlay(vm)
+                            }
+                            BottomSheet(state = scaffoldState) {
+                                PlayerSheetContainer(scaffoldState) {
+                                    DesignPlayerSheet(vm, scaffoldState)
+                                }
+                            }
                         }
                     }
                 }

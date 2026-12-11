@@ -25,6 +25,7 @@ import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.ReadableColumnBox
 import ua.vald_zx.game.rat.race.card.design.DesignChip
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
@@ -42,16 +43,18 @@ class RulesScreen(private val presentation: RulesPresentation = RulesPresentatio
 
             RulesPresentation.Page -> {
                 val navigator = LocalNavigator.currentOrThrow
-                Column(
+                ReadableColumnBox(
                     modifier = Modifier
                         .fillMaxSize()
                         .auroraBackdrop(Design.colors)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .verticalScroll(scroll)
-                        .padding(16.dp),
+                        .verticalScroll(scroll),
+                    maxWidth = RULES_MAX_WIDTH,
                 ) {
-                    NavigationBackButton(onClick = { navigator.pop() })
-                    RulesBody(scroll)
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        NavigationBackButton(onClick = { navigator.pop() })
+                        RulesBody(scroll)
+                    }
                 }
             }
         }
@@ -211,3 +214,5 @@ private fun Paragraph(text: StringResource) {
         color = Design.scaffold.onSurface,
     )
 }
+
+private val RULES_MAX_WIDTH = 760.dp

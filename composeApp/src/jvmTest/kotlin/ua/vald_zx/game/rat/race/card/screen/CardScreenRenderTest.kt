@@ -1,7 +1,10 @@
 package ua.vald_zx.game.rat.race.card.screen
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import ua.vald_zx.game.rat.race.card.design.Design
+import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -9,7 +12,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -47,6 +57,7 @@ import ua.vald_zx.game.rat.race.card.theme.AppTheme
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class CardScreenRenderTest {
@@ -77,6 +88,38 @@ class CardScreenRenderTest {
     fun renderLight() = renderScreen(dark = false, name = "card-main-light") { RaceRate2Screen() }
 
     @Test
+    fun scrollingPagesCollapsesTheSummaryOnPhones() = runComposeUiTest {
+        showScreen(dark = true, width = 420.dp, height = 820.dp) { RaceRate2Screen() }
+        val heroTop = onNodeWithText("Total Assets").getUnclippedBoundsInRoot().top
+        onNodeWithText("Apartment").performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f, durationMillis = 400) }
+        waitForIdle()
+        capture("card-main-collapsed")
+        val collapsedTop = onNodeWithText("Total Assets").getUnclippedBoundsInRoot().top
+        assertTrue(collapsedTop < heroTop - 100.dp, "картка активів не згорнулась: було $heroTop, стало $collapsedTop")
+        onNodeWithContentDescription("Menu").assertIsDisplayed()
+    }
+
+    @Test
+    fun renderDesktopMain() = renderScreen(dark = true, name = "desktop-card-main", width = 1280.dp, height = 800.dp) { RaceRate2Screen() }
+
+    @Test
+    fun renderDesktopActions() = renderScreen(dark = true, name = "desktop-card-actions", width = 1280.dp, height = 800.dp) {
+        SheetOpener { AllActionsScreen() }
+    }
+
+    @Test
+    fun renderDesktopEntry() = renderScreen(dark = false, name = "desktop-entry", width = 1280.dp, height = 800.dp) { SelectTypeScreen() }
+
+    @Test
+    fun renderDesktopProfession() = renderScreen(dark = false, name = "desktop-profession", width = 1280.dp, height = 800.dp) { PersonCard2Screen() }
+
+    @Test
+    fun renderDesktopSettings() = renderScreen(dark = true, name = "desktop-settings", width = 1280.dp, height = 800.dp) { SettingsScreen() }
+
+    @Test
+    fun renderLandscapePhone() = renderScreen(dark = true, name = "landscape-card-main", width = 820.dp, height = 380.dp) { RaceRate2Screen() }
+
+    @Test
     fun renderProfessionCard() = renderScreen(dark = true, name = "card-profession-dark", height = 900.dp) { PersonCard2Screen() }
 
     @Test
@@ -102,6 +145,16 @@ class CardScreenRenderTest {
         SheetHost { SharesPage(it) }
     }
 
+    private class SheetOpener(private val sheet: () -> Screen) : Screen {
+        @Composable
+        override fun Content() {
+            DesignBottomSheetNavigator { bottomSheetNavigator ->
+                Box(Modifier.fillMaxSize().auroraBackdrop(Design.colors))
+                LaunchedEffect(Unit) { bottomSheetNavigator.show(sheet()) }
+            }
+        }
+    }
+
     private class SheetHost(private val body: @Composable (RatRace2CardState) -> Unit) : Screen {
         @Composable
         override fun Content() {
@@ -110,7 +163,12 @@ class CardScreenRenderTest {
         }
     }
 
-    private fun renderScreen(dark: Boolean, name: String, height: Dp = 820.dp, screen: () -> Screen) = runComposeUiTest {
+    private fun renderScreen(dark: Boolean, name: String, width: Dp = 420.dp, height: Dp = 820.dp, screen: () -> Screen) = runComposeUiTest {
+        showScreen(dark, width, height, screen)
+        capture(name)
+    }
+
+    private fun ComposeUiTest.showScreen(dark: Boolean, width: Dp, height: Dp, screen: () -> Screen) {
         setContent {
             KoinApplication(
                 configuration = koinConfiguration(declaration = { modules(coreModule, cardModule, boardModule) }),
@@ -120,7 +178,7 @@ class CardScreenRenderTest {
                 Navigator(screen()) {
                     LocalinaApp {
                         AppTheme(forceDark = dark) {
-                            Box(Modifier.size(420.dp, height).testTag("screen")) {
+                            Box(Modifier.size(width, height).testTag("screen")) {
                                 CurrentScreen()
                             }
                         }
@@ -129,6 +187,9 @@ class CardScreenRenderTest {
             }
         }
         waitForIdle()
+    }
+
+    private fun ComposeUiTest.capture(name: String) {
         val image = onNodeWithTag("screen").captureToImage().toAwtImage()
         File("build").mkdirs()
         ImageIO.write(image, "png", File("build/$name.png"))

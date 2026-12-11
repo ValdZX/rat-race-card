@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
@@ -32,6 +34,8 @@ import ua.vald_zx.game.rat.race.card.AppRoute
 import ua.vald_zx.game.rat.race.card.RoutedScreen
 import ua.vald_zx.game.rat.race.card.beans.Business
 import ua.vald_zx.game.rat.race.card.components.*
+import ua.vald_zx.game.rat.race.card.design.AdaptiveBox
+import ua.vald_zx.game.rat.race.card.design.CollapsingHeaderLayout
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
@@ -82,14 +86,7 @@ class RaceRate2Screen : Screen, RoutedScreen {
         DesignBottomSheetNavigator {
             val bottomSheetNavigator = LocalBottomSheetNavigator.current
             val colors = Design.colors
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .auroraBackdrop(colors)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val topBar: @Composable () -> Unit = {
                 CardTopBar(
                     title = state.status(),
                     subtitle = state.playerCard.name,
@@ -98,6 +95,8 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     onPlayers = { bottomSheetNavigator.show(PlayersScreen()) },
                     onSettings = { navigator?.push(SettingsScreen()) },
                 )
+            }
+            val summary: @Composable () -> Unit = {
                 HeroCard(
                     total = state.total(),
                     recentTotals = state.lastTotals,
@@ -119,34 +118,49 @@ class RaceRate2Screen : Screen, RoutedScreen {
                     onLoan = { bottomSheetNavigator.show(LoanActionsScreen()) },
                     onFunds = { bottomSheetNavigator.show(BuyFundScreen()) },
                 )
-                val coroutineScope = rememberCoroutineScope()
-                val titles = mutableListOf(
-                    stringResource(Res.string.status),
-                    stringResource(Res.string.business),
-                    stringResource(Res.string.shares),
-                    stringResource(Res.string.land)
-                )
-                if (state.config.hasFunds) {
-                    titles += stringResource(Res.string.funds)
-                }
-                val pagerState = rememberPagerState(pageCount = { titles.size })
-                DesignTabs(
-                    titles = titles,
-                    selected = pagerState.currentPage,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    onSelect = { index -> coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                )
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    pageSpacing = 16.dp,
-                ) { page ->
-                    when (page) {
-                        0 -> StatePage(state)
-                        1 -> BusinessListPage(state)
-                        2 -> SharesPage(state)
-                        3 -> LandListPage(state)
-                        4 -> FundsPage(state)
+            }
+            AdaptiveBox(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .auroraBackdrop(colors)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) { layout ->
+                val padding = layout.screenPadding
+                if (layout.useTwoPanes) {
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = padding, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(padding),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .width(layout.sidePaneWidth)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            topBar()
+                            summary()
+                        }
+                        CardPages(state, modifier = Modifier.weight(1f).fillMaxHeight())
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = padding, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        topBar()
+                        CollapsingHeaderLayout(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            header = {
+                                Column(
+                                    modifier = Modifier.padding(bottom = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    summary()
+                                }
+                            },
+                            body = { CardPages(state, modifier = Modifier.fillMaxSize()) },
+                        )
                     }
                 }
             }
@@ -358,6 +372,40 @@ class RaceRate2Screen : Screen, RoutedScreen {
 }
 
 @Composable
+private fun CardPages(state: RatRace2CardState, modifier: Modifier) {
+    val coroutineScope = rememberCoroutineScope()
+    val titles = buildList {
+        add(stringResource(Res.string.status))
+        add(stringResource(Res.string.business))
+        add(stringResource(Res.string.shares))
+        add(stringResource(Res.string.land))
+        if (state.config.hasFunds) add(stringResource(Res.string.funds))
+    }
+    val pagerState = rememberPagerState(pageCount = { titles.size })
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DesignTabs(
+            titles = titles,
+            selected = pagerState.currentPage,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            onSelect = { index -> coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+        )
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            pageSpacing = 16.dp,
+        ) { page ->
+            when (page) {
+                0 -> StatePage(state)
+                1 -> BusinessListPage(state)
+                2 -> SharesPage(state)
+                3 -> LandListPage(state)
+                4 -> FundsPage(state)
+            }
+        }
+    }
+}
+
+@Composable
 private fun CardTopBar(
     title: String,
     subtitle: String,
@@ -434,7 +482,7 @@ private fun HeroCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .pressScale(interaction)
-                .clickable(interactionSource = interaction, indication = null, onClick = onOpenStatistics)
+                .clickableSingle(interactionSource = interaction, onClick = onOpenStatistics)
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

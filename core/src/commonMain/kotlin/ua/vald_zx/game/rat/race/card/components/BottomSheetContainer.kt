@@ -2,6 +2,7 @@ package ua.vald_zx.game.rat.race.card.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,9 +10,18 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -53,8 +63,21 @@ fun BottomSheetContainer(
     val windowInfo = LocalWindowInfo.current
     val screenHeight = with(density) { windowInfo.containerSize.height.toDp() }
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val focusRequester = remember { FocusRequester() }
+    if (onClose != null) {
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    }
     Column(
         modifier = Modifier
+            .optionalModifier(onClose != null) {
+                focusRequester(focusRequester)
+                    .onPreviewKeyEvent { event ->
+                        val isEscape = event.type == KeyEventType.KeyUp && event.key == Key.Escape
+                        if (isEscape) onClose?.invoke()
+                        isEscape
+                    }
+                    .focusable()
+            }
             .heightIn(max = screenHeight - statusBarHeight)
             .background(colors.scaffold.surface1)
             .background(colors.sheetSheen)

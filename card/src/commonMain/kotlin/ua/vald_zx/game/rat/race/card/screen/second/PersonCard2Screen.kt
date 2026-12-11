@@ -26,6 +26,7 @@ import ua.vald_zx.game.rat.race.card.design.DesignCard
 import ua.vald_zx.game.rat.race.card.design.DesignMetric
 import ua.vald_zx.game.rat.race.card.design.DesignSectionTitle
 import ua.vald_zx.game.rat.race.card.design.DesignTextField
+import ua.vald_zx.game.rat.race.card.design.ReadableColumnBox
 import ua.vald_zx.game.rat.race.card.design.auroraBackdrop
 import ua.vald_zx.game.rat.race.card.design.formatSigned
 import ua.vald_zx.game.rat.race.card.logic.RatRace2CardAction
@@ -78,31 +79,33 @@ private fun ProfessionCardLayout(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = Design.colors
-    Column(
+    ReadableColumnBox(
         modifier = Modifier
             .fillMaxSize()
             .auroraBackdrop(colors)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-            .widthIn(max = 560.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (onBack != null) {
-                NavigationBackButton(onClick = onBack)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (onBack != null) {
+                    NavigationBackButton(onClick = onBack)
+                }
+                Text(text = title, style = Design.type.display, color = colors.scaffold.onSurface)
             }
-            Text(text = title, style = Design.type.display, color = colors.scaffold.onSurface)
+            Text(
+                text = stringResource(Res.string.profession_card_hint),
+                style = Design.type.body,
+                color = colors.scaffold.onSurfaceMuted,
+            )
+            content()
         }
-        Text(
-            text = stringResource(Res.string.profession_card_hint),
-            style = Design.type.body,
-            color = colors.scaffold.onSurfaceMuted,
-        )
-        content()
     }
 }
 

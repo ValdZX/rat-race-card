@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
@@ -33,12 +34,19 @@ import ua.vald_zx.game.rat.race.card.playUiTap
 enum class DesignButtonKind { Filled, Tonal, Brass, Text }
 
 private const val PRESSED_SCALE = 0.96f
+private const val HOVERED_SCALE = 1.02f
 
 @Composable
 fun Modifier.pressScale(interaction: MutableInteractionSource, enabled: Boolean = true): Modifier {
     val pressed by interaction.collectIsPressedAsState()
+    val hovered by interaction.collectIsHoveredAsState()
     val scale by animateFloatAsState(
-        targetValue = if (enabled && pressed) PRESSED_SCALE else 1f,
+        targetValue = when {
+            !enabled -> 1f
+            pressed -> PRESSED_SCALE
+            hovered -> HOVERED_SCALE
+            else -> 1f
+        },
         animationSpec = spring(dampingRatio = 0.55f, stiffness = 900f),
         label = "PressScale",
     )

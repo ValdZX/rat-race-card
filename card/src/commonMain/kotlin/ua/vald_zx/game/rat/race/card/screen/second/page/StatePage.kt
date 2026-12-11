@@ -82,19 +82,34 @@ fun StatePage(state: RatRace2CardState) {
             bottomSheetNavigator.show(BuyFlightScreen())
         },
     )
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(state = rememberScrollState())
-            .padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        DesignTileGrid(
-            columns = LIFE_COLUMNS,
-            modifier = Modifier.fillMaxWidth(),
-            tiles = items.map { item -> { modifier: Modifier -> LifeTile(item, modifier) } },
-        )
-        IncomeSummary(state)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columns = (maxWidth / LIFE_TILE_MIN_WIDTH).toInt().coerceIn(MIN_LIFE_COLUMNS, items.size)
+        val wide = maxWidth >= SIDE_BY_SIDE_WIDTH
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(state = rememberScrollState())
+                .padding(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DesignTileGrid(
+                        columns = MIN_LIFE_COLUMNS,
+                        modifier = Modifier.weight(1.4f),
+                        tiles = items.map { item -> { modifier: Modifier -> LifeTile(item, modifier) } },
+                    )
+                    IncomeSummary(state, modifier = Modifier.weight(1f))
+                }
+            } else {
+                DesignTileGrid(
+                    columns = columns,
+                    modifier = Modifier.fillMaxWidth(),
+                    tiles = items.map { item -> { modifier: Modifier -> LifeTile(item, modifier) } },
+                )
+                IncomeSummary(state, modifier = Modifier.fillMaxWidth())
+            }
+        }
     }
 }
 
@@ -167,9 +182,9 @@ private fun LifeTile(item: LifeItem, modifier: Modifier) {
 }
 
 @Composable
-private fun IncomeSummary(state: RatRace2CardState) {
+private fun IncomeSummary(state: RatRace2CardState, modifier: Modifier) {
     val semantic = Design.semantic
-    DesignCard(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    DesignCard(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(Res.string.income_and_expenses),
             style = Design.type.subtitle,
@@ -206,4 +221,6 @@ private fun SummaryLine(label: String, amount: Long, tone: Color, emphasized: Bo
     }
 }
 
-private const val LIFE_COLUMNS = 4
+private const val MIN_LIFE_COLUMNS = 4
+private val LIFE_TILE_MIN_WIDTH = 120.dp
+private val SIDE_BY_SIDE_WIDTH = 880.dp

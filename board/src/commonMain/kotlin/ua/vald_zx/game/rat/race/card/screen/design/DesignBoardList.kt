@@ -3,8 +3,9 @@ package ua.vald_zx.game.rat.race.card.screen.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,7 +45,11 @@ fun DesignBoardList(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = BOARD_LIST_MAX_WIDTH)
+                .fillMaxSize()
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +72,7 @@ fun DesignBoardList(
             DesignButton(
                 text = stringResource(Res.string.new_table),
                 enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.widthIn(max = READABLE_WIDTH).fillMaxWidth(),
                 height = 52.dp,
                 onClick = onCreate,
             )
@@ -81,9 +86,11 @@ fun DesignBoardList(
                 )
             }
 
-            LazyColumn(
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(BOARD_CARD_MIN_WIDTH),
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(boards) { board ->
                     BoardRow(
@@ -210,3 +217,6 @@ private fun BoardId.paceLine(): String {
 }
 
 private const val PREDICTED_PLAYERS = 3
+
+private val BOARD_LIST_MAX_WIDTH = 1040.dp
+private val BOARD_CARD_MIN_WIDTH = 340.dp
