@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -51,6 +53,7 @@ import ua.vald_zx.game.rat.race.card.screen.board.BoardLayout
 import ua.vald_zx.game.rat.race.card.screen.board.Place
 import ua.vald_zx.game.rat.race.card.screen.board.RouteLayout
 import ua.vald_zx.game.rat.race.card.screen.board.SalaryScreen
+import ua.vald_zx.game.rat.race.card.screen.board.viewedTrackOverride
 import ua.vald_zx.game.rat.race.card.shared.TrackId
 import ua.vald_zx.game.rat.race.card.shared.Dream
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
@@ -134,28 +137,43 @@ fun BoxScope.DesignBoardTracks(
         focus.tap(playerTrackId to state.player.location.position.onTrack(route))
     }
 
+    val focusMode = layout.routes.any { it.railness > 0f }
     layout.routes.forEach { route ->
-        val tokens: @Composable BoxScope.() -> Unit = {
-            DesignPlayerTokens(vm = vm, layout = route, focus = focus, bubble = bubble)
-        }
-        if (route.isRail) {
-            DesignTrackRail(layout = route, tokenContent = tokens)
-        } else {
-            DesignTrack(
-                layout = route,
-                surface = if (playerTrackId == route.trackId) CellSurface.Tile else CellSurface.Engraved,
-                player = state.player,
-                focus = focus,
-                onSalaryClick = onSalary,
-                onStartClick = onStart,
-                dreams = dreams,
-                inflationPercent = state.board.economy.cumulativeInflationPercent
-                    .takeIf { state.board.inflation.enabled },
-                tokenContent = tokens,
-            )
+        key(route.trackId) {
+            val tokens: @Composable BoxScope.() -> Unit = {
+                DesignPlayerTokens(vm = vm, layout = route, focus = focus, bubble = bubble)
+            }
+            val ownTrack = playerTrackId == route.trackId
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - route.railness }) {
+                if (route.railness < 1f) {
+                    DesignTrack(
+                        layout = route,
+                        surface = if (ownTrack || focusMode) CellSurface.Tile else CellSurface.Engraved,
+                        player = state.player.takeIf { ownTrack },
+                        focus = focus,
+                        onSalaryClick = onSalary,
+                        onStartClick = onStart,
+                        dreams = dreams,
+                        inflationPercent = state.board.economy.cumulativeInflationPercent
+                            .takeIf { state.board.inflation.enabled },
+                        tokenContent = if (route.isRail) NoTokens else tokens,
+                    )
+                }
+            }
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = route.railness }) {
+                if (route.railness > 0f) {
+                    DesignTrackRail(
+                        layout = route,
+                        onOpen = { viewedTrackOverride.value = route.trackId.takeIf { it != playerTrackId } },
+                        tokenContent = if (route.isRail) tokens else NoTokens,
+                    )
+                }
+            }
         }
     }
 }
+
+private val NoTokens: @Composable BoxScope.() -> Unit = {}
 
 @Stable
 class CellFocus {

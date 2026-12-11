@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import ua.vald_zx.game.rat.race.card.shared.BoardCardType
 import ua.vald_zx.game.rat.race.card.shared.CoreTrackIds
 import ua.vald_zx.game.rat.race.card.shared.PlaceType
@@ -38,6 +39,7 @@ data class RouteLayout(
     val size: DpSize,
     val cellSize: DpSize,
     val places: List<BoardPlace>,
+    val railness: Float = if (isRail) 1f else 0f,
 ) {
     val cellCount: Int
         get() = route.places.size
@@ -309,3 +311,49 @@ private fun spacedPositions(
 
 private val PlaceType.isSalary: Boolean
     get() = this == PlaceType.Salary
+
+fun lerpBoardLayout(from: BoardLayout, to: BoardLayout, fraction: Float): BoardLayout {
+    if (fraction >= 1f) return to
+    val fromRoutes = from.routes.associateBy { it.trackId }
+    val routes = to.routes.map { target ->
+        val start = fromRoutes[target.trackId]
+        if (start == null || start.route != target.route) target else lerpRoute(start, target, fraction)
+    }
+    return BoardLayout(routes = routes, cardDecks = lerpDecks(from.cardDecks, to.cardDecks, fraction))
+}
+
+private fun lerpRoute(from: RouteLayout, to: RouteLayout, fraction: Float): RouteLayout {
+    val fromPlaces = from.places.associateBy { it.index }
+    val railness = lerp(from.railness, to.railness, fraction)
+    return to.copy(
+        isRail = railness >= 0.5f,
+        railness = railness,
+        depthCells = lerp(from.depthCells, to.depthCells, fraction),
+        size = lerp(from.size, to.size, fraction),
+        cellSize = lerp(from.cellSize, to.cellSize, fraction),
+        places = to.places.map { target ->
+            val start = fromPlaces[target.index]?.place ?: return@map target
+            target.copy(
+                place = target.place.copy(
+                    offset = lerp(start.offset, target.place.offset, fraction),
+                    size = lerp(start.size, target.place.size, fraction),
+                )
+            )
+        },
+    )
+}
+
+private fun lerpDecks(from: CardDeckLayout, to: CardDeckLayout, fraction: Float): CardDeckLayout {
+    if (from.slots.size != to.slots.size) return to
+    return CardDeckLayout(
+        size = lerp(from.size, to.size, fraction),
+        slots = from.slots.zip(to.slots) { start, target ->
+            target.copy(
+                offset = lerp(start.offset, target.offset, fraction),
+                size = lerp(start.size, target.size, fraction),
+            )
+        },
+    )
+}
+
+private fun lerp(start: Float, stop: Float, fraction: Float) = start + (stop - start) * fraction

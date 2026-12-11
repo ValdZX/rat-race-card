@@ -47,7 +47,9 @@ import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.screen.board.P2pTradeScreen
 import ua.vald_zx.game.rat.race.card.screen.board.SendMessageDialog
 import ua.vald_zx.game.rat.race.card.screen.board.SendMoneyScreen
+import ua.vald_zx.game.rat.race.card.screen.board.boardLayersOf
 import ua.vald_zx.game.rat.race.card.screen.board.railInactiveTrackEnabled
+import ua.vald_zx.game.rat.race.card.screen.board.viewedTrackOverride
 import ua.vald_zx.game.rat.race.card.shared.CoreTrackIds
 import ua.vald_zx.game.rat.race.card.shared.Player
 import ua.vald_zx.game.rat.race.card.shared.cashFlow
@@ -99,6 +101,19 @@ fun BoxScope.BoardPlayersOverlay(vm: BoardViewModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val tracks = remember(state.board.tracks, state.board.trackDefinitions, state.board.generatedPlaces) {
+            boardLayersOf(state.board).order.entries.sortedBy { it.value }.map { it.key }
+        }
+        val playerTrack = state.player.location.trackId
+        if (railInactiveTrackEnabled.value && tracks.size > 1) {
+            RingSwitcher(
+                tracks = tracks,
+                viewed = viewedTrackOverride.value ?: playerTrack,
+                playerTrack = playerTrack,
+                playerColor = Color(state.player.attrs.color),
+                onSelect = { track -> viewedTrackOverride.value = track.takeIf { it != playerTrack } },
+            )
+        }
         RailToggleButton(
             railMode = railInactiveTrackEnabled.value,
             onClick = {
