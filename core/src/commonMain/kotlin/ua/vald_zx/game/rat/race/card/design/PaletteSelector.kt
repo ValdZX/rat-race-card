@@ -29,6 +29,7 @@ import ua.vald_zx.game.rat.race.card.appKStore
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
 import ua.vald_zx.game.rat.race.card.currentDesignPalette
 import ua.vald_zx.game.rat.race.card.playUiTap
+import ua.vald_zx.game.rat.race.card.updateDesignPalette
 import ua.vald_zx.game.rat.race.card.resources.Res
 import ua.vald_zx.game.rat.race.card.resources.design_palette
 import ua.vald_zx.game.rat.race.card.resources.palette_amber_gold
@@ -72,7 +73,7 @@ fun DesignPaletteSelector(modifier: Modifier = Modifier) {
                             shape = DesignShapes.full,
                         )
                         .clickableSingle {
-                            currentDesignPalette.value = palette
+                            updateDesignPalette(palette)
                             playUiTap()
                             coroutineScope.launch {
                                 appKStore.update { stored ->
@@ -116,7 +117,7 @@ fun DesignPaletteCycleButton(
             .hairline(colors, DesignShapes.full)
             .clickableSingle {
                 val next = currentDesignPalette.value.next()
-                currentDesignPalette.value = next
+                updateDesignPalette(next)
                 playUiTap()
                 coroutineScope.launch {
                     appKStore.update { stored ->

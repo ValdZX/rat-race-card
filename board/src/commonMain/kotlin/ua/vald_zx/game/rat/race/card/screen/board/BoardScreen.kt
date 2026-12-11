@@ -920,13 +920,14 @@ fun BoxWithConstraintsScope.Dice(vm: BoardViewModel) {
     LaunchedEffect(Unit) {
         animatable.snapTo(composition, progress = 1f)
     }
-    val coroutineScope = rememberCoroutineScope()
     LaunchedEffect(state.board.dice, state.board.diceRolling) {
-        if (state.board.diceRolling) {
-            play(GameSound.DiceRoll)
-            coroutineScope.launch {
-                animatable.animate(composition, iterations = 1, initialProgress = 0f)
-            }
+        if (!state.board.diceRolling) return@LaunchedEffect
+        animatable.snapTo(composition, progress = 0f)
+        launch { animatable.animate(composition, iterations = 1, initialProgress = 0f) }
+        var heard = DICE_CUES_NOT_STARTED
+        snapshotFlow { animatable.progress }.collect { progress ->
+            diceCuesPassed(heard, progress).forEach { play(it.sound) }
+            heard = progress
         }
     }
     val rollSize = min(maxWidth, maxHeight) / 7
