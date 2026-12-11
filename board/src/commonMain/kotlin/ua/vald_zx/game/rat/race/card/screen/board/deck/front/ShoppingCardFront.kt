@@ -13,6 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import ua.vald_zx.game.rat.race.card.screen.design.LocalCardTone
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -84,98 +87,59 @@ fun BoxWithConstraintsScope.ShoppingCardFront(
     remember(card.id, state.board.generatedCards, state.board.generatedTexts, locale) {
         state.board.cardOf(card, locale) as? BoardCard.Shopping
     }?.let { card ->
-        val density = LocalDensity.current
-        val cardWidth = max(maxWidth, 100.dp)
-        val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-        val unitDp = cardWidth / 300
-        val padding = unitDp * 12
-        val smallPadding = unitDp * 6
-        val bottomSheetNavigator = LocalBottomSheetNavigator.current
+        val scale = rememberCardScale()
         val auctionPanelToggle = LocalAuctionPanelToggle.current
-        Column(modifier = Modifier.padding(padding)) {
-            Row {
-                Text(
-                    text = card.name.ifBlank { card.type.title },
-                    modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                    fontSize = unitTS * 14,
-                    lineHeight = unitTS * 19,
-                    fontWeight = FontWeight.Bold,
-                )
-                CardStamp(glyph = stringResource(Res.string.vp_short), unitTS = unitTS, unitDp = unitDp, glyphSize = 20f)
-            }
+        CardLayout(scale) {
+            CardHeader(
+                title = card.name.ifBlank { card.type.title },
+                scale = scale,
+                stamp = { CardStamp(glyph = stringResource(Res.string.vp_short), unitTS = scale.unitTS, unitDp = scale.unitDp) },
+            )
             Row(
-                modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(smallPadding),
+                horizontalArrangement = Arrangement.spacedBy(scale.gap),
             ) {
-                ShopBadge(card.shopType, card.petSpecies, unitDp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = card.petSpecies?.label() ?: card.shopType.label(),
-                        fontSize = unitTS * 12,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = card.description,
-                        fontSize = unitTS * 12,
-                        lineHeight = unitTS * 16,
-                    )
+                ShopBadge(card.shopType, card.petSpecies, scale.unitDp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(scale.unitDp * 2)) {
+                    CardChip(card.petSpecies?.label() ?: card.shopType.label(), scale)
+                    CardDescription(card.description, scale)
                 }
             }
-            Text(
-                stringResource(Res.string.full_price),
-                fontSize = unitTS * 10,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Text(
-                card.price.formatAmount(),
-                fontSize = unitTS * 12,
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Text(
-                modifier = Modifier.padding(top = smallPadding),
-                text = card.credit.formatInlineAmounts(),
-                fontSize = unitTS * 12,
-                lineHeight = unitTS * 16,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                if (state.currentPlayerIsActive) {
+            CardFigures(listOf(CardFigure(stringResource(Res.string.full_price), card.price.formatAmount(), accent = true)), scale)
+            CardDescription(card.credit.formatInlineAmounts(), scale, compact = true)
+            if (state.currentPlayerIsActive) {
+                CardActions(scale) {
                     EButton(
                         enabled = !state.isProgress,
                         onClick = { vm.skipCardPurchase() },
                         title = stringResource(Res.string.close),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
+                    )
+                    EButton(
+                        enabled = !state.isProgress,
+                        onClick = {
+                            auctionPanelToggle(
+                                Auction.ShoppingAuction(
+                                    shopType = card.shopType,
+                                    name = card.name.ifBlank { card.description },
+                                    price = card.price,
+                                    firstBid = card.price,
+                                    petSpecies = card.petSpecies,
+                                )
+                            )
+                        },
+                        title = stringResource(Res.string.auction),
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
                     )
                     EButton(
                         kind = DesignButtonKind.Filled,
                         onClick = { vm.buy(card) },
                         enabled = state.canBuy(card.price),
                         title = stringResource(Res.string.buy),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = {
-                            val auction = Auction.ShoppingAuction(
-                                shopType = card.shopType,
-                                name = card.name.ifBlank { card.description },
-                                price = card.price,
-                                firstBid = card.price,
-                                petSpecies = card.petSpecies,
-                            )
-                            auctionPanelToggle(auction)
-                        },
-                        title = stringResource(Res.string.auction),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
                     )
                 }
             }
@@ -190,16 +154,17 @@ private fun ShopBadge(shopType: ShopType, species: PetSpecies?, unitDp: Dp) {
         modifier = Modifier.size(unitDp * 44),
         contentAlignment = Alignment.Center,
     ) {
+        val tone = LocalCardTone.current
         Box(
             modifier = Modifier
                 .clip(CircleShape)
                 .matchParentSize()
-                .background(Design.scaffold.brass),
+                .background(Brush.linearGradient(listOf(lerp(tone.fill, tone.edge, 0.15f), lerp(tone.fill, tone.edge, 0.65f)))),
         )
         Icon(
             painter = icon,
             contentDescription = null,
-            tint = Design.scaffold.brassInk,
+            tint = Design.scaffold.onFill,
             modifier = Modifier.size(unitDp * 26),
         )
     }

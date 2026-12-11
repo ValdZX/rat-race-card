@@ -11,6 +11,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -107,21 +116,38 @@ internal fun DeckSlot(
         if (canTake) {
             DesignActivePulse(shape = shape, color = tone.edge)
         }
+        val hasCards = isDraw && count > 0
+        val stackDepth = if (hasCards) (count - 1).coerceIn(0, MAX_STACK_DEPTH) else 0
+        val stackStep = (minSize * STACK_STEP_FRACTION).coerceIn(1.dp, 3.dp)
+        for (layer in stackDepth downTo 1) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .stackLayerPadding(layer, stackDepth, stackStep)
+                    .clip(shape)
+                    .background(lerp(tone.fill, Color.Black, 0.18f + 0.1f * layer))
+                    .border(1.dp, tone.edge.copy(alpha = 0.7f), shape),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(shape)
-                .background(if (isDraw && count > 0) tone.fill else colors.scaffold.surface3)
-                .border(
-                    width = if (canTake) 2.dp else 1.dp,
-                    color = tone.edge,
-                    shape = shape,
+                .stackLayerPadding(0, stackDepth, stackStep)
+                .then(
+                    if (hasCards) {
+                        Modifier.cardBackSurface(tone, shape, inset = minSize / 14, edgeWidth = if (canTake) 2.dp else 1.dp)
+                    } else {
+                        Modifier
+                            .clip(shape)
+                            .background(colors.scaffold.surface2.copy(alpha = 0.6f))
+                            .dashedBorder(tone.edge.copy(alpha = 0.55f), shape)
+                    }
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val ink = if (isDraw && count > 0) colors.scaffold.onFill else colors.scaffold.onSurfaceMuted
+            val ink = if (hasCards) colors.scaffold.onFill else colors.scaffold.onSurfaceMuted
             val withLabel = size.height >= 72.dp
-            val iconSize = minSize * if (withLabel) 0.42f else 0.34f
+            val iconSize = minSize * if (withLabel) 0.38f else 0.32f
             Column(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -148,12 +174,35 @@ internal fun DeckSlot(
                     style = Design.type.monoMeta.scaleForBoard(textScale),
                     color = ink,
                     maxLines = 1,
-                    softWrap = false,
+                    modifier = Modifier
+                        .clip(DesignShapes.full)
+                        .background(Color.Black.copy(alpha = if (hasCards) 0.2f else 0.06f))
+                        .padding(horizontal = 6.dp),
                 )
             }
         }
     }
 }
+
+private fun Modifier.stackLayerPadding(layer: Int, depth: Int, step: Dp): Modifier = padding(
+    start = step * layer,
+    bottom = step * layer,
+    end = step * (depth - layer),
+    top = step * (depth - layer),
+)
+
+private fun Modifier.dashedBorder(color: Color, shape: Shape): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val path = Path().apply { addOutline(outline) }
+    val stroke = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+    onDrawWithContent {
+        drawContent()
+        drawPath(path, color, style = stroke)
+    }
+}
+
+private const val MAX_STACK_DEPTH = 2
+private const val STACK_STEP_FRACTION = 0.04f
 
 @Composable
 internal fun BoardCardType.tone(): SemanticTone = when (this) {

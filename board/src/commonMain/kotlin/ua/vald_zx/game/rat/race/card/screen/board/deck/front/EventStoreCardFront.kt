@@ -99,85 +99,38 @@ private fun BoxWithConstraintsScope.EstateCardFront(
     card: BoardCard.EventStore.Estate,
     vm: BoardViewModel
 ) {
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
+    val state by vm.uiState.collectAsState()
+    val scale = rememberCardScale()
     val bottomSheetNavigator = LocalBottomSheetNavigator.current
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Text(
-                text = card.name.ifBlank { stringResource(Res.string.realEstate) },
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            CardStamp(glyph = "H", unitTS = unitTS, unitDp = unitDp, id = cardLink.id, glyphSize = 20f)
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
-            text = card.description.formatInlineAmounts(),
-            fontSize = unitTS * 12,
-            lineHeight = unitTS * 16,
+    val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
+    val canSell = state.player.estateList.isNotEmpty()
+    CardLayout(scale) {
+        CardHeader(
+            title = card.name.ifBlank { stringResource(Res.string.realEstate) },
+            scale = scale,
+            stamp = { CardStamp(glyph = "H", unitTS = scale.unitTS, unitDp = scale.unitDp, id = cardLink.id) },
         )
-        Row(
-            modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround
-        ) {
-            Text(
-                stringResource(Res.string.cost),
-                fontSize = unitTS * 10,
-                textAlign = TextAlign.Center
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround
-        ) {
-            Text(
-                card.price.formatAmount(),
-                fontSize = unitTS * 12,
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-        if (state.board.takenCard != null) {
-            val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
-            if (state.player.estateList.isNotEmpty() && currentPlayerNotProcessed) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = { vm.passEstate() },
-                        title = stringResource(Res.string.close),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
+        CardDescription(card.description.formatInlineAmounts(), scale)
+        CardFigures(listOf(CardFigure(stringResource(Res.string.price), card.price.formatAmount(), accent = true)), scale)
+        if (state.board.takenCard != null && currentPlayerNotProcessed && (canSell || state.currentPlayerIsActive)) {
+            CardActions(scale) {
+                EButton(
+                    enabled = !state.isProgress,
+                    onClick = { vm.passEstate() },
+                    title = stringResource(Res.string.close),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
+                )
+                if (canSell) {
                     EButton(
                         kind = DesignButtonKind.Filled,
                         enabled = !state.isProgress,
                         onClick = { bottomSheetNavigator.show(EstateSelectScreen(vm, card.price)) },
                         title = stringResource(Res.string.sell),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
                     )
                 }
-            } else if (state.currentPlayerIsActive && currentPlayerNotProcessed) {
-                EButton(
-                    enabled = !state.isProgress,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    onClick = { vm.passEstate() },
-                    title = stringResource(Res.string.close),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
-                )
             }
         }
     }
@@ -189,76 +142,46 @@ private fun BoxWithConstraintsScope.LandCardFront(
     card: BoardCard.EventStore.Land,
     vm: BoardViewModel
 ) {
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Text(
-                text = card.name.ifBlank { stringResource(Res.string.land) },
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            CardStamp(glyph = stringResource(Res.string.land_short), unitTS = unitTS, unitDp = unitDp, id = cardLink.id, glyphSize = 20f)
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
-            text = card.description.formatInlineAmounts(),
-            fontSize = unitTS * 12,
-            lineHeight = unitTS * 16,
+    val state by vm.uiState.collectAsState()
+    val scale = rememberCardScale()
+    val bottomSheetNavigator = LocalBottomSheetNavigator.current
+    val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
+    val canSell = state.player.landList.any { !state.board.isCorruptLand(it) }
+    CardLayout(scale) {
+        CardHeader(
+            title = card.name.ifBlank { stringResource(Res.string.land) },
+            scale = scale,
+            stamp = {
+                CardStamp(
+                    glyph = stringResource(Res.string.land_short),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
+                    id = cardLink.id,
+                )
+            },
         )
-        Text(
-            modifier = Modifier.padding(top = padding).align(Alignment.CenterHorizontally),
-            text = stringResource(Res.string.priceOfUnit),
-            fontSize = unitTS * 10,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            card.price.formatAmount(),
-            fontSize = unitTS * 12,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
-        val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-        val bottomSheetNavigator = LocalBottomSheetNavigator.current
-        val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
-        if (state.player.landList.any { !state.board.isCorruptLand(it) } && currentPlayerNotProcessed) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
+        CardDescription(card.description.formatInlineAmounts(), scale)
+        CardFigures(listOf(CardFigure(stringResource(Res.string.priceOfUnit), card.price.formatAmount(), accent = true)), scale)
+        if (currentPlayerNotProcessed && (canSell || state.currentPlayerIsActive)) {
+            CardActions(scale) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = { vm.passLand() },
                     title = stringResource(Res.string.close),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
-                EButton(
-                    kind = DesignButtonKind.Filled,
-                    enabled = !state.isProgress,
-                    onClick = { bottomSheetNavigator.show(SellLandScreen(vm, card.price)) },
-                    title = stringResource(Res.string.sell),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
-                )
+                if (canSell) {
+                    EButton(
+                        kind = DesignButtonKind.Filled,
+                        enabled = !state.isProgress,
+                        onClick = { bottomSheetNavigator.show(SellLandScreen(vm, card.price)) },
+                        title = stringResource(Res.string.sell),
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
+                    )
+                }
             }
-        } else if (state.currentPlayerIsActive && currentPlayerNotProcessed) {
-            EButton(
-                enabled = !state.isProgress,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                onClick = { vm.passLand() },
-                title = stringResource(Res.string.close),
-                unitTS = unitTS,
-                unitDp = unitDp,
-            )
         }
     }
 }
@@ -270,147 +193,95 @@ private fun BoxWithConstraintsScope.SharesCardFront(
     vm: BoardViewModel
 ) {
     val state by vm.uiState.collectAsState()
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Column(modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding)) {
-                Text(
-                    text = card.name.ifBlank { stringResource(Res.string.shares) },
-                    fontSize = unitTS * 14,
-                    lineHeight = unitTS * 19,
-                    fontWeight = FontWeight.Bold,
+    val scale = rememberCardScale()
+    val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
+    val ownedCount = state.player.sharesList.filter { it.type == card.sharesType }.sumOf { it.count }
+    val ownsShares = state.player.sharesList.any { it.type == card.sharesType }
+    CardLayout(scale) {
+        CardHeader(
+            title = card.name.ifBlank { stringResource(Res.string.shares) },
+            scale = scale,
+            stamp = {
+                CardStamp(
+                    glyph = state.board.shareTicker(card.sharesType),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
+                    id = cardLink.id,
+                    glyphSize = 15f,
                 )
-                if (card.name.isNotBlank()) SharesCaption(unitTS)
-            }
-            CardStamp(
-                glyph = state.board.shareTicker(card.sharesType),
-                unitTS = unitTS,
-                unitDp = unitDp,
-                id = cardLink.id,
-                glyphSize = 15f,
-            )
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
-            text = card.description.formatInlineAmounts(),
-            fontSize = unitTS * 12,
-            lineHeight = unitTS * 16,
+            },
+            caption = if (card.name.isNotBlank()) {
+                { SharesCaption(scale.unitTS) }
+            } else {
+                null
+            },
         )
-        Text(
-            modifier = Modifier.padding(top = padding).align(Alignment.CenterHorizontally),
-            text = stringResource(Res.string.cost),
-            fontSize = unitTS * 10,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            text = card.price.formatAmount(),
-            fontSize = unitTS * 14,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold
+        CardDescription(card.description.formatInlineAmounts(), scale)
+        CardFigures(
+            buildList {
+                add(CardFigure(stringResource(Res.string.price), card.price.formatAmount(), accent = true))
+                if (ownsShares) add(CardFigure(stringResource(Res.string.quantity), ownedCount.toString()))
+            },
+            scale,
         )
         if (card.forcedSale) {
-            Text(
-                modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
-                text = stringResource(Res.string.forced_share_sale),
-                fontSize = unitTS * 11,
-                lineHeight = unitTS * 15,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = Design.semantic.negative.edge,
-            )
+            CardChip(stringResource(Res.string.forced_share_sale), scale, Design.semantic.negative.edge)
         }
-        val currentPlayerNotProcessed = !state.board.processedPlayerIds.contains(state.player.id)
-        if (state.player.sharesList.any { it.type == card.sharesType } && currentPlayerNotProcessed) {
-            val maxCount = state.player.sharesList.filter { it.type == card.sharesType }.sumOf { it.count }
+        if (ownsShares && currentPlayerNotProcessed) {
             if (card.forcedSale) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        stringResource(Res.string.in_stock, maxCount.toString()),
-                        fontSize = unitTS * 12,
-                    )
+                CardActions(scale) {
                     EButton(
                         kind = DesignButtonKind.Filled,
                         enabled = !state.isProgress,
-                        onClick = { vm.sellShares(card, maxCount) },
+                        onClick = { vm.sellShares(card, ownedCount) },
                         title = stringResource(Res.string.sell_all_shares),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
                     )
                 }
             } else {
                 var count by remember { mutableStateOf(0L) }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
+                CardActions(scale) {
                     EButton(
                         enabled = !state.isProgress,
                         onClick = { vm.passShares(card.sharesType) },
                         title = stringResource(Res.string.close),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
                     )
-                    Column(
-                        modifier = Modifier.padding(horizontal = padding).weight(1f),
-                        horizontalAlignment = Alignment.End,
-                    ) {
-                        Text(
-                            stringResource(Res.string.in_stock, maxCount.toString()),
-                            fontSize = unitTS * 12,
-                        )
-                        val value = if (count <= 0) "" else count.toString()
-                        DesignTextField(
-                            value = value,
-                            onValueChange = { input ->
-                                val enteredCount = input.filter(Char::isDigit).toLongOrNull() ?: 0
-                                if (enteredCount <= maxCount) count = enteredCount
-                            },
-                            modifier = Modifier.padding(top = smallPadding),
-                            placeholder = stringResource(Res.string.quantity),
-                            fieldHeight = unitDp * 34,
-                            textStyle = TextStyle(
-                                fontSize = unitTS * 9,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            contentPadding = PaddingValues(
-                                horizontal = unitDp * 4,
-                                vertical = unitDp * 4,
-                            ),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Done,
-                            ),
-                        )
-                    }
+                    DesignTextField(
+                        value = if (count <= 0) "" else count.toString(),
+                        onValueChange = { input ->
+                            val enteredCount = input.filter(Char::isDigit).toLongOrNull() ?: 0
+                            if (enteredCount <= ownedCount) count = enteredCount
+                        },
+                        modifier = Modifier.weight(1f),
+                        placeholder = stringResource(Res.string.in_stock, ownedCount.toString()),
+                        fieldHeight = scale.unitDp * 34,
+                        textStyle = TextStyle(fontSize = scale.unitTS * 10, fontWeight = FontWeight.Bold),
+                        contentPadding = PaddingValues(horizontal = scale.unitDp * 8, vertical = scale.unitDp * 4),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    )
                     EButton(
                         kind = DesignButtonKind.Filled,
                         enabled = !state.isProgress && count > 0,
                         onClick = { vm.sellShares(card, count) },
                         title = stringResource(Res.string.sell),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
                     )
                 }
             }
         } else if (state.currentPlayerIsActive && currentPlayerNotProcessed) {
-            EButton(
-                enabled = !state.isProgress,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                onClick = { vm.passShares(card.sharesType) },
-                title = stringResource(Res.string.close),
-                unitTS = unitTS,
-                unitDp = unitDp,
-            )
+            CardActions(scale) {
+                EButton(
+                    enabled = !state.isProgress,
+                    onClick = { vm.passShares(card.sharesType) },
+                    title = stringResource(Res.string.close),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
+                )
+            }
         }
     }
 }
@@ -421,81 +292,55 @@ private fun BoxWithConstraintsScope.BusinessExtendingCardFront(
     card: BoardCard.EventStore.BusinessExtending,
     vm: BoardViewModel
 ) {
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Text(
-                text = card.name.ifBlank { stringResource(Res.string.business_expansion) },
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            CardStamp(glyph = stringResource(Res.string.business_expansion_short), unitTS = unitTS, unitDp = unitDp, id = cardLink.id, glyphSize = 15f)
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
-            text = card.description.formatInlineAmounts(),
-            fontSize = unitTS * 12,
-            lineHeight = unitTS * 16,
-        )
-        val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-        val randomSmallBusiness =
-            remember { state.player.businesses.filter { it.type == BusinessType.SMALL }.randomOrNull() }
-        if (state.currentPlayerIsActive && randomSmallBusiness != null) {
-            Text(
-                modifier = Modifier.padding(top = padding).align(Alignment.CenterHorizontally),
-                text = stringResource(Res.string.business_profit_increased_to, randomSmallBusiness.name),
-                fontSize = unitTS * 10,
-                textAlign = TextAlign.Center,
-            )
-        } else {
-            Text(
-                modifier = Modifier.padding(top = padding).align(Alignment.CenterHorizontally),
-                text = stringResource(Res.string.business_profit_increased),
-                fontSize = unitTS * 10,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Text(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            text = card.profit.formatAmount(),
-            fontSize = unitTS * 14,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold
-        )
-        if (state.currentPlayerIsActive && randomSmallBusiness != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EButton(
-                    kind = DesignButtonKind.Filled,
-                    enabled = !state.isProgress,
-                    modifier = Modifier,
-                    onClick = { vm.extendBusiness(randomSmallBusiness, card) },
-                    title = stringResource(Res.string.great),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+    val state by vm.uiState.collectAsState()
+    val scale = rememberCardScale()
+    val randomSmallBusiness = remember { state.player.businesses.filter { it.type == BusinessType.SMALL }.randomOrNull() }
+    val extendable = state.currentPlayerIsActive && randomSmallBusiness != null
+    CardLayout(scale) {
+        CardHeader(
+            title = card.name.ifBlank { stringResource(Res.string.business_expansion) },
+            scale = scale,
+            stamp = {
+                CardStamp(
+                    glyph = stringResource(Res.string.business_expansion_short),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
+                    id = cardLink.id,
+                    glyphSize = 15f,
                 )
+            },
+        )
+        CardDescription(card.description.formatInlineAmounts(), scale)
+        CardNote(
+            if (extendable) {
+                stringResource(Res.string.business_profit_increased_to, randomSmallBusiness.name)
+            } else {
+                stringResource(Res.string.business_profit_increased)
+            },
+            scale,
+        )
+        CardFigures(listOf(CardFigure(stringResource(Res.string.profit), "+${card.profit.formatAmount()}", accent = true)), scale)
+        if (state.currentPlayerIsActive) {
+            CardActions(scale) {
+                if (extendable) {
+                    EButton(
+                        kind = DesignButtonKind.Filled,
+                        enabled = !state.isProgress,
+                        onClick = { vm.extendBusiness(randomSmallBusiness, card) },
+                        title = stringResource(Res.string.great),
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
+                    )
+                } else {
+                    EButton(
+                        enabled = !state.isProgress,
+                        onClick = { vm.pass() },
+                        title = stringResource(Res.string.close),
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
+                    )
+                }
             }
-        } else if (state.currentPlayerIsActive) {
-            Text(stringResource(Res.string.no_businesses_yet), fontSize = unitTS * 14, modifier = Modifier.padding(smallPadding))
-            EButton(
-                enabled = !state.isProgress,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                onClick = { vm.pass() },
-                title = stringResource(Res.string.close),
-                unitTS = unitTS,
-                unitDp = unitDp,
-            )
         }
     }
 }

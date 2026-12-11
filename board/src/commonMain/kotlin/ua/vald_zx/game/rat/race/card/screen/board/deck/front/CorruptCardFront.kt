@@ -131,68 +131,32 @@ private fun BoxWithConstraintsScope.CorruptSaleCard(
     onSell: () -> Unit,
 ) {
     val state by vm.uiState.collectAsState()
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
+    val scale = rememberCardScale()
     val playerNotProcessed = state.player.id !in state.board.processedPlayerIds
-
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            CardStamp(
-                glyph = stringResource(Res.string.deputy_short),
-                unitTS = unitTS,
-                unitDp = unitDp,
-                id = cardLink.id,
-                glyphSize = 20f,
-            )
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
-            text = description,
-            fontSize = unitTS * 10,
-            lineHeight = unitTS * 14,
-        )
-        CardFigure(offerLabel, offer, unitTS, smallPadding)
-        if (hasAsset && playerNotProcessed) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround,
-            ) {
+    CardLayout(scale) {
+        CardHeader(title = title, scale = scale, stamp = { DeputyStamp(cardLink, scale) })
+        CardDescription(description, scale, compact = true)
+        CardFigures(listOf(CardFigure(offerLabel, offer, accent = true)), scale)
+        if (playerNotProcessed && (hasAsset || state.currentPlayerIsActive)) {
+            CardActions(scale) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = onPass,
                     title = stringResource(Res.string.close),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
-                EButton(
-                    kind = DesignButtonKind.Filled,
-                    enabled = !state.isProgress,
-                    onClick = onSell,
-                    title = stringResource(Res.string.sell),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
-                )
+                if (hasAsset) {
+                    EButton(
+                        kind = DesignButtonKind.Filled,
+                        enabled = !state.isProgress,
+                        onClick = onSell,
+                        title = stringResource(Res.string.sell),
+                        unitTS = scale.unitTS,
+                        unitDp = scale.unitDp,
+                    )
+                }
             }
-        } else if (state.currentPlayerIsActive && playerNotProcessed) {
-            EButton(
-                enabled = !state.isProgress,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                onClick = onPass,
-                title = stringResource(Res.string.close),
-                unitTS = unitTS,
-                unitDp = unitDp,
-            )
         }
     }
 }
@@ -211,63 +175,37 @@ private fun BoxWithConstraintsScope.CorruptCard(
     onBuy: () -> Unit,
 ) {
     val state by vm.uiState.collectAsState()
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
-
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            CardStamp(
-                glyph = stringResource(Res.string.deputy_short),
-                unitTS = unitTS,
-                unitDp = unitDp,
-                id = cardLink.id,
-                glyphSize = 20f,
-            )
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
-            text = description,
-            fontSize = unitTS * 10,
-            lineHeight = unitTS * 14,
-        )
-        CardFigure(stringResource(Res.string.cost), price.formatAmount(), unitTS, smallPadding)
-        CardFigure(gainLabel, if (gainIsMoney) gain.formatAmount() else gain.toString(), unitTS, smallPadding)
-        CardFigure(
-            label = stringResource(Res.string.deputies_required),
-            value = stringResource(Res.string.deputies_of, deputies, state.player.deputies),
-            unitTS = unitTS,
-            topPadding = smallPadding,
+    val scale = rememberCardScale()
+    CardLayout(scale) {
+        CardHeader(title = title, scale = scale, stamp = { DeputyStamp(cardLink, scale) })
+        CardDescription(description, scale, compact = true)
+        CardFigures(
+            listOf(
+                CardFigure(stringResource(Res.string.price), price.formatAmount()),
+                CardFigure(gainLabel, if (gainIsMoney) gain.formatAmount() else gain.toString(), accent = true),
+                CardFigure(
+                    stringResource(Res.string.deputies_required),
+                    stringResource(Res.string.deputies_of, deputies, state.player.deputies),
+                ),
+            ),
+            scale,
         )
         if (state.currentPlayerIsActive) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround,
-            ) {
+            CardActions(scale) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = { vm.pass() },
                     title = stringResource(Res.string.close),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
                 EButton(
                     kind = DesignButtonKind.Filled,
                     enabled = state.canBuyCorrupt(price, deputies),
                     onClick = onBuy,
                     title = stringResource(Res.string.buy),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
             }
         }
@@ -275,18 +213,11 @@ private fun BoxWithConstraintsScope.CorruptCard(
 }
 
 @Composable
-private fun CardFigure(label: String, value: String, unitTS: TextUnit, topPadding: Dp) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = topPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, fontSize = unitTS * 10, textAlign = TextAlign.Start)
-        Text(
-            text = value,
-            fontSize = unitTS * 12,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End,
-        )
-    }
+private fun DeputyStamp(cardLink: CardLink, scale: CardScale) {
+    CardStamp(
+        glyph = stringResource(Res.string.deputy_short),
+        unitTS = scale.unitTS,
+        unitDp = scale.unitDp,
+        id = cardLink.id,
+    )
 }

@@ -58,7 +58,7 @@ class DesignCardFrameRenderTest {
         }
         waitForIdle()
 
-        onNodeWithText("Chance!").assertExists()
+        onNodeWithText("CHANCE!").assertExists()
 
         val image = onNodeWithTag("cards").captureToImage().toAwtImage()
         File("build").mkdirs()

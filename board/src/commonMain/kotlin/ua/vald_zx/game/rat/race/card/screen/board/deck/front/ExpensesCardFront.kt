@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.resources.Res
+import ua.vald_zx.game.rat.race.card.resources.expenses
 import ua.vald_zx.game.rat.race.card.resources.not_for_me
 import ua.vald_zx.game.rat.race.card.resources.pay
 import ua.vald_zx.game.rat.race.card.components.EButton
@@ -49,71 +50,50 @@ fun BoxWithConstraintsScope.ExpensesCardFront(
     remember(card.id, state.board.generatedCards, state.board.generatedTexts, locale) {
         state.board.cardOf(card, locale) as? BoardCard.Expenses
     }?.let { card ->
-        val density = LocalDensity.current
-        val cardWidth = max(maxWidth, 100.dp)
-        val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-        val unitDp = cardWidth / 300
-        val padding = unitDp * 12
-        val smallPadding = unitDp * 6
-        Column(modifier = Modifier.padding(padding)) {
-            Row {
-                Column(
-                    modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                    verticalArrangement = Arrangement.spacedBy(smallPadding),
-                ) {
-                    if (card.name.isNotBlank()) {
-                        Text(
-                            text = card.name,
-                            fontSize = unitTS * 13,
-                            lineHeight = unitTS * 16,
-                            fontWeight = FontWeight.Bold,
+        val scale = rememberCardScale()
+        CardLayout(scale) {
+            CardHeader(
+                title = card.name,
+                scale = scale,
+                stamp = { CardStamp(glyph = "НВ", unitTS = scale.unitTS, unitDp = scale.unitDp) },
+                caption = if (card.name.isBlank()) {
+                    { CardDescription(card.description.formatInlineAmounts(), scale) }
+                } else {
+                    null
+                },
+            )
+            if (card.name.isNotBlank()) CardDescription(card.description.formatInlineAmounts(), scale)
+            CardFigures(
+                listOf(
+                    CardFigure(
+                        stringResource(Res.string.expenses),
+                        card.priceTitle.ifBlank { card.price.formatAmount() }.formatInlineAmounts(),
+                        accent = true,
+                    )
+                ),
+                scale,
+            )
+            CardNote(card.payer.getLocal(), scale)
+            if (state.currentPlayerIsActive) {
+                CardActions(scale) {
+                    if (state.player.needPayExpenses(card)) {
+                        EButton(
+                            kind = DesignButtonKind.Filled,
+                            enabled = !state.isProgress,
+                            onClick = { vm.sideExpenses(card) },
+                            title = stringResource(Res.string.pay),
+                            unitTS = scale.unitTS,
+                            unitDp = scale.unitDp,
+                        )
+                    } else {
+                        EButton(
+                            enabled = !state.isProgress,
+                            onClick = { vm.skipExpenses() },
+                            title = stringResource(Res.string.not_for_me),
+                            unitTS = scale.unitTS,
+                            unitDp = scale.unitDp,
                         )
                     }
-                    Text(
-                        text = card.description.formatInlineAmounts(),
-                        fontSize = unitTS * 12,
-                        lineHeight = unitTS * 16,
-                    )
-                }
-                CardStamp(glyph = "НВ", unitTS = unitTS, unitDp = unitDp, glyphSize = 20f)
-            }
-            Text(
-                modifier = Modifier.padding(top = padding).fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                text = card.priceTitle.ifBlank { card.price.formatAmount() }.formatInlineAmounts(),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                text = card.payer.getLocal(),
-                fontSize = unitTS * 12,
-                lineHeight = unitTS * 16,
-            )
-            val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-            if (state.currentPlayerIsActive) {
-                if (vm.uiState.value.player.needPayExpenses(card)) {
-                    EButton(
-                        kind = DesignButtonKind.Filled,
-                        enabled = !state.isProgress,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        onClick = { vm.sideExpenses(card) },
-                        title = stringResource(Res.string.pay),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                } else {
-                    EButton(
-                        enabled = !state.isProgress,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        onClick = { vm.skipExpenses() },
-                        title = stringResource(Res.string.not_for_me),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
                 }
             }
         }

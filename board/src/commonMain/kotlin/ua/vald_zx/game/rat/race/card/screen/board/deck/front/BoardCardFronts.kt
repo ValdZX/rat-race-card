@@ -11,8 +11,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
-import androidx.compose.ui.unit.Dp
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.screen.design.DesignCardFrame
 import ua.vald_zx.game.rat.race.card.screen.board.visualize.color
@@ -26,11 +24,9 @@ fun BoxWithConstraintsScope.BoardCardFront(
     vm: BoardViewModel,
 ) {
     val width = maxWidth
-    val height = minHeight
     val scaleX = size.width / width
-    val rounding = min(width, height) / 16
     val frameModifier = Modifier.graphicsLayer(scaleX = scaleX, scaleY = 1f)
-    CardFrame(card.type, rounding, frameModifier) {
+    CardFrame(card.type, frameModifier) {
         when (card.type) {
             BoardCardType.Chance -> {
                 ChanceCardFront(card, vm)
@@ -70,7 +66,6 @@ fun BoxWithConstraintsScope.BoardCardFront(
 @Composable
 private fun CardFrame(
     type: BoardCardType,
-    rounding: Dp,
     modifier: Modifier,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {

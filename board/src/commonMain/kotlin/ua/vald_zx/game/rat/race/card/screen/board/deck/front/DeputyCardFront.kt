@@ -37,59 +37,38 @@ fun BoxWithConstraintsScope.DeputyCardFront(
 ) {
     val state by vm.uiState.collectAsState()
     val locale = Locale.current.language
-    val density = LocalDensity.current
-    val cardWidth = max(maxWidth, 100.dp)
-    val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-    val unitDp = cardWidth / 300
-    val padding = unitDp * 10
-    val smallPadding = unitDp * 6
+    val scale = rememberCardScale()
     val deputy = state.board.cardOf(card, locale) as? BoardCard.Deputy
-
-    Column(modifier = Modifier.padding(padding)) {
-        Row {
-            Text(
-                text = deputy?.name.orEmpty().ifBlank { stringResource(Res.string.deputies) },
-                modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                fontSize = unitTS * 14,
-                lineHeight = unitTS * 19,
-                fontWeight = FontWeight.Bold,
-            )
-            CardStamp(
-                glyph = stringResource(Res.string.deputy_short),
-                unitTS = unitTS,
-                unitDp = unitDp,
-                id = card.id,
-                glyphSize = 20f,
-            )
-        }
-        Text(
-            modifier = Modifier.padding(top = smallPadding),
+    CardLayout(scale) {
+        CardHeader(
+            title = deputy?.name.orEmpty().ifBlank { stringResource(Res.string.deputies) },
+            scale = scale,
+            stamp = {
+                CardStamp(
+                    glyph = stringResource(Res.string.deputy_short),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
+                    id = card.id,
+                )
+            },
+        )
+        CardDescription(
             text = if (deputy?.corrupt == true) {
                 stringResource(Res.string.deputy_bought)
             } else {
                 deputy?.description.orEmpty().formatInlineAmounts()
             },
-            fontSize = unitTS * 11,
-            lineHeight = unitTS * 15,
+            scale = scale,
         )
-        Text(
-            modifier = Modifier.padding(top = padding).align(Alignment.CenterHorizontally),
-            text = stringResource(Res.string.deputies_owned, state.player.deputies),
-            fontSize = unitTS * 12,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
+        CardCallout(stringResource(Res.string.deputies_owned, state.player.deputies), scale)
         if (state.currentPlayerIsActive) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround,
-            ) {
+            CardActions(scale) {
                 EButton(
                     enabled = !state.isProgress,
                     onClick = { vm.pass() },
                     title = stringResource(Res.string.close),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
                 EButton(
                     kind = DesignButtonKind.Filled,
@@ -99,8 +78,8 @@ fun BoxWithConstraintsScope.DeputyCardFront(
                         Res.string.deputy_buy_more,
                         state.player.config.deputyCardPrice.formatAmount(),
                     ),
-                    unitTS = unitTS,
-                    unitDp = unitDp,
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
             }
         }

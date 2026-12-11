@@ -674,6 +674,11 @@
     <string name="rebirth_player_confirm_title">Rebirth as a new character?</string>
     <string name="rebirth_player_confirm_body">Your current character will be reset so you can pick a new profession and start from scratch on this board. Other players will continue playing.</string>
     <string name="section_money">Money</string>
+    <string name="random_job">Side gig</string>
+    <string name="initial_investment">Start-up cost</string>
+    <string name="land_area_value">%1$s ares</string>
+    <string name="scam_stake_label">Stake</string>
+    <string name="scam_promise_label">Promised</string>
     <string name="ring_inner_short">Inner</string>
     <string name="ring_outer_short">Outer</string>
     <string name="new_profession_card">New profession card</string>

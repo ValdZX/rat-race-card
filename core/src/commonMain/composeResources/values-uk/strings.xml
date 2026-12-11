@@ -679,6 +679,11 @@
     <string name="rebirth_player_confirm_title">Переродитись новим персонажем?</string>
     <string name="rebirth_player_confirm_body">Вашого поточного персонажа буде скинуто — ви зможете обрати нову професію й почати з нуля на цій дошці. Інші гравці продовжать гру.</string>
     <string name="section_money">Гроші</string>
+    <string name="random_job">Випадковий заробіток</string>
+    <string name="initial_investment">Початкові вкладення</string>
+    <string name="land_area_value">%1$s соток</string>
+    <string name="scam_stake_label">Внесок</string>
+    <string name="scam_promise_label">Обіцяють</string>
     <string name="ring_inner_short">Внутрішнє</string>
     <string name="ring_outer_short">Зовнішнє</string>
     <string name="new_profession_card">Нова картка професії</string>

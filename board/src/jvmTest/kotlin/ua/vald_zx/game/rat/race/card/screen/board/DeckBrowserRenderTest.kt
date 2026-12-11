@@ -39,7 +39,7 @@ class DeckBrowserRenderTest {
         onNodeWithText("Market", substring = true).assertExists()
         onAllNodes(hasText("#1")).onFirst().assertExists()
 
-        onAllNodes(hasText("Випадковий заробіток", substring = true)).onFirst().assertExists()
+        onAllNodes(hasText("Side gig", substring = true)).onFirst().assertExists()
         capture("build/deck-browser-chance.png")
 
         onNodeWithText("Small Business", substring = true).performClick()

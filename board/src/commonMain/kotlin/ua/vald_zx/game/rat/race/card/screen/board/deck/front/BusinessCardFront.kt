@@ -25,6 +25,8 @@ import ua.vald_zx.game.rat.race.card.resources.Res
 import ua.vald_zx.game.rat.race.card.resources.auction
 import ua.vald_zx.game.rat.race.card.resources.buy
 import ua.vald_zx.game.rat.race.card.resources.close
+import ua.vald_zx.game.rat.race.card.resources.initial_investment
+import ua.vald_zx.game.rat.race.card.resources.passive_profit
 import ua.vald_zx.game.rat.race.card.components.EButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
 import ua.vald_zx.game.rat.race.card.components.preview.InitPreviewWithVm
@@ -50,118 +52,14 @@ fun BoxWithConstraintsScope.SmallBusinessCardFront(
     remember(cardLink.id, state.board.generatedCards, state.board.generatedTexts, locale) {
         state.board.cardOf(cardLink, locale) as? BoardCard.SmallBusiness
     }?.let { card ->
-        val density = LocalDensity.current
-        val cardWidth = max(maxWidth, 100.dp)
-        val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-        val unitDp = cardWidth / 300
-        val padding = unitDp * 10
-        val smallPadding = unitDp * 6
-        Column(modifier = Modifier.padding(padding)) {
-            Row {
-                Text(
-                    text = card.name.ifBlank { card.type.title },
-                    modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                    fontSize = unitTS * 14,
-                    lineHeight = unitTS * 19,
-                    fontWeight = FontWeight.Bold,
-                )
-                CardStamp(glyph = "МБ", unitTS = unitTS, unitDp = unitDp, id = cardLink.id, glyphSize = 20f)
-            }
-            Text(
-                modifier = Modifier.padding(top = smallPadding),
-                text = card.description,
-                fontSize = unitTS * 12,
-                lineHeight = unitTS * 16,
-            )
-            Row(
-                modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text(
-                    "Початкові вкладення:",
-                    fontSize = unitTS * 10,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    "Постійний прибуток:",
-                    fontSize = unitTS * 10,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text(
-                    card.price.formatAmount(),
-                    fontSize = unitTS * 12,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    card.profit.formatAmount(),
-                    fontSize = unitTS * 12,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            val bottomSheetNavigator = LocalBottomSheetNavigator.current
-            val auctionPanelToggle = LocalAuctionPanelToggle.current
-            val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                if (state.currentPlayerIsActive) {
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = { vm.skipCardPurchase() },
-                        title = stringResource(Res.string.close),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                    EButton(
-                        kind = DesignButtonKind.Filled,
-                        modifier = Modifier,
-                        enabled = state.canBuyBusiness(card.price),
-                        onClick = {
-                            vm.buyBusiness(
-                                Business(
-                                    type = BusinessType.SMALL,
-                                    name = card.name,
-                                    price = card.price,
-                                    profit = card.profit
-                                )
-                            )
-                        },
-                        title = stringResource(Res.string.buy),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                }
-                if (state.currentPlayerIsActive) {
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = {
-                            val auction = Auction.BusinessAuction(
-                                Business(
-                                    type = BusinessType.SMALL,
-                                    name = card.name,
-                                    price = card.price,
-                                    profit = card.profit,
-                                ),
-                                card.price,
-                            )
-                            auctionPanelToggle(auction)
-                        },
-                        title = stringResource(Res.string.auction),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                }
-            }
-        }
+        BusinessCardBody(
+            title = card.name.ifBlank { card.type.title },
+            description = card.description,
+            stamp = "МБ",
+            stampId = cardLink.id,
+            business = Business(type = BusinessType.SMALL, name = card.name, price = card.price, profit = card.profit),
+            vm = vm,
+        )
     }
 }
 
@@ -175,117 +73,14 @@ fun BoxWithConstraintsScope.MediumBusinessCardFront(
     remember(cardLink.id, state.board.generatedCards, state.board.generatedTexts, locale) {
         state.board.cardOf(cardLink, locale) as? BoardCard.MediumBusiness
     }?.let { card ->
-        val density = LocalDensity.current
-        val cardWidth = max(maxWidth, 100.dp)
-        val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-        val unitDp = cardWidth / 300
-        val padding = unitDp * 12
-        val smallPadding = unitDp * 6
-        Column(modifier = Modifier.padding(padding)) {
-            Row {
-                Text(
-                    text = card.name.ifBlank { card.type.title },
-                    modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                    fontSize = unitTS * 14,
-                    lineHeight = unitTS * 19,
-                    fontWeight = FontWeight.Bold,
-                )
-                CardStamp(glyph = "СБ", unitTS = unitTS, unitDp = unitDp, glyphSize = 20f)
-            }
-            Text(
-                modifier = Modifier.padding(top = smallPadding),
-                text = card.description,
-                fontSize = unitTS * 12,
-                lineHeight = unitTS * 16,
-            )
-            Row(
-                modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text(
-                    "Початкові вкладення:",
-                    fontSize = unitTS * 10,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    "Постійний прибуток:",
-                    fontSize = unitTS * 10,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text(
-                    card.price.formatAmount(),
-                    fontSize = unitTS * 12,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    card.profit.formatAmount(),
-                    fontSize = unitTS * 12,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-            val bottomSheetNavigator = LocalBottomSheetNavigator.current
-            val auctionPanelToggle = LocalAuctionPanelToggle.current
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                if (state.currentPlayerIsActive) {
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = { vm.skipCardPurchase() },
-                        title = stringResource(Res.string.close),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                    EButton(
-                        kind = DesignButtonKind.Filled,
-                        enabled = state.canBuyBusiness(card.price),
-                        onClick = {
-                            vm.buyBusiness(
-                                Business(
-                                    type = BusinessType.MEDIUM,
-                                    name = card.name,
-                                    price = card.price,
-                                    profit = card.profit
-                                )
-                            )
-                        },
-                        title = stringResource(Res.string.buy),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                }
-                if (state.currentPlayerIsActive) {
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = {
-                            val auction = Auction.BusinessAuction(
-                                Business(
-                                    type = BusinessType.MEDIUM,
-                                    name = card.name,
-                                    price = card.price,
-                                    profit = card.profit,
-                                ),
-                                card.price,
-                            )
-                            auctionPanelToggle(auction)
-                        },
-                        title = stringResource(Res.string.auction),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                }
-            }
-        }
+        BusinessCardBody(
+            title = card.name.ifBlank { card.type.title },
+            description = card.description,
+            stamp = "СБ",
+            stampId = null,
+            business = Business(type = BusinessType.MEDIUM, name = card.name, price = card.price, profit = card.profit),
+            vm = vm,
+        )
     }
 }
 
@@ -299,116 +94,67 @@ fun BoxWithConstraintsScope.BigBusinessCardFront(
     remember(cardLink.id, state.board.generatedCards, state.board.generatedTexts, locale) {
         state.board.cardOf(cardLink, locale) as? BoardCard.BigBusiness
     }?.let { card ->
-        val density = LocalDensity.current
-        val cardWidth = max(maxWidth, 100.dp)
-        val unitTS = with(density) { (cardWidth.toPx() / 300).toSp() }
-        val unitDp = cardWidth / 300
-        val padding = unitDp * 12
-        val smallPadding = unitDp * 6
-        Column(modifier = Modifier.padding(padding)) {
-            Row {
-                Text(
-                    text = card.name.ifBlank { card.type.title },
-                    modifier = Modifier.weight(1f).padding(end = padding, top = smallPadding),
-                    fontSize = unitTS * 14,
-                    lineHeight = unitTS * 19,
-                    fontWeight = FontWeight.Bold,
+        BusinessCardBody(
+            title = card.name.ifBlank { card.type.title },
+            description = card.description,
+            stamp = "ВБ",
+            stampId = null,
+            business = Business(type = BusinessType.LARGE, name = card.name, price = card.price, profit = card.profit),
+            vm = vm,
+        )
+    }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.BusinessCardBody(
+    title: String,
+    description: String,
+    stamp: String,
+    stampId: Int?,
+    business: Business,
+    vm: BoardViewModel,
+) {
+    val state by vm.uiState.collectAsState()
+    val scale = rememberCardScale()
+    val auctionPanelToggle = LocalAuctionPanelToggle.current
+    CardLayout(scale) {
+        CardHeader(
+            title = title,
+            scale = scale,
+            stamp = { CardStamp(glyph = stamp, unitTS = scale.unitTS, unitDp = scale.unitDp, id = stampId) },
+        )
+        CardDescription(description, scale)
+        CardFigures(
+            listOf(
+                CardFigure(stringResource(Res.string.initial_investment), business.price.formatAmount()),
+                CardFigure(stringResource(Res.string.passive_profit), "+${business.profit.formatAmount()}", accent = true),
+            ),
+            scale,
+        )
+        if (state.currentPlayerIsActive) {
+            CardActions(scale) {
+                EButton(
+                    enabled = !state.isProgress,
+                    onClick = { vm.skipCardPurchase() },
+                    title = stringResource(Res.string.close),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
-                CardStamp(glyph = "ВБ", unitTS = unitTS, unitDp = unitDp, glyphSize = 20f)
-            }
-            Text(
-                modifier = Modifier.padding(top = smallPadding),
-                text = card.description,
-                fontSize = unitTS * 12,
-                lineHeight = unitTS * 16,
-            )
-            Row(
-                modifier = Modifier.padding(top = smallPadding).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text(
-                    "Початкові вкладення:",
-                    fontSize = unitTS * 10,
-                    textAlign = TextAlign.Center
+                EButton(
+                    enabled = !state.isProgress,
+                    onClick = { auctionPanelToggle(Auction.BusinessAuction(business, business.price)) },
+                    title = stringResource(Res.string.auction),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
-                Text(
-                    "Постійний прибуток:",
-                    fontSize = unitTS * 10,
-                    textAlign = TextAlign.Center
+                EButton(
+                    kind = DesignButtonKind.Filled,
+                    enabled = state.canBuyBusiness(business.price),
+                    onClick = { vm.buyBusiness(business) },
+                    title = stringResource(Res.string.buy),
+                    unitTS = scale.unitTS,
+                    unitDp = scale.unitDp,
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text(
-                    card.price.formatAmount(),
-                    fontSize = unitTS * 12,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    card.profit.formatAmount(),
-                    fontSize = unitTS * 12,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            val state by vm.uiState.collectAsState()
-    val locale = Locale.current.language
-            val bottomSheetNavigator = LocalBottomSheetNavigator.current
-            val auctionPanelToggle = LocalAuctionPanelToggle.current
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = smallPadding),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                if (state.currentPlayerIsActive) {
-                    EButton(
-                        enabled = !state.isProgress,
-                        onClick = { vm.skipCardPurchase() },
-                        title = stringResource(Res.string.close),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                    EButton(
-                        kind = DesignButtonKind.Filled,
-                        modifier = Modifier,
-                        enabled = state.canBuyBusiness(card.price),
-                        onClick = {
-                            vm.buyBusiness(
-                                Business(
-                                    type = BusinessType.LARGE,
-                                    name = card.name,
-                                    price = card.price,
-                                    profit = card.profit
-                                )
-                            )
-                        },
-                        title = stringResource(Res.string.buy),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                }
-                if (state.currentPlayerIsActive) {
-                    EButton(
-                        modifier = Modifier,
-                        onClick = {
-                            val auction = Auction.BusinessAuction(
-                                Business(
-                                    type = BusinessType.LARGE,
-                                    name = card.name,
-                                    price = card.price,
-                                    profit = card.profit,
-                                ),
-                                card.price,
-                            )
-                            auctionPanelToggle(auction)
-                        },
-                        title = stringResource(Res.string.auction),
-                        unitTS = unitTS,
-                        unitDp = unitDp,
-                    )
-                }
             }
         }
     }
