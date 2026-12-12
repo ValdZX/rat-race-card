@@ -45,7 +45,10 @@ private val driftIcons
     )
 
 @Composable
-fun DesignIconDrift(modifier: Modifier = Modifier) {
+fun DesignIconDrift(
+    modifier: Modifier = Modifier,
+    cycleMillis: Int = DRIFT_CYCLE_MS,
+) {
     val icons = driftIcons
     val palette = driftPalette()
     val slots = remember(icons.size, palette.size) { driftSlots(icons.size, palette.size) }
@@ -53,7 +56,7 @@ fun DesignIconDrift(modifier: Modifier = Modifier) {
     val travel by transition.animateFloat(
         initialValue = 0f,
         targetValue = DRIFT_PERIOD.toFloat(),
-        animationSpec = infiniteRepeatable(tween(DRIFT_CYCLE_MS, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(cycleMillis, easing = LinearEasing)),
         label = "IconDriftTravel",
     )
     Canvas(modifier) {

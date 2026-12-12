@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class DesignIconDriftTest {
 
-    private val cycleMillis = 90_000L
+    private val cycleMillis = 960
 
     @Test
     fun patternLooksTheSameAtTheStartAndEndOfACycle() = runComposeUiTest {
@@ -34,7 +34,7 @@ class DesignIconDriftTest {
                         .background(Design.scaffold.background)
                         .testTag("drift")
                 ) {
-                    DesignIconDrift(Modifier.matchParentSize())
+                    DesignIconDrift(Modifier.matchParentSize(), cycleMillis = cycleMillis)
                 }
             }
         }
@@ -42,7 +42,7 @@ class DesignIconDriftTest {
         waitForIdle()
         val start = capture("build/design-icon-drift.png")
 
-        mainClock.advanceTimeBy(cycleMillis)
+        mainClock.advanceTimeBy(cycleMillis.toLong())
         waitForIdle()
         val looped = capture("build/design-icon-drift-looped.png")
 
@@ -63,14 +63,14 @@ class DesignIconDriftTest {
                         .background(Design.scaffold.background)
                         .testTag("drift")
                 ) {
-                    DesignIconDrift(Modifier.matchParentSize())
+                    DesignIconDrift(Modifier.matchParentSize(), cycleMillis = cycleMillis)
                 }
             }
         }
         waitForIdle()
         val start = capture("build/design-icon-drift-t0.png")
 
-        mainClock.advanceTimeBy(cycleMillis / 4)
+        mainClock.advanceTimeBy(cycleMillis.toLong() / 4)
         waitForIdle()
         val moved = capture("build/design-icon-drift-t1.png")
 
