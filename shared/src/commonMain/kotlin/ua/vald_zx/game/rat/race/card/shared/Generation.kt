@@ -108,6 +108,7 @@ data class GeneratedChanceWeights(
     val corruptBusiness: Int,
     val corruptLand: Int,
     val scam: Int = 0,
+    val wheelOfFortune: Int = 0,
 )
 
 @Serializable

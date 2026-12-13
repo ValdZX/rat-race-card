@@ -33,6 +33,9 @@ sealed class GlobalEvent {
 
     @Serializable
     data class MarketCrashed(val playerId: String, val sector: String, val lostValue: Long) : GlobalEvent()
+
+    @Serializable
+    data object BoardDeleted : GlobalEvent()
 }
 
 @Serializable
@@ -133,6 +136,9 @@ sealed class Event {
 
     @Serializable
     data class ScamResolved(val paid: Long, val received: Long) : Event()
+
+    @Serializable
+    data object BoardDeleted : Event()
 }
 
 @Serializable
@@ -146,6 +152,7 @@ interface RaceRatService {
     suspend fun getBoards(): List<BoardId>
     fun observeBoards(): Flow<List<BoardId>>
     suspend fun deleteBoard(boardId: String)
+    suspend fun forceDeleteBoard(boardId: String)
     suspend fun createBoard(
         name: String,
         loanLimit: Long,

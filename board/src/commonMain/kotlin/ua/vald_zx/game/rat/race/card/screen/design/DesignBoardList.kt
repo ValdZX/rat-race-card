@@ -2,6 +2,7 @@ package ua.vald_zx.game.rat.race.card.screen.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -13,11 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.format
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.components.clickableSingle
+import ua.vald_zx.game.rat.race.card.components.optionalModifier
 import ua.vald_zx.game.rat.race.card.components.NavigationBackButton
 import ua.vald_zx.game.rat.race.card.dateFullDotsFormat
 import ua.vald_zx.game.rat.race.card.design.*
@@ -36,8 +39,10 @@ fun DesignBoardList(
     onDelete: (BoardId) -> Unit = {},
     onClone: (BoardId) -> Unit = {},
     onRules: () -> Unit = {},
+    deleteSecret: SecretUnlock? = null,
 ) {
     val colors = Design.colors
+    val forceDeleteUnlocked = deleteSecret?.unlocked == true
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -57,8 +62,21 @@ fun DesignBoardList(
                 Text(
                     text = stringResource(Res.string.online_game),
                     style = Design.type.title,
-                    color = colors.scaffold.onSurface,
-                    modifier = Modifier.padding(start = 12.dp).weight(1f),
+                    color = if (forceDeleteUnlocked) colors.semantic.negative.edge else colors.scaffold.onSurface,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .weight(1f)
+                        .optionalModifier(deleteSecret != null) {
+                            pointerInput(deleteSecret) {
+                                detectTapGestures(
+                                    onTap = { deleteSecret?.tap() },
+                                    onLongPress = {
+                                        val secret = deleteSecret ?: return@detectTapGestures
+                                        if (secret.unlocked) secret.lock() else secret.longPress()
+                                    },
+                                )
+                            }
+                        },
                 )
                 DesignButton(
                     text = stringResource(Res.string.rules),
@@ -95,6 +113,7 @@ fun DesignBoardList(
                 items(boards) { board ->
                     BoardRow(
                         board = board,
+                        forceDelete = forceDeleteUnlocked,
                         onOpen = { onOpen(board) },
                         onDelete = { onDelete(board) },
                         onClone = { onClone(board) },
@@ -114,6 +133,7 @@ fun DesignBoardList(
 @Composable
 private fun BoardRow(
     board: BoardId,
+    forceDelete: Boolean,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onClone: () -> Unit,
@@ -176,7 +196,8 @@ private fun BoardRow(
                 color = colors.scaffold.onSurfaceMuted,
             )
         }
-        if (board.canClone || board.canDelete) {
+        val showDelete = board.canDelete || forceDelete
+        if (board.canClone || showDelete) {
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -190,7 +211,7 @@ private fun BoardRow(
                         onClick = onClone,
                     )
                 }
-                if (board.canDelete) {
+                if (showDelete) {
                     DesignButton(
                         text = stringResource(Res.string.delete_table),
                         kind = DesignButtonKind.Text,

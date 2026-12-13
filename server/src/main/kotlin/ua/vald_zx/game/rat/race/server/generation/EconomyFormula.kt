@@ -263,6 +263,7 @@ private class EconomyFormula(
         corruptBusiness = corruptWeight(13),
         corruptLand = corruptWeight(5),
         scam = 8,
+        wheelOfFortune = 10,
     )
 
     private fun eventWeights() = GeneratedEventWeights(

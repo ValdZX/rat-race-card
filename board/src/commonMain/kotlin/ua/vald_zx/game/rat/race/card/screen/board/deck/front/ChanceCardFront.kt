@@ -73,6 +73,10 @@ fun BoxWithConstraintsScope.ChanceCardFront(
             is BoardCard.Chance.CorruptLand -> {
                 CorruptLandCardFront(cardLink, chanceCard, vm)
             }
+
+            is BoardCard.Chance.WheelOfFortune -> {
+                WheelOfFortuneCardFront(cardLink, chanceCard, vm)
+            }
         }
     }
 }

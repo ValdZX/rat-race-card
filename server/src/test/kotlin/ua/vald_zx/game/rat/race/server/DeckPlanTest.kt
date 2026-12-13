@@ -116,7 +116,7 @@ class DeckPlanTest {
             .map { it::class }
             .toSet()
 
-        assertEquals(7, kinds.size, "у колоді з 12 випадків бракує видів: $kinds")
+        assertEquals(8, kinds.size, "у колоді з 12 випадків бракує видів: $kinds")
     }
 
     @Test

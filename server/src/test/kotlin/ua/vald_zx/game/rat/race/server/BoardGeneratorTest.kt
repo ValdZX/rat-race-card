@@ -123,6 +123,7 @@ class BoardGeneratorTest {
                 is BoardCard.EventStore.CorruptLand -> card.description
                 is BoardCard.Chance.RandomJob -> card.description
                 is BoardCard.Chance.Scam -> card.description
+                is BoardCard.Chance.WheelOfFortune -> card.name + card.description
                 is BoardCard.Chance.Land -> card.name + card.description
                 is BoardCard.Chance.Estate -> card.name + card.description
                 is BoardCard.Chance.Shares -> card.description

@@ -1,12 +1,18 @@
 package ua.vald_zx.game.rat.race.card.screen.board
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -33,9 +42,12 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
 import ua.vald_zx.game.rat.race.card.components.ClosableBottomSheetContainer
 import ua.vald_zx.game.rat.race.card.components.NumberTextField
+import ua.vald_zx.game.rat.race.card.components.clickableSingle
 import ua.vald_zx.game.rat.race.card.design.Design
 import ua.vald_zx.game.rat.race.card.design.DesignButton
 import ua.vald_zx.game.rat.race.card.design.DesignButtonKind
+import ua.vald_zx.game.rat.race.card.design.DesignShapes
+import ua.vald_zx.game.rat.race.card.design.DesignTextField
 import ua.vald_zx.game.rat.race.card.logic.BoardViewModel
 import ua.vald_zx.game.rat.race.card.resources.Res
 import ua.vald_zx.game.rat.race.card.resources.apartment
@@ -45,16 +57,13 @@ import ua.vald_zx.game.rat.race.card.resources.cash
 import ua.vald_zx.game.rat.race.card.resources.chance
 import ua.vald_zx.game.rat.race.card.resources.debug_apply_changes
 import ua.vald_zx.game.rat.race.card.resources.debug_assets
-import ua.vald_zx.game.rat.race.card.resources.debug_card_auto_move
 import ua.vald_zx.game.rat.race.card.resources.debug_browse_decks
+import ua.vald_zx.game.rat.race.card.resources.debug_card_auto_move
 import ua.vald_zx.game.rat.race.card.resources.debug_cards
 import ua.vald_zx.game.rat.race.card.resources.debug_finances
 import ua.vald_zx.game.rat.race.card.resources.debug_go_to_salary
-import ua.vald_zx.game.rat.race.card.resources.debug_hide_board_state
-import ua.vald_zx.game.rat.race.card.resources.debug_inner_circle
-import ua.vald_zx.game.rat.race.card.resources.debug_outer_circle
-import ua.vald_zx.game.rat.race.card.resources.debug_player_position
 import ua.vald_zx.game.rat.race.card.resources.debug_pets
+import ua.vald_zx.game.rat.race.card.resources.debug_player_position
 import ua.vald_zx.game.rat.race.card.resources.debug_show_board_state
 import ua.vald_zx.game.rat.race.card.resources.debug_tools
 import ua.vald_zx.game.rat.race.card.resources.deposit
@@ -81,13 +90,26 @@ import ua.vald_zx.game.rat.race.card.shared.PlaceType
 import ua.vald_zx.game.rat.race.card.shared.TrackId
 import ua.vald_zx.game.rat.race.card.shared.dreamById
 import ua.vald_zx.game.rat.race.card.shared.hasPlaceFor
-import ua.vald_zx.game.rat.race.card.shared.placesOf
 import ua.vald_zx.game.rat.race.card.shared.nextPositionOf
+import ua.vald_zx.game.rat.race.card.shared.placesOf
 import ua.vald_zx.game.rat.race.card.shared.resolvedTracks
 import kotlin.math.roundToInt
-import androidx.compose.ui.text.intl.Locale
 
 private val debugJson = Json { prettyPrint = true }
+
+private enum class DebugTab {
+    CARDS,
+    POSITION,
+    PLAYER,
+    STATE,
+}
+
+private data class DebugCardItem(
+    val id: Int,
+    val card: BoardCard,
+    val kindLabel: String,
+    val summary: String,
+)
 
 class DebugScreen(private val vm: BoardViewModel) : Screen {
     @Composable
@@ -96,10 +118,11 @@ class DebugScreen(private val vm: BoardViewModel) : Screen {
         val player = state.player
         val bottomSheetNavigator = LocalBottomSheetNavigator.current
         val navigator = LocalNavigator.current
+        val locale = Locale.current.language
+
+        var activeTab by remember { mutableStateOf(DebugTab.CARDS) }
         val cash = remember(player.id) { mutableStateOf(TextFieldValue(player.cash.toString())) }
-        val deposit = remember(player.id) {
-            mutableStateOf(TextFieldValue(player.deposit.toString()))
-        }
+        val deposit = remember(player.id) { mutableStateOf(TextFieldValue(player.deposit.toString())) }
         val loan = remember(player.id) { mutableStateOf(TextFieldValue(player.loan.toString())) }
         var babies by remember(player.id) { mutableStateOf(player.babies) }
         var cars by remember(player.id) { mutableStateOf(player.cars) }
@@ -115,210 +138,349 @@ class DebugScreen(private val vm: BoardViewModel) : Screen {
         var selectedCardType by remember {
             mutableStateOf(state.board.canTakeCard.firstOrNull() ?: BoardCardType.Chance)
         }
-        var selectedCardId by remember {
-            mutableStateOf(state.board.cards[selectedCardType].orEmpty().minOrNull() ?: 1)
+        var selectedKindFilter by remember(selectedCardType) { mutableStateOf<String?>(null) }
+        var cardQuery by remember(selectedCardType) { mutableStateOf("") }
+        var selectedCardId by remember(selectedCardType) {
+            mutableStateOf(state.board.cards[selectedCardType].orEmpty().minOrNull())
         }
-        var showBoardState by remember { mutableStateOf(false) }
 
-        ClosableBottomSheetContainer {
+        val sheetScrollState = rememberScrollState()
+        val useSheetScroll = activeTab == DebugTab.POSITION || activeTab == DebugTab.PLAYER
+
+        ClosableBottomSheetContainer(
+            verticalScrollState = if (useSheetScroll) sheetScrollState else null,
+        ) {
             Text(
                 text = stringResource(Res.string.debug_tools),
                 style = Design.type.title,
                 color = Design.scaffold.onSurface,
             )
 
-            DebugSectionTitle(stringResource(Res.string.debug_finances))
-            NumberTextField(input = cash, inputLabel = stringResource(Res.string.cash))
-            NumberTextField(input = deposit, inputLabel = stringResource(Res.string.deposit))
-            NumberTextField(input = loan, inputLabel = stringResource(Res.string.loan))
-
-            DebugSectionTitle(stringResource(Res.string.debug_assets))
-            DebugCounter(stringResource(Res.string.car), cars) { cars = it }
-            DebugCounter(stringResource(Res.string.apartment), apartments) { apartments = it }
-            DebugCounter(stringResource(Res.string.estate), estates) { estates = it }
-            DebugCounter(stringResource(Res.string.yacht), yachts) { yachts = it }
-            DebugCounter(stringResource(Res.string.plane), planes) { planes = it }
-            DebugCounter(stringResource(Res.string.kids), babies) { babies = it }
-            DebugCounter(stringResource(Res.string.debug_pets), animals) { animals = it }
-
-            val financeValues = listOf(cash, deposit, loan).map { it.value.text.toLongOrNull() }
-            DesignButton(
-                text = stringResource(Res.string.debug_apply_changes),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = financeValues.all { it != null } && state.currentPlayerIsActive,
-            ) {
-                vm.debugUpdatePlayer(
-                    DebugPlayerValues(
-                        cash = financeValues[0] ?: 0,
-                        deposit = financeValues[1] ?: 0,
-                        loan = financeValues[2] ?: 0,
-                        babies = babies,
-                        cars = cars,
-                        apartment = apartments,
-                        cottage = estates,
-                        yacht = yachts,
-                        flight = planes,
-                        animal = animals,
-                    )
-                )
-            }
-
-            DebugSectionTitle(stringResource(Res.string.debug_player_position))
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(state.board.resolvedTracks()) { track ->
+                items(DebugTab.entries) { tab ->
                     FilterChip(
-                        selected = selectedTrackId == track.id,
+                        selected = activeTab == tab,
                         colors = debugChipColors(),
-                        onClick = {
-                            selectedTrackId = track.id
-                            selectedPosition = if (track.id == state.trackId) {
-                                player.location.position.coerceIn(0, track.cells.lastIndex)
-                            } else {
-                                0
-                            }
-                        },
+                        onClick = { activeTab = tab },
                         label = {
-                            Text(track.id.value)
+                            Text(
+                                when (tab) {
+                                    DebugTab.CARDS -> stringResource(Res.string.debug_cards)
+                                    DebugTab.POSITION -> stringResource(Res.string.debug_player_position)
+                                    DebugTab.PLAYER -> stringResource(Res.string.debug_finances)
+                                    DebugTab.STATE -> stringResource(Res.string.debug_show_board_state)
+                                }
+                            )
                         },
                     )
                 }
             }
-            PositionSelector(
-                board = state.board,
-                trackId = selectedTrackId,
-                position = selectedPosition,
-                onPositionChanged = { selectedPosition = it },
-            )
-            DesignButton(
-                text = stringResource(Res.string.go_to),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.canRoll,
-            ) {
-                vm.debugChangePosition(selectedTrackId, selectedPosition)
-            }
-            DesignButton(
-                text = stringResource(Res.string.debug_go_to_salary),
-                modifier = Modifier.fillMaxWidth(),
-                kind = DesignButtonKind.Tonal,
-                enabled = state.canRoll,
-            ) {
-                val from = if (selectedTrackId == state.trackId) player.location.position else 0
-                val salaryPosition = state.board.placesOf(selectedTrackId).nextPositionOf(PlaceType.Salary, from)
-                selectedPosition = salaryPosition
-                vm.debugChangePosition(selectedTrackId, salaryPosition)
-            }
 
-            DebugSectionTitle(stringResource(Res.string.debug_cards))
-            val availableCardTypes = if (state.canRoll) {
-                BoardCardType.entries.filter(state.places::hasPlaceFor)
-            } else {
-                BoardCardType.entries
-            }
-            LaunchedEffect(availableCardTypes) {
-                if (selectedCardType !in availableCardTypes) {
-                    selectedCardType = availableCardTypes.first()
-                    selectedCardId = state.board.cards[selectedCardType].orEmpty().minOrNull() ?: 1
-                }
-            }
-            if (state.canRoll) {
-                Text(
-                    text = stringResource(Res.string.debug_card_auto_move),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    style = Design.type.body,
-                    color = Design.scaffold.onSurfaceMuted,
-                )
-            }
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(availableCardTypes) { cardType ->
-                    FilterChip(
-                        selected = selectedCardType == cardType,
-                        colors = debugChipColors(),
-                        onClick = {
-                            selectedCardType = cardType
-                            selectedCardId = state.board.cards[cardType].orEmpty().minOrNull() ?: 1
-                        },
-                        label = { Text(cardType.localizedName()) },
-                    )
-                }
-            }
-            val cardIds = state.board.cards[selectedCardType].orEmpty().sorted()
-            val selectedCard = selectedCardId
-                .takeIf { it in cardIds }
-                ?.let { state.board.cardOf(CardLink(selectedCardType, it), Locale.current.language) }
-            LaunchedEffect(cardIds) {
-                if (selectedCardId !in cardIds) {
-                    selectedCardId = cardIds.firstOrNull() ?: 1
-                }
-            }
-            ValueSelector(
-                value = selectedCardId,
-                previousEnabled = cardIds.indexOf(selectedCardId) > 0,
-                nextEnabled = cardIds.indexOf(selectedCardId) in 0..<cardIds.lastIndex,
-                onPrevious = {
-                    val index = cardIds.indexOf(selectedCardId)
-                    if (index > 0) selectedCardId = cardIds[index - 1]
-                },
-                onNext = {
-                    val index = cardIds.indexOf(selectedCardId)
-                    if (index in 0..<cardIds.lastIndex) selectedCardId = cardIds[index + 1]
-                },
-            )
-            selectedCard?.let {
-                Text(
-                    text = it.debugDescription(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    style = Design.type.body,
-                    color = Design.scaffold.onSurfaceMuted,
-                )
-            }
-            DesignButton(
-                text = stringResource(Res.string.select_action),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = selectedCard != null && state.currentPlayerIsActive,
-            ) {
-                vm.selectCardByNo(selectedCardId, selectedCardType)
-                bottomSheetNavigator.hide()
-            }
-            DesignButton(
-                text = stringResource(Res.string.debug_browse_decks),
-                modifier = Modifier.fillMaxWidth(),
-                kind = DesignButtonKind.Tonal,
-            ) {
-                bottomSheetNavigator.hide()
-                navigator?.push(DeckBrowserScreen(vm))
-            }
-
-            HorizontalDivider(color = Design.scaffold.outline)
-            DesignButton(
-                text = stringResource(
-                    if (showBoardState) {
-                        Res.string.debug_hide_board_state
+            when (activeTab) {
+                DebugTab.CARDS -> {
+                    val availableCardTypes = if (state.canRoll) {
+                        BoardCardType.entries.filter(state.places::hasPlaceFor)
                     } else {
-                        Res.string.debug_show_board_state
+                        BoardCardType.entries
                     }
-                ),
-                kind = DesignButtonKind.Text,
-                onClick = { showBoardState = !showBoardState },
-            )
-            if (showBoardState) {
-                val boardText = remember(state.board) {
-                    debugJson.encodeToString(state.board)
-                }
-                JsonTree(
-                    json = boardText,
-                    onLoading = {
+                    LaunchedEffect(availableCardTypes) {
+                        if (selectedCardType !in availableCardTypes && availableCardTypes.isNotEmpty()) {
+                            selectedCardType = availableCardTypes.first()
+                        }
+                    }
+                    if (state.canRoll) {
                         Text(
-                            text = "Loading...",
-                            style = Design.type.body,
+                            text = stringResource(Res.string.debug_card_auto_move),
+                            modifier = Modifier.fillMaxWidth(),
+                            style = Design.type.micro,
                             color = Design.scaffold.onSurfaceMuted,
                         )
-                    },
+                    }
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(availableCardTypes) { cardType ->
+                            val count = state.board.cards[cardType].orEmpty().size
+                            FilterChip(
+                                selected = selectedCardType == cardType,
+                                colors = debugChipColors(),
+                                onClick = { selectedCardType = cardType },
+                                label = { Text("${cardType.localizedName()} ($count)") },
+                            )
+                        }
+                    }
+
+                    val allDeckItems = remember(state.board.cards[selectedCardType], state.board.generatedCards, state.board.generatedTexts, selectedCardType, locale) {
+                        state.board.cards[selectedCardType].orEmpty()
+                            .sorted()
+                            .mapNotNull { id ->
+                                val card = state.board.cardOf(CardLink(selectedCardType, id), locale) ?: return@mapNotNull null
+                                DebugCardItem(
+                                    id = id,
+                                    card = card,
+                                    kindLabel = card.debugKindLabel(),
+                                    summary = card.debugDescription(),
+                                )
+                            }
+                    }
+                    val kindCounts = remember(allDeckItems) {
+                        allDeckItems.groupingBy(DebugCardItem::kindLabel).eachCount()
+                    }
+                    if (kindCounts.size > 1) {
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            item {
+                                FilterChip(
+                                    selected = selectedKindFilter == null,
+                                    colors = debugChipColors(),
+                                    onClick = { selectedKindFilter = null },
+                                    label = { Text("All (${allDeckItems.size})") },
+                                )
+                            }
+                            items(kindCounts.entries.toList()) { (kind, count) ->
+                                FilterChip(
+                                    selected = selectedKindFilter == kind,
+                                    colors = debugChipColors(),
+                                    onClick = { selectedKindFilter = if (selectedKindFilter == kind) null else kind },
+                                    label = { Text("$kind ($count)") },
+                                )
+                            }
+                        }
+                    }
+
+                    DesignTextField(
+                        value = cardQuery,
+                        onValueChange = { cardQuery = it },
+                        placeholder = "#ID / text",
+                        modifier = Modifier.fillMaxWidth(),
+                        fieldHeight = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    )
+
+                    val filteredItems = remember(allDeckItems, selectedKindFilter, cardQuery) {
+                        val trimmed = cardQuery.trim()
+                        allDeckItems.filter { item ->
+                            val matchesKind = selectedKindFilter == null || item.kindLabel == selectedKindFilter
+                            val matchesQuery = trimmed.isEmpty() ||
+                                item.id.toString().contains(trimmed) ||
+                                item.kindLabel.contains(trimmed, ignoreCase = true) ||
+                                item.summary.contains(trimmed, ignoreCase = true)
+                            matchesKind && matchesQuery
+                        }
+                    }
+
+                    LaunchedEffect(filteredItems) {
+                        if (selectedCardId == null || filteredItems.none { it.id == selectedCardId }) {
+                            selectedCardId = filteredItems.firstOrNull()?.id
+                        }
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .height(260.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(filteredItems, key = DebugCardItem::id) { item ->
+                            val isSelected = item.id == selectedCardId
+                            DebugCardRow(
+                                item = item,
+                                selected = isSelected,
+                                onClick = {
+                                    if (isSelected && state.currentPlayerIsActive) {
+                                        vm.selectCardByNo(item.id, selectedCardType)
+                                        bottomSheetNavigator.hide()
+                                    } else {
+                                        selectedCardId = item.id
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DesignButton(
+                            text = stringResource(Res.string.debug_browse_decks),
+                            modifier = Modifier.weight(1f),
+                            kind = DesignButtonKind.Tonal,
+                        ) {
+                            bottomSheetNavigator.hide()
+                            navigator?.push(DeckBrowserScreen(vm))
+                        }
+                        DesignButton(
+                            text = selectedCardId?.let { "${stringResource(Res.string.select_action)} #$it" }
+                                ?: stringResource(Res.string.select_action),
+                            modifier = Modifier.weight(1f),
+                            enabled = selectedCardId != null && state.currentPlayerIsActive,
+                        ) {
+                            selectedCardId?.let { id ->
+                                vm.selectCardByNo(id, selectedCardType)
+                                bottomSheetNavigator.hide()
+                            }
+                        }
+                    }
+                }
+
+                DebugTab.POSITION -> {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(state.board.resolvedTracks()) { track ->
+                            FilterChip(
+                                selected = selectedTrackId == track.id,
+                                colors = debugChipColors(),
+                                onClick = {
+                                    selectedTrackId = track.id
+                                    selectedPosition = if (track.id == state.trackId) {
+                                        player.location.position.coerceIn(0, track.cells.lastIndex)
+                                    } else {
+                                        0
+                                    }
+                                },
+                                label = { Text(track.id.value) },
+                            )
+                        }
+                    }
+                    PositionSelector(
+                        board = state.board,
+                        trackId = selectedTrackId,
+                        position = selectedPosition,
+                        onPositionChanged = { selectedPosition = it },
+                    )
+                    DesignButton(
+                        text = stringResource(Res.string.go_to),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = state.canRoll,
+                    ) {
+                        vm.debugChangePosition(selectedTrackId, selectedPosition)
+                    }
+                    DesignButton(
+                        text = stringResource(Res.string.debug_go_to_salary),
+                        modifier = Modifier.fillMaxWidth(),
+                        kind = DesignButtonKind.Tonal,
+                        enabled = state.canRoll,
+                    ) {
+                        val from = if (selectedTrackId == state.trackId) player.location.position else 0
+                        val salaryPosition = state.board.placesOf(selectedTrackId).nextPositionOf(PlaceType.Salary, from)
+                        selectedPosition = salaryPosition
+                        vm.debugChangePosition(selectedTrackId, salaryPosition)
+                    }
+                }
+
+                DebugTab.PLAYER -> {
+                    NumberTextField(input = cash, inputLabel = stringResource(Res.string.cash))
+                    NumberTextField(input = deposit, inputLabel = stringResource(Res.string.deposit))
+                    NumberTextField(input = loan, inputLabel = stringResource(Res.string.loan))
+
+                    DebugSectionTitle(stringResource(Res.string.debug_assets))
+                    DebugCounter(stringResource(Res.string.car), cars) { cars = it }
+                    DebugCounter(stringResource(Res.string.apartment), apartments) { apartments = it }
+                    DebugCounter(stringResource(Res.string.estate), estates) { estates = it }
+                    DebugCounter(stringResource(Res.string.yacht), yachts) { yachts = it }
+                    DebugCounter(stringResource(Res.string.plane), planes) { planes = it }
+                    DebugCounter(stringResource(Res.string.kids), babies) { babies = it }
+                    DebugCounter(stringResource(Res.string.debug_pets), animals) { animals = it }
+
+                    val financeValues = listOf(cash, deposit, loan).map { it.value.text.toLongOrNull() }
+                    DesignButton(
+                        text = stringResource(Res.string.debug_apply_changes),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = financeValues.all { it != null } && state.currentPlayerIsActive,
+                    ) {
+                        vm.debugUpdatePlayer(
+                            DebugPlayerValues(
+                                cash = financeValues[0] ?: 0,
+                                deposit = financeValues[1] ?: 0,
+                                loan = financeValues[2] ?: 0,
+                                babies = babies,
+                                cars = cars,
+                                apartment = apartments,
+                                cottage = estates,
+                                yacht = yachts,
+                                flight = planes,
+                                animal = animals,
+                            )
+                        )
+                    }
+                }
+
+                DebugTab.STATE -> {
+                    val boardText = remember(state.board) {
+                        debugJson.encodeToString(state.board)
+                    }
+                    JsonTree(
+                        json = boardText,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .height(340.dp),
+                        onLoading = {
+                            Text(
+                                text = "Loading...",
+                                style = Design.type.body,
+                                color = Design.scaffold.onSurfaceMuted,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebugCardRow(
+    item: DebugCardItem,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = Design.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(DesignShapes.md)
+            .background(if (selected) colors.scaffold.accent.copy(alpha = 0.14f) else colors.scaffold.surface2)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) colors.scaffold.accent else colors.scaffold.outline,
+                shape = DesignShapes.md,
+            )
+            .clickableSingle(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "#${item.id}",
+            style = Design.type.monoMeta,
+            color = if (selected) colors.scaffold.accent else colors.scaffold.onSurfaceMuted,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.kindLabel,
+                style = Design.type.label,
+                color = colors.scaffold.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item.summary.isNotBlank()) {
+                Text(
+                    text = item.summary,
+                    style = Design.type.micro,
+                    color = colors.scaffold.onSurfaceMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -469,6 +631,32 @@ internal fun BoardCardType.localizedName(): String {
     )
 }
 
+private fun BoardCard.debugKindLabel(): String = when (this) {
+    is BoardCard.SmallBusiness -> "Small"
+    is BoardCard.MediumBusiness -> "Medium"
+    is BoardCard.BigBusiness -> "Big"
+    is BoardCard.Shopping -> shopType.name
+    is BoardCard.Deputy -> if (corrupt) "Corrupt" else "Honest"
+    is BoardCard.Expenses -> payer.name
+    is BoardCard.EventStore.Shares -> if (forcedSale) "Forced Shares" else "Shares"
+    is BoardCard.EventStore.Land -> "Land"
+    is BoardCard.EventStore.Estate -> "Estate"
+    is BoardCard.EventStore.BusinessExtending -> "Extend"
+    is BoardCard.EventStore.MarketCrash -> "Crash"
+    is BoardCard.EventStore.Reelection -> "Reelection"
+    is BoardCard.EventStore.Announcement -> "News"
+    is BoardCard.EventStore.CorruptBusiness -> "Corrupt Biz"
+    is BoardCard.EventStore.CorruptLand -> "Corrupt Land"
+    is BoardCard.Chance.RandomJob -> "RandomJob"
+    is BoardCard.Chance.Scam -> if (venture) "Venture" else "Scam"
+    is BoardCard.Chance.Land -> "Land"
+    is BoardCard.Chance.Shares -> "Shares"
+    is BoardCard.Chance.Estate -> "Estate"
+    is BoardCard.Chance.CorruptBusiness -> "Corrupt Biz"
+    is BoardCard.Chance.CorruptLand -> "Corrupt Land"
+    is BoardCard.Chance.WheelOfFortune -> "Wheel ★"
+}
+
 private fun BoardCard.debugDescription(): String {
     return when (this) {
         is BoardCard.SmallBusiness -> name
@@ -492,6 +680,7 @@ private fun BoardCard.debugDescription(): String {
         is BoardCard.Chance.Estate -> "$name · $description"
         is BoardCard.Chance.CorruptBusiness -> description
         is BoardCard.Chance.CorruptLand -> description
+        is BoardCard.Chance.WheelOfFortune -> listOf(name, description).filter(String::isNotBlank).joinToString(" · ")
         is BoardCard.Expenses -> description
     }
 }

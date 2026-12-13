@@ -178,7 +178,6 @@ class BoardScreen(
                             Row(modifier = Modifier.fillMaxSize()) {
                                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                                     BoardScreenContent(vm)
-                                    BoardPlayersOverlay(vm)
                                 }
                                 DesignPlayerSidePanel(
                                     vm = vm,
@@ -190,7 +189,6 @@ class BoardScreen(
                                 Box(modifier = Modifier.padding(bottom = littleDetailsHeight)) {
                                     BoardScreenContent(vm)
                                 }
-                                BoardPlayersOverlay(vm)
                             }
                             BottomSheet(state = scaffoldState) {
                                 PlayerSheetContainer(scaffoldState) {
@@ -441,6 +439,14 @@ class BoardScreen(
 
                         is BoardUiAction.Reborn -> {
                             navigator.replace(InitPlayerScreen(event.board))
+                        }
+
+                        BoardUiAction.BoardDeleted -> {
+                            if (navigator.items.any { it is ua.vald_zx.game.rat.race.card.screen.BoardListScreen }) {
+                                navigator.popUntil { it is ua.vald_zx.game.rat.race.card.screen.BoardListScreen }
+                            } else {
+                                navigator.replace(ua.vald_zx.game.rat.race.card.screen.BoardListScreen())
+                            }
                         }
                     }
                 }
@@ -843,9 +849,7 @@ private fun Navigator.returnToBoardList() {
 fun BoardScreenContent(vm: BoardViewModel) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         BoardFragment(vm)
-        Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-            Controls(vm)
-        }
+        BoardPlayersOverlay(vm)
         CardDialog(vm)
         GenericInteractionDialog(vm)
     }
@@ -891,23 +895,6 @@ fun BoardFragment(vm: BoardViewModel) {
         }
     }
 }
-
-@Composable
-fun BoxScope.Controls(vm: BoardViewModel) {
-    val bottomSheetNavigator = LocalBottomSheetNavigator.current
-    val state by vm.uiState.collectAsState()
-    Column(
-        modifier = Modifier.align(Alignment.TopEnd),
-        horizontalAlignment = Alignment.End,
-    ) {
-        if (state.currentPlayerIsActive && debugToolsUnlock.unlocked) {
-            TextButton(onClick = {
-                bottomSheetNavigator.show(DebugScreen(vm))
-            }) { Text(stringResource(Res.string.debug_tools)) }
-        }
-    }
-}
-
 
 private const val DICE_WAVE_FRACTION = 1.15f
 private const val DICE_BODY_DROP = 0.16f

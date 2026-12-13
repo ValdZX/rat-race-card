@@ -61,6 +61,7 @@ class CardTextApplicationTest {
         is BoardCard.Chance.RandomJob -> name
         is BoardCard.Chance.Scam -> name
         is BoardCard.Chance.Shares -> name
+        is BoardCard.Chance.WheelOfFortune -> name
         is BoardCard.Deputy -> name
         is BoardCard.EventStore.Announcement -> name
         is BoardCard.EventStore.BusinessExtending -> name
@@ -86,6 +87,7 @@ class CardTextApplicationTest {
         is BoardCard.Chance.RandomJob -> description
         is BoardCard.Chance.Scam -> description
         is BoardCard.Chance.Shares -> description
+        is BoardCard.Chance.WheelOfFortune -> description
         is BoardCard.Deputy -> description
         is BoardCard.EventStore.Announcement -> description
         is BoardCard.EventStore.BusinessExtending -> description

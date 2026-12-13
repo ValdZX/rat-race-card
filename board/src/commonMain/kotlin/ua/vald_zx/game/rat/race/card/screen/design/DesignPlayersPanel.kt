@@ -43,6 +43,7 @@ import ua.vald_zx.game.rat.race.card.playUiTap
 import ua.vald_zx.game.rat.race.card.resource.Images
 import ua.vald_zx.game.rat.race.card.resource.images.Rat
 import ua.vald_zx.game.rat.race.card.resources.*
+import ua.vald_zx.game.rat.race.card.screen.board.DebugScreen
 import ua.vald_zx.game.rat.race.card.screen.board.LocalBoardPlayers
 import ua.vald_zx.game.rat.race.card.screen.board.P2pTradeScreen
 import ua.vald_zx.game.rat.race.card.screen.board.SendMessageDialog
@@ -105,6 +106,14 @@ fun BoxScope.BoardPlayersOverlay(vm: BoardViewModel) {
             boardLayersOf(state.board).order.entries.sortedBy { it.value }.map { it.key }
         }
         val playerTrack = state.player.location.trackId
+        if (state.currentPlayerIsActive && debugToolsUnlock.unlocked) {
+            DebugToolsButton(
+                onClick = {
+                    playUiTap()
+                    bottomSheetNavigator.show(DebugScreen(vm))
+                },
+            )
+        }
         if (railInactiveTrackEnabled.value && tracks.size > 1) {
             RingSwitcher(
                 tracks = tracks,
@@ -171,6 +180,29 @@ fun BoxScope.BoardPlayersOverlay(vm: BoardViewModel) {
                 expanded = false
                 messageDialog = true
             },
+        )
+    }
+}
+
+@Composable
+private fun DebugToolsButton(
+    onClick: () -> Unit,
+) {
+    val colors = Design.colors
+    Box(
+        modifier = Modifier
+            .levelSheet(colors, DesignShapes.md)
+            .clip(DesignShapes.md)
+            .background(colors.scaffold.surface1)
+            .border(1.dp, colors.scaffold.brass, DesignShapes.md)
+            .clickableSingle(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(Res.string.debug_tools),
+            style = Design.type.label,
+            color = colors.scaffold.brass,
         )
     }
 }

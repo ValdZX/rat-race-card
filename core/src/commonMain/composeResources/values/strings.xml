@@ -686,4 +686,23 @@
     <string name="section_life">Life</string>
     <string name="income_and_expenses">Income &amp; expenses</string>
     <string name="actions_title">Actions</string>
+    <string name="wheel_title">Wheel of Fortune</string>
+    <string name="wheel_spin">Spin</string>
+    <string name="wheel_spin_free">Free spin</string>
+    <string name="wheel_entry_label">Stake</string>
+    <string name="wheel_free_entry">Free</string>
+    <string name="wheel_skip">Skip</string>
+    <string name="wheel_done">Continue</string>
+    <string name="wheel_spinning">Spinning…</string>
+    <string name="wheel_sector_jackpot">JACKPOT</string>
+    <string name="wheel_sector_bonus">Bonus</string>
+    <string name="wheel_sector_multiplier">+%1$d%</string>
+    <string name="wheel_sector_loan_relief">Loan</string>
+    <string name="wheel_sector_empty">Empty</string>
+    <string name="wheel_sector_loss">Fine</string>
+    <string name="wheel_sector_risk">-%1$d%</string>
+    <string name="wheel_result_cash_gain">Won %1$s!</string>
+    <string name="wheel_result_cash_loss">Lost %1$s</string>
+    <string name="wheel_result_loan_relief">Loan reduced by %1$s!</string>
+    <string name="wheel_result_empty">Nothing this time</string>
 </resources>

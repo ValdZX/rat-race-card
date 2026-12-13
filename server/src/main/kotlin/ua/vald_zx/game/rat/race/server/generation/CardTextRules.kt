@@ -161,6 +161,11 @@ internal fun BoardCard.brief(shareNames: Map<String, String>): String = when (th
         "spend $deputies deputies and $price for a corrupt business with $profit recurring income"
     }
     is BoardCard.Chance.CorruptLand -> "spend $deputies deputies and $price for corrupt land of area $area"
+    is BoardCard.Chance.WheelOfFortune -> if (entryCost > 0) {
+        "a Wheel of Fortune mini-game: pay $entryCost to spin an 8-sector prize wheel with cash bonuses, jackpot, loan relief, or loss risk, or skip"
+    } else {
+        "a free Wheel of Fortune mini-game spin: spin an 8-sector prize wheel with cash bonuses, jackpot, loan relief, or loss risk, or skip"
+    }
 }
 
 internal fun String.promptSector(): String = when (this) {

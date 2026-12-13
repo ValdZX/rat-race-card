@@ -18,6 +18,7 @@ import ua.vald_zx.game.rat.race.card.clientVersion
 import ua.vald_zx.game.rat.race.card.design.DesignMessageDialog
 import ua.vald_zx.game.rat.race.card.di.RaceRatConnection
 import ua.vald_zx.game.rat.race.card.screen.design.DesignBoardList
+import ua.vald_zx.game.rat.race.card.screen.design.SecretUnlock
 import ua.vald_zx.game.rat.race.card.resources.*
 import ua.vald_zx.game.rat.race.card.screen.board.BoardScreen
 import ua.vald_zx.game.rat.race.card.screen.board.InitPlayerScreen
@@ -35,6 +36,7 @@ class BoardListScreen : Screen, RoutedScreen {
         var boardList by remember { mutableStateOf(emptyList<BoardId>()) }
         var isProgressVisible by remember { mutableStateOf(true) }
         var boardToDelete by remember { mutableStateOf<BoardId?>(null) }
+        val deleteSecret = remember { SecretUnlock() }
         val coroutineScope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
             try {
@@ -103,6 +105,7 @@ class BoardListScreen : Screen, RoutedScreen {
             onDelete = { boardToDelete = it },
             onClone = cloneBoard,
             onRules = { navigator.push(RulesScreen()) },
+            deleteSecret = deleteSecret,
         )
         boardToDelete?.let { board ->
             val dismissDelete = { boardToDelete = null }
@@ -110,8 +113,14 @@ class BoardListScreen : Screen, RoutedScreen {
                 boardToDelete = null
                 coroutineScope.launch {
                     isProgressVisible = true
-                    runCatching { connection.service().deleteBoard(board.id) }
-                        .onFailure { error -> Napier.e("Deleting board failed", error) }
+                    runCatching {
+                        val service = connection.service()
+                        if (deleteSecret.unlocked || !board.canDelete) {
+                            service.forceDeleteBoard(board.id)
+                        } else {
+                            service.deleteBoard(board.id)
+                        }
+                    }.onFailure { error -> Napier.e("Deleting board failed", error) }
                     isProgressVisible = false
                 }
             }

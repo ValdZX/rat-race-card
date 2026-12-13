@@ -15,6 +15,7 @@ import ua.vald_zx.game.rat.race.card.shared.ShareSectors
 import ua.vald_zx.game.rat.race.card.shared.ShopType
 import ua.vald_zx.game.rat.race.card.shared.TrackDefinition
 import ua.vald_zx.game.rat.race.card.shared.code
+import ua.vald_zx.game.rat.race.card.shared.defaultWheelSectors
 import ua.vald_zx.game.rat.race.card.shared.GameDifficulty
 import ua.vald_zx.game.rat.race.card.shared.dreamSlotId
 import ua.vald_zx.game.rat.race.card.shared.seedFor
@@ -234,6 +235,8 @@ internal class BoardGenerator(
         val scamCount = layout.countOf(ChanceKind.SCAM)
         val scamPrices = balance.scamPrices.spreadOver(scamCount, seed(type, "scam-price"))
         val scamReturns = balance.scamPromisedReturnPercentages.spreadLinearlyOver(scamCount).reversed()
+        val wheelCount = layout.countOf(ChanceKind.WHEEL_OF_FORTUNE)
+        val wheelStakes = balance.randomJobProfits.spreadOver(wheelCount, seed(type, "wheel-stake"))
         val companies = companyOrder(seed(type, "company"))
 
         return (1..size).associateWith { id ->
@@ -301,6 +304,16 @@ internal class BoardGenerator(
                             successPercentage = balance.scamSuccessPercentage,
                         )
                     }
+                }
+
+                ChanceKind.WHEEL_OF_FORTUNE -> {
+                    val stake = wheelStakes[slot].coerceAtLeast(100L)
+                    val entryCost = if (slot % 3 == 0) 0L else stake
+                    BoardCard.Chance.WheelOfFortune(
+                        description = "",
+                        entryCost = entryCost,
+                        sectors = defaultWheelSectors(stake),
+                    )
                 }
             }
         }
@@ -458,6 +471,7 @@ internal class BoardGenerator(
         ChanceKind.CORRUPT_BUSINESS to balance.chanceWeights.corruptBusiness,
         ChanceKind.CORRUPT_LAND to balance.chanceWeights.corruptLand,
         ChanceKind.SCAM to balance.chanceWeights.scam,
+        ChanceKind.WHEEL_OF_FORTUNE to balance.chanceWeights.wheelOfFortune,
     )
 
     private fun eventWeights() = mapOf(
@@ -485,7 +499,7 @@ internal fun List<Long>.spreadAcross(steps: Int): List<Long> {
 
 private const val PROFESSIONS_PER_GENDER = 30
 
-internal enum class ChanceKind { RANDOM_JOB, ESTATE, LAND, SHARES, CORRUPT_BUSINESS, CORRUPT_LAND, SCAM }
+internal enum class ChanceKind { RANDOM_JOB, ESTATE, LAND, SHARES, CORRUPT_BUSINESS, CORRUPT_LAND, SCAM, WHEEL_OF_FORTUNE }
 
 internal enum class EventKind {
     LAND,

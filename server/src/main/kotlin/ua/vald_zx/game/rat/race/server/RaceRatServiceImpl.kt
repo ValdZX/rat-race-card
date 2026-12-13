@@ -147,6 +147,12 @@ class RaceRatServiceImpl(
                     buyLot(event.auction, event.bid)
                 }
             }
+            GlobalEvent.BoardDeleted -> {
+                eventBus.emit(Event.BoardDeleted)
+                boardStateSubJob?.cancel()
+                globalEventStateSubJob?.cancel()
+                boardIdState.value = ""
+            }
         }
     }
 
@@ -202,19 +208,31 @@ class RaceRatServiceImpl(
     override fun observeBoards(): Flow<List<BoardId>> = observeBoardList()
 
     override suspend fun deleteBoard(boardId: String) {
+        removeBoardAndLogoutPlayers(boardId, requireInactive = true)
+    }
+
+    override suspend fun forceDeleteBoard(boardId: String) {
+        removeBoardAndLogoutPlayers(boardId, requireInactive = false)
+    }
+
+    private suspend fun removeBoardAndLogoutPlayers(boardId: String, requireInactive: Boolean) {
         val deletedPlayerIds = boardMutex(boardId).withLock {
             val board = Storage.getBoardOrNull(boardId) ?: return
-            val players = Storage.players(boardId)
-            check(players.none { !it.isInactive }) { "Board has active players" }
-            val inactiveSince = board.allInactiveSinceEpochMs ?: error("Board is still active")
-            val inactiveFor = clock.nowEpochMilliseconds() - inactiveSince
-            check(inactiveFor >= BOARD_DELETION_INACTIVITY.inWholeMilliseconds) {
-                "Board has not been inactive long enough"
+            if (requireInactive) {
+                val players = Storage.players(boardId)
+                check(players.none { !it.isInactive }) { "Board has active players" }
+                val inactiveSince = board.allInactiveSinceEpochMs ?: error("Board is still active")
+                val inactiveFor = clock.nowEpochMilliseconds() - inactiveSince
+                check(inactiveFor >= BOARD_DELETION_INACTIVITY.inWholeMilliseconds) {
+                    "Board has not been inactive long enough"
+                }
             }
             BoardGenerationCoordinator.cancelGeneration(boardId)
+            board.playerIds.forEach { checkStatusJobs.remove(it)?.cancel() }
             Storage.removeBoard(boardId)
             board.playerIds
         }
+        getGlobalEventBus(boardId).emit(GlobalEvent.BoardDeleted)
         releaseBoardResources(boardId, deletedPlayerIds)
     }
 

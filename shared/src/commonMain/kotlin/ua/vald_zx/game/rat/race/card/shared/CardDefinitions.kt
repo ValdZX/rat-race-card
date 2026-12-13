@@ -124,6 +124,7 @@ object CardInteractionKinds {
     val ShoppingPurchase = InteractionKindId("card.shopping.purchase")
     val RandomJobConfirmation = InteractionKindId("card.random_job.confirmation")
     val ExpenseConfirmation = InteractionKindId("card.expense.confirmation")
+    val WheelOfFortune = InteractionKindId("card.wheel_of_fortune")
 }
 
 object StandardEffectTypes {
@@ -132,6 +133,8 @@ object StandardEffectTypes {
     val AcquireBusiness = EffectTypeId("core.acquire_business")
     val AcquireShopping = EffectTypeId("core.acquire_shopping")
     val PayExpense = EffectTypeId("core.pay_expense")
+    val SpinWheel = EffectTypeId("core.spin_wheel")
+    val SettleWheel = EffectTypeId("core.settle_wheel")
     val RemoveAsset = EffectTypeId("core.remove_asset")
     val ChangeRecurringIncome = EffectTypeId("core.change_recurring_income")
     val ChangeRecurringExpense = EffectTypeId("core.change_recurring_expense")
@@ -235,6 +238,30 @@ fun BoardCard.toCardDefinition(link: CardLink): CardDefinition? = when (this) {
         acceptEffects = listOf(
             EffectSpec(StandardEffectTypes.ChangeCash, buildJsonObject { put("amount", profit) }),
             EffectSpec(StandardEffectTypes.EndTurn),
+        ),
+    )
+
+    is BoardCard.Chance.WheelOfFortune -> choiceDefinition(
+        link = link,
+        kind = CardKindId("core.wheel_of_fortune"),
+        interactionKind = CardInteractionKinds.WheelOfFortune,
+        title = name,
+        description = description,
+        acceptEffects = listOf(
+            EffectSpec(
+                StandardEffectTypes.SpinWheel,
+                buildJsonObject {
+                    put("cardId", link.id)
+                    put("entryCost", entryCost)
+                    put(
+                        "sectors",
+                        Json.encodeToJsonElement(
+                            ListSerializer(WheelSector.serializer()),
+                            resolvedSectors(),
+                        ),
+                    )
+                },
+            ),
         ),
     )
 

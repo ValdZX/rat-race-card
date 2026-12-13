@@ -31,8 +31,9 @@ class LoadOnlineScreen(private val boardId: String? = null) : Screen, RoutedScre
         LaunchedEffect(retryKey) {
             invalidServerState.value = false
             try {
-                val service = withTimeout(20.seconds) { connection.reconnect().also { it.getBoards() } }
-                if (boardId == null) {
+                val service = withTimeout(20.seconds) { connection.reconnect() }
+                val boards = withTimeout(20.seconds) { service.getBoards() }
+                if (boardId == null || boards.none { it.id == boardId }) {
                     navigator.replace(BoardListScreen())
                 } else {
                     val helloUuid = appKStore.get()?.clientUuid.orEmpty()

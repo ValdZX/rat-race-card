@@ -691,4 +691,23 @@
     <string name="section_life">Життя</string>
     <string name="income_and_expenses">Доходи та витрати</string>
     <string name="actions_title">Дії</string>
+    <string name="wheel_title">Колесо фортуни</string>
+    <string name="wheel_spin">Крутити</string>
+    <string name="wheel_spin_free">Крутити</string>
+    <string name="wheel_entry_label">Ставка</string>
+    <string name="wheel_free_entry">Безкоштовно</string>
+    <string name="wheel_skip">Пропустити</string>
+    <string name="wheel_done">Далі</string>
+    <string name="wheel_spinning">Крутиться…</string>
+    <string name="wheel_sector_jackpot">ДЖЕКПОТ</string>
+    <string name="wheel_sector_bonus">Бонус</string>
+    <string name="wheel_sector_multiplier">+%1$d%</string>
+    <string name="wheel_sector_loan_relief">Кредит</string>
+    <string name="wheel_sector_empty">Пусто</string>
+    <string name="wheel_sector_loss">Штраф</string>
+    <string name="wheel_sector_risk">-%1$d%</string>
+    <string name="wheel_result_cash_gain">Виграш %1$s!</string>
+    <string name="wheel_result_cash_loss">Втрата %1$s</string>
+    <string name="wheel_result_loan_relief">Кредит зменшено на %1$s!</string>
+    <string name="wheel_result_empty">Цього разу пусто</string>
 </resources>

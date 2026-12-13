@@ -50,6 +50,9 @@ fun InitPreview(
                         override suspend fun deleteBoard(boardId: String) {
                         }
 
+                        override suspend fun forceDeleteBoard(boardId: String) {
+                        }
+
                         override suspend fun createBoard(
                             name: String,
                             loanLimit: Long,

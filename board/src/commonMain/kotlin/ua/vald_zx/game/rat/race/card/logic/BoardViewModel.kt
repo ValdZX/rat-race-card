@@ -163,6 +163,7 @@ sealed class BoardUiAction {
     data class ScamResolved(val paid: Long, val received: Long) : BoardUiAction()
     data class MarketCrashed(val sector: String, val lostValue: Long) : BoardUiAction()
     data class Reborn(val board: Board) : BoardUiAction()
+    data object BoardDeleted : BoardUiAction()
 }
 
 class BoardViewModel(
@@ -494,10 +495,23 @@ class BoardViewModel(
                         play(GameSound.MarketCrash)
                         _actions.send(MarketCrashed(event.sector, event.lostValue))
                     }
+
+                    Event.BoardDeleted -> {
+                        handleBoardDeleted()
+                        return@collect
+                    }
                 }
             }
             error("Server event stream completed")
         }
+    }
+
+    private suspend fun handleBoardDeleted() {
+        pingJob?.cancel()
+        reconnectJob?.cancel()
+        observationJob?.cancel()
+        _uiState.update { it.copy(isProgress = false) }
+        _actions.send(BoardDeleted)
     }
 
     private fun startPing() {
@@ -566,11 +580,22 @@ class BoardViewModel(
                     } catch (sessionLost: PlayerSessionLost) {
                         Napier.w("The server has no player session for this board, reconnect stopped")
                         _uiState.update { it.copy(isProgress = false) }
-                        _actions.send(ServerRequestFailed)
+                        _actions.send(BoardDeleted)
                         reconnectJob = null
                         return@reconnect
                     } catch (error: Throwable) {
                         Napier.e("Reconnect attempt $attempt failed", error)
+                        val boardGone = runCatching {
+                            withTimeout(SERVER_REQUEST_TIMEOUT) {
+                                serviceProvider().getBoards().none { it.id == _uiState.value.board.id }
+                            }
+                        }.getOrDefault(false)
+                        if (boardGone) {
+                            _uiState.update { it.copy(isProgress = false) }
+                            _actions.send(BoardDeleted)
+                            reconnectJob = null
+                            return@reconnect
+                        }
                         attempt += 1
                     }
                 }
@@ -855,6 +880,19 @@ class BoardViewModel(
         safeLaunch {
             randomJob(card)
         }
+    }
+
+    fun spinWheel() {
+        chooseCurrentCardInteraction(ACCEPT_CHOICE)
+    }
+
+    fun settleWheel() {
+        chooseCurrentCardInteraction(ACCEPT_CHOICE)
+    }
+
+    fun declineWheel() {
+        if (chooseCurrentCardInteraction(DECLINE_CHOICE)) return
+        pass()
     }
 
     fun buyShares(card: BoardCard.Chance.Shares, count: Long) {

@@ -57,6 +57,19 @@ class InitPlayerScreen(private val board: Board) : Screen, RoutedScreen {
         val locale = Locale.current.language
         CurrencyEffect(currentBoard.currency)
         LaunchedEffect(board.id) {
+            runCatching {
+                connection.service().observeBoards().collect { boards ->
+                    if (boards.none { it.id == board.id }) {
+                        if (navigator.items.any { it is ua.vald_zx.game.rat.race.card.screen.BoardListScreen }) {
+                            navigator.popUntil { it is ua.vald_zx.game.rat.race.card.screen.BoardListScreen }
+                        } else {
+                            navigator.replace(ua.vald_zx.game.rat.race.card.screen.BoardListScreen())
+                        }
+                    }
+                }
+            }
+        }
+        LaunchedEffect(board.id) {
             if (!board.generation.enabled) return@LaunchedEffect
             try {
                 connection.service().observeGeneration().collect { progress ->

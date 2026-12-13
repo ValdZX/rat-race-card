@@ -193,6 +193,14 @@ sealed class BoardCard(@SerialName("cardType") val type: BoardCardType) {
             val deputies: Int,
             val name: String = "",
         ) : Chance()
+
+        @Serializable
+        data class WheelOfFortune(
+            val description: String,
+            val entryCost: Long,
+            val sectors: List<WheelSector> = emptyList(),
+            val name: String = "",
+        ) : Chance()
     }
 
     @Serializable
@@ -266,6 +274,12 @@ fun BoardCard.withPriceIndex(index: EconomyIndex): BoardCard {
         )
 
         is BoardCard.Chance.CorruptLand -> copy(price = price.assetIndexed())
+        is BoardCard.Chance.WheelOfFortune -> copy(
+            entryCost = entryCost.indexed(),
+            sectors = resolvedSectors().map { sector ->
+                if (sector.amount > 0) sector.copy(amount = sector.amount.indexed()) else sector
+            },
+        )
         is BoardCard.Deputy,
         is BoardCard.EventStore.BusinessExtending,
         is BoardCard.EventStore.MarketCrash,
@@ -301,6 +315,7 @@ fun BoardCard.withText(text: CardText): BoardCard {
         is BoardCard.Chance.Shares -> copy(name = name ?: this.name, description = description ?: this.description)
         is BoardCard.Chance.CorruptBusiness -> copy(name = name ?: this.name, description = description ?: this.description)
         is BoardCard.Chance.CorruptLand -> copy(name = name ?: this.name, description = description ?: this.description)
+        is BoardCard.Chance.WheelOfFortune -> copy(name = name ?: this.name, description = description ?: this.description)
     }
 }
 

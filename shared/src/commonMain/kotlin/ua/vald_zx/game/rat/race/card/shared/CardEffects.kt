@@ -69,6 +69,8 @@ internal fun standardEffectHandlers(): List<EffectHandler> {
         AcquireBusinessEffectHandler,
         AcquireShoppingEffectHandler,
         PayExpenseEffectHandler,
+        SpinWheelEffectHandler,
+        SettleWheelEffectHandler,
         EndTurnEffectHandler,
         RemoveAssetEffectHandler,
         ChangeRecurringIncomeEffectHandler,
@@ -260,6 +262,149 @@ private object PayAmountEffectHandler : EffectHandler {
         val discounted = (effect.parameters["shoppingDiscount"] as? JsonPrimitive)?.booleanOrNull == true
         return if (discounted) player.shoppingPrice(amount) else amount
     }
+}
+
+private object SpinWheelEffectHandler : EffectHandler {
+    override val type = StandardEffectTypes.SpinWheel
+
+    override fun validate(parameters: JsonObject): ValidationResult {
+        val entryValidation = parameters.requireNonNegativeLong("entryCost")
+        if (entryValidation is ValidationResult.Invalid) return entryValidation
+        val sectors = parameters.decodeSectorsOrNull()
+        return if (sectors != null && sectors.isNotEmpty()) {
+            ValidationResult.Valid
+        } else {
+            ValidationResult.Invalid(listOf("sectors must be a non-empty list"))
+        }
+    }
+
+    override fun canApply(context: TurnContext, effect: EffectSpec, input: JsonObject): Boolean {
+        val entryCost = effect.parameters.long("entryCost")
+        if (entryCost <= 0L) return true
+        return context.player.financialAccount().canAffordVoluntaryPurchase(
+            price = entryCost,
+            loanLimit = context.board.loanLimit,
+            useFunds = context.player.config.hasFunds,
+        )
+    }
+
+    override fun apply(context: TurnContext, effect: EffectSpec, input: JsonObject): TurnContext {
+        val cardId = (effect.parameters["cardId"] as? JsonPrimitive)?.longOrNull?.toInt() ?: 0
+        val entryCost = effect.parameters.long("entryCost")
+        val sectors = effect.parameters.decodeSectorsOrNull().orEmpty()
+        if (sectors.isEmpty()) return context
+
+        val afterEntry = if (entryCost > 0L) context.pay(entryCost) else context
+        val sectorIndex = context.random.nextInt(0, sectors.size)
+        val sector = sectors[sectorIndex]
+
+        val pendingResult = WheelSpinResult(
+            playerId = context.playerId,
+            cardId = cardId,
+            sectorIndex = sectorIndex,
+            sector = sector,
+            entryCost = entryCost,
+            settled = false,
+        )
+        val settleInteraction = PendingInteraction(
+            id = "chance-$cardId:settle",
+            cardDefinitionId = "chance-$cardId",
+            playerId = context.playerId,
+            kind = CardInteractionKinds.WheelOfFortune,
+            title = "",
+            fields = listOf(
+                InteractionField(
+                    id = CHOICE_INPUT,
+                    type = InteractionFieldType.CONFIRMATION,
+                    label = "",
+                    options = listOf(InteractionOption(ACCEPT_CHOICE, "Settle")),
+                ),
+            ),
+            branches = mapOf(
+                ACCEPT_CHOICE to listOf(EffectSpec(StandardEffectTypes.SettleWheel)),
+            ),
+        )
+        return afterEntry.copy(
+            result = afterEntry.result.copy(
+                snapshot = afterEntry.snapshot.copy(
+                    board = afterEntry.board.copy(
+                        wheelSpinResult = pendingResult,
+                        pendingInteractions = afterEntry.board.pendingInteractions + settleInteraction,
+                    ),
+                ),
+            ),
+        )
+    }
+
+    private fun JsonObject.decodeSectorsOrNull(): List<WheelSector>? = runCatching {
+        val element = this["sectors"] ?: return null
+        Json.decodeFromJsonElement(
+            kotlinx.serialization.builtins.ListSerializer(WheelSector.serializer()),
+            element,
+        )
+    }.getOrNull()
+}
+
+internal fun settlePendingWheelSpin(context: TurnContext): TurnContext {
+    val pending = context.board.wheelSpinResult ?: return context
+    if (pending.settled) return context
+
+    val beforePlayer = context.player
+    val sector = pending.sector
+    val entryCost = pending.entryCost
+    val resolved = when (sector.kind) {
+        WheelSectorKind.JACKPOT,
+        WheelSectorKind.CASH_BONUS -> context.updatePlayer { it.copy(cash = it.cash + sector.amount) }
+
+        WheelSectorKind.CASH_MULTIPLIER -> {
+            val floor = entryCost.coerceAtLeast(100L)
+            val cap = sector.amount.coerceAtLeast(floor)
+            val bonus = (context.player.cash.coerceAtLeast(0L) * sector.percent / 100L).coerceIn(floor, cap)
+            context.updatePlayer { it.copy(cash = it.cash + bonus) }
+        }
+
+        WheelSectorKind.LOAN_RELIEF -> {
+            val currentLoan = context.player.loan
+            if (currentLoan > 0L) {
+                val relief = minOf(currentLoan, sector.amount)
+                context.updatePlayer { it.copy(loan = it.loan - relief) }
+            } else {
+                val fallbackBonus = (sector.amount / 2L).coerceAtLeast(entryCost)
+                context.updatePlayer { it.copy(cash = it.cash + fallbackBonus) }
+            }
+        }
+
+        WheelSectorKind.EMPTY -> context
+
+        WheelSectorKind.CASH_LOSS -> context.pay(sector.amount)
+
+        WheelSectorKind.BANKRUPT_RISK -> {
+            val percentLoss = context.player.cash.coerceAtLeast(0L) * sector.percent / 100L
+            val loss = maxOf(percentLoss, sector.amount)
+            context.pay(loss)
+        }
+    }
+
+    val afterPlayer = resolved.player
+    val settledResult = pending.copy(
+        cashDelta = afterPlayer.cash - beforePlayer.cash,
+        loanDelta = afterPlayer.loan - beforePlayer.loan,
+        settled = true,
+    )
+    return resolved.copy(
+        result = resolved.result.copy(
+            snapshot = resolved.snapshot.copy(
+                board = resolved.board.copy(wheelSpinResult = settledResult),
+            ),
+        ),
+    )
+}
+
+private object SettleWheelEffectHandler : EffectHandler {
+    override val type = StandardEffectTypes.SettleWheel
+
+    override fun apply(context: TurnContext, effect: EffectSpec, input: JsonObject): TurnContext =
+        settlePendingWheelSpin(context)
 }
 
 private object AcquireBusinessEffectHandler : EffectHandler {

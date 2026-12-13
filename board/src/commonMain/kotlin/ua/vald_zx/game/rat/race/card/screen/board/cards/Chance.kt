@@ -2,6 +2,7 @@ package ua.vald_zx.game.rat.race.card.screen.board.cards
 
 import ua.vald_zx.game.rat.race.card.shared.BoardCard
 import ua.vald_zx.game.rat.race.card.shared.SharesType
+import ua.vald_zx.game.rat.race.card.shared.classicWheelOfFortuneCards
 
 val chanceCards = mapOf(
     1 to BoardCard.Chance.RandomJob(
@@ -763,4 +764,4 @@ val chanceCards = mapOf(
         area = 300,
         deputies = 2,
     ),
-)
+) + classicWheelOfFortuneCards

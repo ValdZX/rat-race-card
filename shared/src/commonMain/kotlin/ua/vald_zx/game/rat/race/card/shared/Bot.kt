@@ -80,6 +80,21 @@ fun BotProfile.shouldInvestInOffer(
     }
 }
 
+fun BotProfile.shouldSpinWheel(
+    board: Board,
+    player: Player,
+    card: BoardCard.Chance.WheelOfFortune,
+): Boolean {
+    if (card.entryCost <= 0L) return true
+    if (!player.financialAccount().canAffordVoluntaryPurchase(card.entryCost, board.loanLimit, player.config.hasFunds)) {
+        return false
+    }
+    return when (this) {
+        BotProfile.CONSERVATIVE -> player.cash >= card.entryCost + cashReserve(player)
+        BotProfile.SPECULATOR -> player.cash >= card.entryCost + cashReserve(player) / 3
+    }
+}
+
 fun BotProfile.shouldSellShares(
     holding: Shares,
     offerPrice: Long,

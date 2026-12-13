@@ -31,6 +31,7 @@ internal val cardInteractionRendererRegistry = CardInteractionRendererRegistry(
         CardInteractionKinds.ShoppingPurchase,
         CardInteractionKinds.RandomJobConfirmation,
         CardInteractionKinds.ExpenseConfirmation,
+        CardInteractionKinds.WheelOfFortune,
     ),
     legacyDefinitionPrefixes = setOf(
         "smallbusiness",

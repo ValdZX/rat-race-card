@@ -47,6 +47,7 @@ data class Board(
     val bidList: List<Bid> = emptyList(),
     val tradeOffers: List<TradeOffer> = emptyList(),
     val partnershipOffer: PartnershipOffer? = null,
+    val wheelSpinResult: WheelSpinResult? = null,
     val allInactiveSinceEpochMs: Long? = null,
     val outerCircleConditions: OuterCircleConditions = OuterCircleConditions(),
     val victoryConditions: VictoryConditions = VictoryConditions(),
@@ -88,10 +89,12 @@ val Board.currency: String
     get() = generatedBalance?.currency?.takeIf { it.isNotBlank() } ?: DEFAULT_CURRENCY
 
 fun Board.cardOrNull(link: CardLink, locale: String = DEFAULT_LOCALE): BoardCard? {
-    val card = generatedCards[link.type]?.get(link.id)
-        ?.withPriceIndex(economy)
-        ?.withSectorDip(this)
+    val baseCard = generatedCards[link.type]?.get(link.id)
+        ?: classicWheelOfFortuneCards[link.id]?.takeIf { generatedCards.isEmpty() && link.type == BoardCardType.Chance }
         ?: return null
+    val card = baseCard
+        .withPriceIndex(economy)
+        .withSectorDip(this)
     val text = textsFor(locale).cards[link.type]?.get(link.id) ?: return card
     return card.withText(text)
 }

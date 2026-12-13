@@ -355,6 +355,12 @@ class GameEngine(
     private fun advance(snapshot: GameSnapshot): Transition.Applied? {
         var current = snapshot
         val events = mutableListOf<DomainEvent>()
+        val unsettledWheel = current.board.wheelSpinResult?.takeIf { !it.settled }
+        if (unsettledWheel != null && current.players.any { it.id == unsettledWheel.playerId }) {
+            val settled = settlePendingWheelSpin(turnContext(RuleResult(current), unsettledWheel.playerId))
+            current = settled.snapshot
+            events += settled.result.events
+        }
         while (true) {
             val activePlayers = current.board.activePlayers(current.players)
             if (activePlayers.isEmpty()) return null
@@ -373,6 +379,7 @@ class GameEngine(
                 activeCardDefinitionId = null,
                 pendingInteractions = emptyList(),
                 partnershipOffer = null,
+                wheelSpinResult = null,
             )
             val outgoing = current.players.firstOrNull { it.id == previousId }
             val clearsMarkers = outgoing != null && outgoing.investmentPosition != null

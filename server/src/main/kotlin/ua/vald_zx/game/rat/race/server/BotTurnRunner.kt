@@ -473,6 +473,32 @@ internal object BotTurnRunner {
                 }
             }
 
+            is BoardCard.Chance.WheelOfFortune -> {
+                val interaction = board.pendingInteractions.firstOrNull { it.playerId == player.id }
+                if (board.wheelSpinResult != null || interaction == null) {
+                    service.next()
+                } else {
+                    val choice = if (profile.shouldSpinWheel(board, player, card)) ACCEPT_CHOICE else DECLINE_CHOICE
+                    service.executeCommand(
+                        GameCommandEnvelope(
+                            commandId = "bot-wheel-${board.revision}-${player.id}",
+                            boardId = board.id,
+                            playerId = player.id,
+                            expectedRevision = board.revision,
+                            command = GameCommand.ChooseInteraction(
+                                interactionId = interaction.id,
+                                input = kotlinx.serialization.json.buildJsonObject {
+                                    put(CHOICE_INPUT, kotlinx.serialization.json.JsonPrimitive(choice))
+                                },
+                            ),
+                        ),
+                    )
+                    if (choice == ACCEPT_CHOICE) {
+                        service.next()
+                    }
+                }
+            }
+
             is BoardCard.Chance.Land -> {
                 if (profile.shouldBuyAsset(board, player, card.price)) {
                     service.buyLand(Land(name = card.name, area = card.area, price = card.price))
