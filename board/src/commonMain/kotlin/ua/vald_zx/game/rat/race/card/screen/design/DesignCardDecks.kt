@@ -119,10 +119,10 @@ internal fun DeckSlot(
         val cornerRadius = cardCornerRadius(minSize - stackStep * stackDepth)
         val shape = RoundedCornerShape(cornerRadius)
         if (canTake) {
-            DesignActivePulse(
-                shape = shape,
-                color = tone.edge,
-                modifier = Modifier.matchParentSize().stackLayerPadding(0, stackDepth, stackStep),
+            DesignDeckGlow(
+                cornerRadius = cornerRadius,
+                stackShift = stackStep * stackDepth,
+                modifier = Modifier.matchParentSize(),
             )
         }
         for (layer in stackDepth downTo 1) {
